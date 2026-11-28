@@ -21,6 +21,21 @@ public static class AiRoleToolCatalog
 
     public static IReadOnlyList<AiToolDefinition> DeterministicReadDefinitions { get; } = new[]
     {
+        RoleToolWithSchema("doctor.list_cases_by_date", "Tra ca khám của bác sĩ theo ngày", AiActorRole.Doctor, AiActorCapability.ReadDoctorWorkspace,
+            StaffLookupArguments(Arg("countOnly", AiToolArgumentType.Boolean))),
+        RoleToolWithSchema("doctor.find_patient_history", "Tìm các lần khám của bệnh nhân với bác sĩ", AiActorRole.Doctor, AiActorCapability.ReadDoctorWorkspace,
+            StaffLookupArguments(Arg("patient", AiToolArgumentType.String, required: true))),
+        RoleToolWithSchema("doctor.summarize_open_case", "Tóm tắt hồ sơ ca đang mở", AiActorRole.Doctor, AiActorCapability.ReadDoctorWorkspace,
+            DoctorResourceSchema, DoctorResourceBinding),
+        RoleToolWithSchema("reception.list_appointments_by_date", "Tra lịch hẹn theo ngày và bộ lọc", AiActorRole.Receptionist, AiActorCapability.ReadReceptionWorkspace,
+            StaffLookupArguments(Arg("rank", AiToolArgumentType.Boolean), Arg("countOnly", AiToolArgumentType.Boolean))),
+        RoleToolWithSchema("reception.find_patient_appointments", "Tra thông tin hành chính và lịch hẹn của bệnh nhân", AiActorRole.Receptionist, AiActorCapability.ReadReceptionWorkspace,
+            StaffLookupArguments(Arg("patient", AiToolArgumentType.String, required: true))),
+        RoleToolWithSchema("reception.list_available_slots", "Tra giờ khám còn trống", AiActorRole.Receptionist, AiActorCapability.ReadReceptionWorkspace, StaffLookupArguments()),
+        RoleToolWithSchema("admin.compare_overview", "Tổng hợp chỉ số và so sánh kỳ trước", AiActorRole.Admin, AiActorCapability.ReadAdminMetrics, StaffLookupArguments()),
+        RoleToolWithSchema("admin.revenue_by_department", "Tổng hợp doanh thu theo kỳ và khoa", AiActorRole.Admin, AiActorCapability.ReadAdminMetrics,
+            StaffLookupArguments(Arg("byDepartment", AiToolArgumentType.Boolean))),
+        RoleToolWithSchema("admin.analyze_no_shows", "Tổng hợp vắng mặt theo chuyên khoa và giờ", AiActorRole.Admin, AiActorCapability.ReadAdminMetrics, StaffLookupArguments()),
         RoleToolWithSchema("reception.search_patients", "Tìm bệnh nhân theo tên, số điện thoại hoặc mã bệnh án trong cơ sở được phân quyền", AiActorRole.Receptionist, AiActorCapability.ReadReceptionWorkspace,
             new[] { Arg("query", AiToolArgumentType.String, required: true) }),
         RoleTool("doctor.get_next_patient", "Xem đúng bệnh nhân tiếp theo trên bàn làm việc bác sĩ", AiActorRole.Doctor, AiActorCapability.ReadDoctorWorkspace),
@@ -37,6 +52,9 @@ public static class AiRoleToolCatalog
         RoleTool("admin.get_active_doctors", "Đếm và liệt kê bác sĩ đang hoạt động", AiActorRole.Admin, AiActorCapability.ReadAdminMetrics),
         RoleTool("admin.get_pending_leave_requests", "Đọc danh sách nghỉ phép đang chờ từ service quản trị nghỉ phép", AiActorRole.Admin, AiActorCapability.ReadAdminMetrics),
     };
+
+    private static AiToolArgumentDefinition[] StaffLookupArguments(params AiToolArgumentDefinition[] additional) =>
+        [Arg("query", AiToolArgumentType.String, required: true), Arg("page", AiToolArgumentType.Integer), .. additional];
 
     public static IReadOnlyList<AiToolDefinition> Definitions { get; } = new[]
     {

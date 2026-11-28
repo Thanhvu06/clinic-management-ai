@@ -10,6 +10,9 @@ public static class AiPlannerPolicy
 {
     public static IReadOnlySet<string> AllowedToolNames { get; } = new[]
     {
+        "doctor.list_cases_by_date", "doctor.find_patient_history", "doctor.summarize_open_case",
+        "reception.list_appointments_by_date", "reception.find_patient_appointments", "reception.list_available_slots",
+        "admin.compare_overview", "admin.revenue_by_department", "admin.analyze_no_shows",
         "reception.search_patients", "doctor.get_next_patient",
         "reception.get_pending_change_requests", "reception.get_unpaid_invoices", "technician.get_service_guidance",
         "pharmacist.get_medicine_stock", "pharmacist.get_medicine_batches", "admin.get_revenue_report",

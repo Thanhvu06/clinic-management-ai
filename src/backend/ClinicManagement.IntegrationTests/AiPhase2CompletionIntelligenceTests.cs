@@ -366,7 +366,7 @@ public sealed class AiPhase2CompletionIntelligenceTests : IntegrationTestBase
         var planner = new AiDeterministicPlanner();
         var cases = new[]
         {
-            (Role: AiActorRole.Receptionist, Text: "Buổi sáng nay có bao nhiêu cuộc hẹn đã đăng ký?", Tool: "reception.get_today_appointments", Resource: new AiResolvedResourceContext()),
+            (Role: AiActorRole.Receptionist, Text: "Buổi sáng nay có bao nhiêu cuộc hẹn đã đăng ký?", Tool: "reception.list_appointments_by_date", Resource: new AiResolvedResourceContext()),
             (Role: AiActorRole.Doctor, Text: "Những người bệnh trong danh sách hôm nay là ai?", Tool: "doctor.get_my_queue", Resource: new AiResolvedResourceContext()),
             (Role: AiActorRole.Doctor, Text: "Mở bản tóm tắt của ca tôi đang phụ trách.", Tool: "doctor.get_patient_summary", Resource: new AiResolvedResourceContext { AppointmentId = 42 }),
             (Role: AiActorRole.Doctor, Text: "Tóm lược giúp tôi lượt đang phụ trách trên màn hình.", Tool: "doctor.get_patient_summary", Resource: new AiResolvedResourceContext { AppointmentId = 900201 }),

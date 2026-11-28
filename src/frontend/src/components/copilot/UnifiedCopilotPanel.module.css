@@ -15,6 +15,7 @@
 .messages > * { flex-shrink: 0; }
 .messageRow { display: flex; width: 100%; }
 .messageRow[data-role='user'] { justify-content: flex-end; }
+.staffLookupBubble[data-chat-bubble] { width: 100%; max-width: 100%; }
 .bubble { max-width: 85%; min-width: 0; padding: 12px; border-radius: var(--chat-radius); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
 .assistant { background: white; border: 1px solid var(--chat-border); color: var(--chat-ink); }
 .user { background: var(--chat-accent); color: white; }

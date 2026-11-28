@@ -1,0 +1,120 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using ClinicManagement.Application.AI;
+using ClinicManagement.Application.AI.DTOs;
+using ClinicManagement.Application.AI.Planning;
+using ClinicManagement.Application.AI.Tools;
+using ClinicManagement.Infrastructure.Common;
+
+namespace ClinicManagement.Infrastructure.AI.Planning;
+
+internal static class StaffCopilotLookupRouting
+{
+    public static bool Applies(AiActorRole role) => role is AiActorRole.Doctor or AiActorRole.Receptionist or AiActorRole.Admin;
+
+    public static AiPlannerDecision? Plan(AiCopilotPlanningContext context, string text)
+    {
+        bool Has(string pattern) => Regex.IsMatch(text, pattern, RegexOptions.CultureInvariant);
+        var dated = StaffCopilotPeriod.HasDate(text);
+        var schedule = Has(@"\b(?:lich hen|cuoc hen|lich kham|luot hen)\b");
+        if (!Applies(context.Role)) return null;
+        if (context.Role != AiActorRole.Doctor && Has(@"\b(?:chan doan|toa thuoc|don thuoc|ket qua can lam sang|ket qua xet nghiem|ho so lam sang|sinh hieu|tien su|di ung)\b|(?<!ma )\bbenh an\b"))
+            return Unsupported(context.Role, context.Role == AiActorRole.Admin
+                ? "Quản trị chỉ xem được số liệu tổng hợp."
+                : "Lễ tân được tra lịch hẹn, thông tin hành chính và lý do khám.");
+
+        if (context.Role == AiActorRole.Doctor)
+        {
+            if (Has(@"\b(?:tom tat|tom luoc|tong hop)\b") && Has(@"\b(?:dang mo|dang kham|hien tai)\b") &&
+                !Has(@"\b(?:chi dinh|xet nghiem|can lam sang|don thuoc|toa thuoc)\b"))
+            {
+                var current = context.CurrentTurnResource;
+                if (current.VisitId.HasValue)
+                    return Read("doctor.summarize_open_case", AiChatIntentTypes.PatientSummary, new { visitId = current.VisitId.Value });
+                if (current.AppointmentId.HasValue)
+                    return Read("doctor.summarize_open_case", AiChatIntentTypes.PatientSummary, new { appointmentId = current.AppointmentId.Value });
+                return Unsupported(context.Role, "Hãy mở bàn khám của ca được phân công để xem tóm tắt.");
+            }
+            var patient = Regex.Match(StaffCopilotPeriod.WithoutDates(text).TrimEnd(' ', '?', '.', '!'),
+                @"\b(?:tim|tra cuu|tom tat(?: ho so)?)\s+(?:(?:benh nhan|nguoi benh)\s+|(?=bn\s*\d))(?<name>.+)$");
+            if (patient.Success && !Has(@"\b(?:tiep theo|hien tai|dang mo|dang kham|cho kham)\b"))
+                return Read("doctor.find_patient_history", AiChatIntentTypes.PatientSummary, new { query = text, patient = patient.Groups["name"].Value });
+            if (Has(@"\b(?:lich lam viec|lich truc|ca truc|nghi phep)\b") ||
+                Has(@"^(?:hom nay toi kham ai|danh sach benh nhan hom nay)[?!.]*$") ||
+                Has(@"\b(?:benh nhan|nguoi benh|luot)\b") && Has(@"\b(?:cho kham|cho den luot|tiep theo|ke tiep)\b") &&
+                !StaffCopilotPeriod.HasDate(text.Replace("hom nay", "", StringComparison.Ordinal)))
+                return null;
+            if (schedule || Has(@"\b(?:kham nhung ai|kham bao nhieu|bao nhieu (?:ca|luot|benh nhan)|danh sach (?:benh nhan|nguoi benh|ca kham|luot kham))\b") ||
+                dated && Has(@"\b(?:kham ai|ca kham|luot kham|hang doi)\b") ||
+                dated && StaffCopilotPeriod.WithoutDates(text).Trim(' ', '?', '.', '!').Length == 0)
+                return Read("doctor.list_cases_by_date", AiChatIntentTypes.QueueLookup, new { query = text, countOnly = Has(@"\b(?:bao nhieu|so luong|dem)\b") });
+            return null;
+        }
+
+        if (context.Role == AiActorRole.Receptionist)
+        {
+            if (Has(@"\b(?:hom nay|trong ngay|sang nay)\b") && !Has(@"\b(?:khoa|bac si|benh nhan|nguoi benh|dong nhat|bao nhieu|trang thai|xac nhan|vang mat|tiep nhan|da huy|hoan tat|gio)\b") &&
+                !StaffCopilotPeriod.HasDate(Regex.Replace(text, @"\b(?:hom nay|trong ngay|sang nay)\b", "")))
+                return null;
+            if (schedule && (Has(@"\b(?:yeu cau|de nghi)\b.*\b(?:doi|huy)\b") || Has(@"\b(?:check[- ]?in|tiep nhan) lich hen\b")))
+                return null;
+            if (Has(@"\b(?:con (?:gio|slot|khung gio)|(?:gio|lich|khung gio|slot) trong|gio nao con)\b"))
+                return Read("reception.list_available_slots", AiChatIntentTypes.ViewAppointments, new { query = text });
+            var cleaned = StaffCopilotPeriod.WithoutDates(text).TrimEnd(' ', '?', '.', '!');
+            var patient = Regex.Match(cleaned, @"\b(?:benh nhan|nguoi benh)\s+(?<name>.+?)(?:\s+co (?:nhung |bao nhieu )?(?:lich hen|cuoc hen)(?: nao| gi)?)?$");
+            var identifier = Regex.Match(cleaned, @"\b(?<name>(?:so dien thoai|sdt)\s*[: ]\s*\+?[\d .-]{8,18}|(?:ma\s+)?bn\s*\d+)\b");
+            if (schedule && (patient.Success || identifier.Success))
+                return Read("reception.find_patient_appointments", AiChatIntentTypes.ViewAppointments, new { query = text, patient = (identifier.Success ? identifier : patient).Groups["name"].Value });
+            if (schedule && !Has(DisplayCodeSearch.AppointmentPattern) &&
+                !Has(@"\b(?:ma lich hen|sap toi)\b") &&
+                (dated || !Has(@"\b(?:tra cuu|tim|kiem tra)\s+(?:ma )?(?:lich hen|cuoc hen)\b") || Has(@"\b(?:khoa|bac si|trang thai)\b")))
+                return Read("reception.list_appointments_by_date", AiChatIntentTypes.ViewAppointments,
+                    new { query = text, rank = Has(@"\b(?:dong nhat|nhieu nhat|xep hang)\b"), countOnly = Has(@"\b(?:bao nhieu|so luong|dem)\b") });
+            return null;
+        }
+
+        if (Has(@"\b(?:xoa|sua|cap nhat|chinh sua|vo hieu hoa)\b")) return null;
+        if (Has(@"\b(?:vang mat|bo hen|no[ -]?show)\b") &&
+            Has(@"\b(?:khoa|ti le|ty le|phan tich|giam|khung gio)\b"))
+            return Read("admin.analyze_no_shows", AiChatIntentTypes.AdminMetrics, new { query = text });
+        if (Has(@"\bdoanh thu\b") && (Has(@"\b(?:theo|tung|moi) (?:chuyen )?khoa\b") ||
+            dated && !UsesExistingRevenuePeriod(text)))
+            return Read("admin.revenue_by_department", AiChatIntentTypes.AdminMetrics, new { query = text, byDepartment = Has(@"\bkhoa\b") });
+        if (Has(@"\b(?:tong quan|chi so|dashboard|bao cao tong hop|thong ke (?:lich hen|luot kham))\b"))
+        {
+            if (Has(@"\b(?:chi so|dashboard)\b") && (!dated || Has(@"\bhom nay\b")))
+                return null;
+            return Read("admin.compare_overview", AiChatIntentTypes.AdminMetrics, new { query = text });
+        }
+        return null;
+    }
+
+    private static bool UsesExistingRevenuePeriod(string text)
+    {
+        const string date = @"(?:\d{1,2}/\d{1,2}/\d{4}|\d{4}-\d{2}-\d{2})";
+        var period = Regex.Match(text, $@"\b(?:tu (?:ngay )?{date} den (?:ngay )?{date}|hom nay|hom qua|tuan nay|thang nay|thang truoc|\d+ ngay (?:qua|gan day)|(?:ngay )?{date})\b");
+        return period.Success && !StaffCopilotPeriod.HasDate(text.Remove(period.Index, period.Length));
+    }
+
+    public static AiPlannerDecision Unsupported(AiActorRole role, string? detail = null)
+    {
+        var examples = role switch
+        {
+            AiActorRole.Doctor => "Danh sách bệnh nhân tôi khám ngày mai · Tuần này tôi khám bao nhiêu ca? · Tóm tắt bệnh nhân đang mở",
+            AiActorRole.Receptionist => "Lịch hẹn ngày mai khoa Nhi · Ngày mai khoa nào đông nhất? · Khoa Da liễu sáng mai còn giờ nào?",
+            _ => "Tổng quan tuần này · Doanh thu tháng này theo khoa · Khoa nào hay bị vắng mặt?"
+        };
+        var message = $"{detail ?? "Trợ lý chưa hỗ trợ nội dung này."}\nBạn có thể hỏi\n{examples}";
+        return new()
+        {
+            PlannerMode = AiPlannerModes.Deterministic, Intent = AiChatIntentTypes.ClarificationRequired,
+            SubIntent = "StaffLookupUnsupported", Confidence = 1m, Message = message, Clarification = message
+        };
+    }
+
+    private static AiPlannerDecision Read(string tool, string intent, object arguments) => new()
+    {
+        PlannerMode = AiPlannerModes.Deterministic, Intent = intent, SubIntent = "StaffLookup", Confidence = 1m,
+        ToolCalls = [new AiPlannerToolCall { Name = tool, Version = "1.0", Arguments = JsonSerializer.SerializeToElement(arguments) }]
+    };
+}

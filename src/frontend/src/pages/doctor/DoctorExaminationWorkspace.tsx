@@ -1,4 +1,5 @@
 import { ClinicalEditor } from './ClinicalEditor';
+import { useExaminationTabs } from './useExaminationTabs';
 import { completionFieldMissingMessage, isSummaryMissing, loadedSummaryValue } from './examinationSummary';
 import { getGenderLabel } from '../../utils/genderLabels';
 import { getApiErrorMessage } from '../../utils/apiError';
@@ -66,8 +67,7 @@ const DoctorExaminationContent: React.FC = () => {
     const { setSelection } = useCopilotResource();
     const [context, setContext] = useState<PatientClinicalContextDto | null>(null);
     const [loading, setLoading] = useState(true);
-    const [activeTab, setActiveTab] = useState<'encounter' | 'vitals' | 'diagnostics' | 'prescription' | 'history'>('encounter');
-    const handleViewDiagnosticResultsNow = () => { setActiveTab('diagnostics'); setTimeout(() => { document.getElementById('diagnostic-orders-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); };
+    const { activeTab, setActiveTab, handleViewDiagnosticResultsNow } = useExaminationTabs();
     // Medicine Catalog
     const [medicines, setMedicines] = useState<ActiveMedicine[]>([]);
     const [medicineSearch, setMedicineSearch] = useState('');

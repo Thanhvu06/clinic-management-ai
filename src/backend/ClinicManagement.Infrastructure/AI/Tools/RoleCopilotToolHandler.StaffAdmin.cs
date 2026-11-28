@@ -1,0 +1,153 @@
+using ClinicManagement.Application.AI.Tools;
+using ClinicManagement.Domain.Entities;
+using ClinicManagement.Domain.Enums;
+using ClinicManagement.Infrastructure.AI.Planning;
+using Microsoft.EntityFrameworkCore;
+
+namespace ClinicManagement.Infrastructure.AI.Tools;
+
+public sealed partial class RoleCopilotToolHandler
+{
+    private async Task<AiToolExecutionResult> GetAdminMetricsAsync(AiToolExecutionContext context, CancellationToken ct)
+    {
+        var today = _clock.VietnamToday;
+        var active = _db.PatientVisits.AsNoTracking().Where(v => v.Status != VisitStatus.Cancelled &&
+            v.Status != VisitStatus.Completed && v.Status != VisitStatus.NoShow && v.Status != VisitStatus.Transferred);
+        var metrics = new
+        {
+            appointmentsToday = await _db.Appointments.CountAsync(a => a.AppointmentDate == today, ct),
+            activeVisits = await active.CountAsync(ct),
+            overdueVisits = await active.CountAsync(v => v.VisitDate < today && v.Status == VisitStatus.InConsultation, ct),
+            openDiagnosticOrders = await _db.DiagnosticOrders.CountAsync(o => o.Status == DiagnosticOrderStatus.Ordered || o.Status == DiagnosticOrderStatus.InProgress, ct),
+            issuedPrescriptions = await _db.Prescriptions.CountAsync(p => p.Status == PrescriptionStatus.Issued || p.Status == PrescriptionStatus.ReservedForPurchase, ct)
+        };
+        var period = new StaffCopilotPeriod(today, today, true);
+        return Completed(metrics, "admin_dashboard_metrics",
+            $"{period.Label}\nLượt khám đang mở: {NumberText(metrics.activeVisits)} (gồm {NumberText(metrics.overdueVisits)} lượt quá hạn hoàn tất).");
+    }
+
+    private async Task<AiToolExecutionResult> CompareStaffOverviewAsync(StaffCopilotPeriod period, CancellationToken ct)
+    {
+        var days = period.To.DayNumber - period.From.DayNumber + 1;
+        if (period.From.DayNumber < days + 1)
+            return StaffTable(period, "Không có khoảng ngày trước đó tương ứng với kỳ đã chọn.", []);
+        var previous = new StaffCopilotPeriod(period.From.AddDays(-days), period.From.AddDays(-1));
+        var current = await LoadOverviewAsync(period, ct);
+        var baseline = await LoadOverviewAsync(previous, ct);
+        var compared = new StaffLookupTable($"So với kỳ trước ({Date(previous.From)} – {Date(previous.To)})",
+            ["Chỉ số", "Kỳ này", "Kỳ trước", "Thay đổi"],
+            [
+                OverviewRow("Lịch hẹn", current.Appointments, baseline.Appointments),
+                OverviewRow("Lượt khám", current.Visits, baseline.Visits),
+                OverviewRow("Doanh thu", current.Revenue, baseline.Revenue, money: true),
+                OverviewRow("Lịch hẹn đã hủy", current.Cancelled, baseline.Cancelled),
+                OverviewRow("Lịch hẹn vắng mặt", current.NoShows, baseline.NoShows)
+            ]);
+        return StaffTable(period,
+            $"{NumberText(current.Appointments)} lịch hẹn · {NumberText(current.Visits)} lượt khám · {Money(current.Revenue)} doanh thu · {NumberText(current.Cancelled)} lịch hủy · {NumberText(current.NoShows)} lịch vắng mặt.",
+            [compared]);
+    }
+
+    private async Task<StaffOverview> LoadOverviewAsync(StaffCopilotPeriod period, CancellationToken ct)
+    {
+        var appointments = _db.Appointments.AsNoTracking().Where(a => a.AppointmentDate >= period.From && a.AppointmentDate <= period.To);
+        var counts = await appointments.GroupBy(a => a.Status).Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(g => g.Key, g => g.Count, ct);
+        var visits = await _db.PatientVisits.CountAsync(v => v.VisitDate >= period.From && v.VisitDate <= period.To, ct);
+        var amounts = await StaffPayments(period).Select(p => p.Amount).ToListAsync(ct);
+        return new(counts.Values.Sum(), visits, amounts.Sum(), counts.GetValueOrDefault(AppointmentStatus.Cancelled),
+            counts.GetValueOrDefault(AppointmentStatus.NoShow));
+    }
+
+    private static StaffLookupRow OverviewRow(string name, decimal current, decimal previous, bool money = false)
+    {
+        var change = current == previous ? "0%" : previous == 0 ? "Kỳ trước bằng 0"
+            : $"{(current > previous ? "↑" : "↓")} {Percent(Math.Abs(current - previous) * 100 / previous)}";
+        return new([name, money ? Money(current) : NumberText((int)current),
+            money ? Money(previous) : NumberText((int)previous), change]);
+    }
+
+    private IQueryable<Payment> StaffPayments(StaffCopilotPeriod period)
+    {
+        var start = _clock.ConvertVietnamToUtc(period.From.ToDateTime(TimeOnly.MinValue));
+        var end = _clock.ConvertVietnamToUtc(period.To.ToDateTime(TimeOnly.MaxValue));
+        return _db.Payments.AsNoTracking().Where(p => p.Status == PaymentStatus.Succeeded && p.ReceivedAtUtc >= start && p.ReceivedAtUtc <= end);
+    }
+
+    private async Task<AiToolExecutionResult> GetStaffRevenueAsync(StaffCopilotPeriod period, string query, bool byDepartment, int page, CancellationToken ct)
+    {
+        var payments = await StaffPayments(period).Select(p => new
+        {
+            p.Amount,
+            Department = p.Invoice.PatientVisit != null ? p.Invoice.PatientVisit.Department.Name :
+                p.Invoice.Appointment != null && p.Invoice.Appointment.PatientVisit != null ? p.Invoice.Appointment.PatientVisit.Department.Name :
+                p.Invoice.Appointment != null ? p.Invoice.Appointment.Specialty.Name : "Chưa xác định khoa"
+        }).ToListAsync(ct);
+        var breakdown = payments.GroupBy(p => p.Department).Select(g => new { Name = g.Key, Total = g.Sum(p => p.Amount), Count = g.Count() })
+            .OrderByDescending(g => g.Total).ThenBy(g => g.Name).ToArray();
+        var rows = breakdown.Skip(StaffOffset(page)).Take(StaffPageSize)
+            .Select(g => new StaffLookupRow([g.Name, Money(g.Total), NumberText(g.Count)])).ToArray();
+        return StaffTable(period, $"Doanh thu {Money(payments.Sum(p => p.Amount))} từ {NumberText(payments.Count)} giao dịch thành công.",
+            byDepartment ? [new("Doanh thu theo khoa", ["Khoa", "Doanh thu", "Giao dịch"], rows)] : [],
+            query, byDepartment ? NextStaffPage(page, breakdown.Length) : null,
+            [new("Mở báo cáo doanh thu", $"/admin/billing?fromDate={IsoDate(period.From)}&toDate={IsoDate(period.To)}")]);
+    }
+
+    private async Task<AiToolExecutionResult> AnalyzeNoShowsAsync(StaffCopilotPeriod period, string query, int page, CancellationToken ct)
+    {
+        var today = _clock.VietnamToday;
+        var time = _clock.VietnamTime;
+        var noon = new TimeOnly(12, 0);
+        var evening = new TimeOnly(18, 0);
+        var groups = await _db.Appointments.AsNoTracking().Where(a => a.AppointmentDate >= period.From && a.AppointmentDate <= period.To &&
+                a.Status != AppointmentStatus.Cancelled &&
+                (a.AppointmentDate < today || a.AppointmentDate == today && a.StartTime <= time))
+            .GroupBy(a => new
+            {
+                a.Specialty.Name,
+                Shift = a.StartTime < noon ? 0 : a.StartTime < evening ? 1 : 2
+            })
+            .Select(g => new { g.Key.Name, g.Key.Shift, Total = g.Count(), Absent = g.Count(a => a.Status == AppointmentStatus.NoShow) })
+            .ToListAsync(ct);
+        var byDepartment = groups.GroupBy(g => g.Name)
+            .Select(g => new StaffAbsence(g.Key, null, g.Sum(r => r.Total), g.Sum(r => r.Absent)))
+            .OrderByDescending(x => x.Rate).ThenByDescending(x => x.Absent).ThenBy(x => x.Name).ToArray();
+        var byTime = groups.Select(g => new StaffAbsence(g.Name, g.Shift switch { 0 => "Sáng (trước 12:00)", 1 => "Chiều (12:00–17:59)", _ => "Tối (từ 18:00)" }, g.Total, g.Absent))
+            .OrderByDescending(x => x.Rate).ThenByDescending(x => x.Absent).ThenBy(x => x.Name).ThenBy(x => x.Shift).ToArray();
+        var tables = new[]
+        {
+            new StaffLookupTable("Theo chuyên khoa", ["Chuyên khoa", "Đến giờ hẹn", "Vắng mặt", "Tỉ lệ"], AbsenceRows(byDepartment, page, false)),
+            new StaffLookupTable("Theo chuyên khoa và khung giờ", ["Chuyên khoa", "Khung giờ", "Đến giờ hẹn", "Vắng mặt", "Tỉ lệ"], AbsenceRows(byTime, page, true))
+        };
+        var total = groups.Sum(g => g.Total);
+        var absent = groups.Sum(g => g.Absent);
+        var summary = total == 0 ? "Chưa có lịch hẹn đến giờ trong kỳ." :
+            $"{NumberText(absent)}/{NumberText(total)} lịch đã đến giờ bị vắng mặt ({Percent(100m * absent / total)}). Đã bỏ qua lịch hủy.";
+        if (absent > 0)
+            summary += $" {byDepartment[0].Name} có tỉ lệ cao nhất ({Percent(byDepartment[0].Rate)}).";
+
+        string[] suggestions = absent switch
+        {
+            > 0 =>
+            [
+                $"Ưu tiên nhắc lịch trước 24 giờ cho {byDepartment[0].Name}, nơi có tỉ lệ vắng mặt {Percent(byDepartment[0].Rate)}.",
+                $"Thử xác nhận lại lịch ở khung {byTime[0].Shift!.ToLower(Vietnamese)} của {byTime[0].Name} ({byTime[0].Absent}/{byTime[0].Total} lịch vắng mặt).",
+                "Cho bệnh nhân cách báo đổi hoặc hủy lịch trong tin nhắc để giải phóng khung giờ sớm."
+            ],
+            _ when total > 0 => ["Duy trì nhắc lịch hiện tại.", "Tiếp tục theo dõi tỉ lệ theo khoa và khung giờ trong kỳ sau."],
+            _ => ["Thu thập đủ lịch đã đến giờ trong kỳ dài hơn trước khi so sánh các khoa.", "Theo dõi số lịch vắng mặt cùng số lịch đã đến giờ cho từng khung giờ."]
+        };
+        return StaffTable(period, summary, tables, query, NextStaffPage(page, byTime.Length), suggestions: suggestions);
+    }
+
+    private static StaffLookupRow[] AbsenceRows(StaffAbsence[] data, int page, bool showShift) =>
+        data.Skip(StaffOffset(page)).Take(StaffPageSize).Select(x => new StaffLookupRow(showShift
+            ? [x.Name, x.Shift!, NumberText(x.Total), NumberText(x.Absent), Percent(x.Rate)]
+            : [x.Name, NumberText(x.Total), NumberText(x.Absent), Percent(x.Rate)])).ToArray();
+
+    private sealed record StaffOverview(int Appointments, int Visits, decimal Revenue, int Cancelled, int NoShows);
+    private sealed record StaffAbsence(string Name, string? Shift, int Total, int Absent)
+    {
+        public decimal Rate => 100m * Absent / Total;
+    }
+}

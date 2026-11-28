@@ -186,6 +186,22 @@ public sealed class RoleAwareCopilotOrchestrator : IAiRoleCopilotService
                 Memory = memory
             });
         }
+        if (request.LookupPage is { } page)
+        {
+            var call = decision.ToolCalls.Count == 1 ? decision.ToolCalls[0] : null;
+            if (suggestionRequested || decision.SubIntent != "StaffLookup" || call is null ||
+                !tools.Any(tool => tool.Name == call.Name && tool.ArgumentSchema.Any(arg => arg.Name == "page")))
+                decision = StaffCopilotLookupRouting.Unsupported(role, "Không có trang kết quả tiếp theo cho câu hỏi này.");
+            else
+            {
+                var arguments = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(call.Arguments.GetRawText())!;
+                arguments["page"] = JsonSerializer.SerializeToElement(page);
+                decision = CopyWithCalls(decision, [new AiPlannerToolCall
+                {
+                    Name = call.Name, Version = call.Version, Arguments = JsonSerializer.SerializeToElement(arguments)
+                }]);
+            }
+        }
         var providerState = AiProviderStatusContract.NotCalled;
         var providerFailureCode = AiProviderStatusContract.FailureNone;
         var providerWasCalled = false;

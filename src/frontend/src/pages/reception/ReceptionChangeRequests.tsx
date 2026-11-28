@@ -59,6 +59,9 @@ export const ReceptionChangeRequests: React.FC = () => {
     const [page, setPage] = useState(1);
     const [statusFilter, setStatusFilter] = useState('');
     const [typeFilter, setTypeFilter] = useState('');
+    const [linkedRequestId] = useState(() => Number(new URLSearchParams(window.location.search).get('requestId')));
+    const [linkError, setLinkError] = useState('');
+    const [linkAttempt, setLinkAttempt] = useState(0);
 
     // Detail Modal
     const [modal, setModal] = useState<{ isOpen: boolean, req: ChangeRequest | null }>({ isOpen: false, req: null });
@@ -99,7 +102,7 @@ export const ReceptionChangeRequests: React.FC = () => {
         fetchRequests();
     }, [fetchRequests]);
 
-    const openDetail = async (req: ChangeRequest) => {
+    const openDetail = useCallback(async (req: ChangeRequest) => {
         setModal({ isOpen: true, req });
         setAdminNote('');
         setAppointmentInfo(null);
@@ -116,7 +119,22 @@ export const ReceptionChangeRequests: React.FC = () => {
         } finally {
             setAptLoading(false);
         }
-    };
+    }, []);
+
+    useEffect(() => {
+        if (!Number.isSafeInteger(linkedRequestId) || linkedRequestId <= 0) return;
+        const controller = new AbortController();
+        void axiosClient.get<unknown, ApiResponse<ChangeRequest>>(`/reception/change-requests/${linkedRequestId}`, { signal: controller.signal })
+            .then(response => {
+                if (controller.signal.aborted) return;
+                if (response.success && response.data) void openDetail(response.data);
+                else setLinkError(getApiErrorMessage(response, 'Không mở được yêu cầu đổi lịch.'));
+            })
+            .catch(error => {
+                if (!controller.signal.aborted) setLinkError(getApiErrorMessage(error, 'Không mở được yêu cầu đổi lịch.'));
+            });
+        return () => controller.abort();
+    }, [linkedRequestId, linkAttempt, openDetail]);
 
     const { showAlert, showConfirm } = useDialog();
 
@@ -209,6 +227,7 @@ export const ReceptionChangeRequests: React.FC = () => {
     ];
     return (
         <div className={styles.page}>
+            {linkError && <InlineError title="Không mở được yêu cầu đổi lịch" message={linkError} onRetry={() => { setLinkError(''); setLinkAttempt(value => value + 1); }} />}
             <PageHeader title="Yêu cầu đổi/hủy lịch" actions={<Button onClick={() => fetchRequests()} icon={<RefreshCw size={14} />}>Làm mới</Button>} />
             <div className={styles.filters}><Select className={styles.filterSelect} aria-label="Loại yêu cầu" value={typeFilter} onChange={value => { setTypeFilter(value); setPage(1); }} options={[{value:'',label:'Tất cả loại yêu cầu'},{value:'Reschedule',label:'Đổi lịch'},{value:'Cancellation',label:'Hủy lịch'}]} /><Select className={styles.filterSelect} aria-label="Trạng thái" value={statusFilter} onChange={value => { setStatusFilter(value); setPage(1); }} options={[{value:'',label:'Tất cả trạng thái'},{value:'Pending',label:'Chờ xử lý'},{value:'Approved',label:'Đã duyệt'},{value:'Rejected',label:'Đã từ chối'},{value:'Withdrawn',label:'Đã rút'},{value:'Expired',label:'Hết hạn xử lý'}]} /></div>
             {error ? <InlineError title="" message={error} onRetry={() => fetchRequests()} /> : loading ? <LoadingState message="Đang tải dữ liệu..." /> : requests.length === 0 ? <EmptyState title="Không tìm thấy yêu cầu nào." /> : <div className={styles.tableScroll}><DataTable columns={columns} data={requests} keyExtractor={req => req.id} /></div>}

@@ -241,6 +241,8 @@ export const useUnifiedCopilot = () => {
     const routeResourceContext = useMemo(() => getResourceContext(location.pathname), [location.pathname]);
     const resourceContext = resourceSelection?.context ?? routeResourceContext;
     const resourceVersion = resourceSelection?.resourceVersion ?? undefined;
+    const chatResourceVersion = resourceSelection?.source === 'doctor-visit-examination' ||
+        resourceSelection?.source === 'doctor-appointment-examination' ? undefined : resourceVersion;
     const resourceIdentityContext = useMemo(() => {
         if (!resourceContext) return null;
         const actionKeys = new Set(['serviceIds', 'departmentId', 'roomId', 'assignedDoctorId']);
@@ -429,7 +431,7 @@ export const useUnifiedCopilot = () => {
             sessionId: sessionIdRef.current,
             currentRoute: location.pathname,
             resourceContext,
-            resourceVersion,
+            resourceVersion: chatResourceVersion,
             clientTurnId: makeId('turn'),
             locale: 'vi-VN',
             timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -450,7 +452,7 @@ export const useUnifiedCopilot = () => {
         } finally {
             if (requestNumber === requestNumberRef.current) setLoading(false);
         }
-    }, [loading, location.pathname, resourceContext, resourceVersion, role, typedMenuCodes]);
+    }, [loading, location.pathname, resourceContext, chatResourceVersion, role, typedMenuCodes]);
 
     const send = useCallback((value = input) => submit(value), [input, submit]);
 
