@@ -40,6 +40,9 @@ public sealed class AiCopilotRequestDto
     public string? SuggestionCode { get; set; }
 
     public bool IsTypedInput { get; set; }
+
+    [Range(2, 10000)]
+    public int? LookupPage { get; set; }
 }
 
 public sealed class AiSuggestionItemDto

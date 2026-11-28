@@ -34,7 +34,7 @@ public sealed partial class RoleCopilotToolHandler
                 intakeStatus = q.Status is "Completed" or "NoShow" or "Cancelled" ? CopilotDisplayText.DoctorStatus(q.Status) : q.PatientVisitId.HasValue ? "Đã tiếp nhận" : "Chưa tiếp nhận"
             }).ToList();
         var statuses = string.Join(", ", items.GroupBy(q => CopilotDisplayText.DoctorStatus(q.Status)).Select(group => $"{group.Key}: {group.Count()}"));
-        return Completed(items, "doctor_queue", $"Bàn làm việc của bạn có {items.Count} lượt." + (items.Count > 0 ? $" {statuses}." : ""));
+        return Completed(items, "doctor_queue", $"Hôm nay, {_clock.VietnamToday:dd/MM/yyyy}\nBàn làm việc của bạn có {items.Count} lượt." + (items.Count > 0 ? $" {statuses}." : ""));
     }
 
     private async Task<AiToolExecutionResult> GetPharmacyQueueAsync(AiToolExecutionContext context, CancellationToken cancellationToken)

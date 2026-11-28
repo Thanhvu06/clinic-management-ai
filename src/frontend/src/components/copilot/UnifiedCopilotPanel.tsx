@@ -7,6 +7,7 @@ import { ProviderStatus } from './ProviderStatus';
 import './chatTokens.css';
 import { toolDisplayName } from './copilotConfig';
 import { copilotCardEmptyMessage, renderCopilotCardData } from './copilotDataRenderers';
+import { StaffLookupCard } from './StaffLookupCard';
 import { SuggestionChips } from './SuggestionChips';
 import { sanitizeSuggestions } from './useSuggestionMenu';
 import { statusLabels } from '../../utils/visitStatusLabels';
@@ -22,12 +23,13 @@ const MessageBubble: React.FC<{
     item: UnifiedCopilotMessage;
     onRetry: (item: UnifiedCopilotMessage) => void;
     latest: boolean;
-}> = ({ item, onRetry, latest }) => {
+    onChoosePatient: (query: string) => void;
+}> = ({ item, onRetry, latest, onChoosePatient }) => {
     const response = item.response;
     const cards = response?.cards ?? [];
     return (
         <div className={styles.messageRow} data-role={item.role} id={latest ? "copilot-latest-reply" : undefined}>
-            <div data-chat-bubble className={`${styles.bubble} ${item.role === 'user' ? styles.user : styles.assistant} ${item.error ? /quá nhiều|giới hạn|phản hồi quá lâu/i.test(item.content) ? styles.clarification : styles.error : ''}`}>
+            <div data-chat-bubble className={`${styles.bubble} ${cards.some(card => card.type === 'staff_lookup') ? styles.staffLookupBubble : ''} ${item.role === 'user' ? styles.user : styles.assistant} ${item.error ? /quá nhiều|giới hạn|phản hồi quá lâu/i.test(item.content) ? styles.clarification : styles.error : ''}`}>
                 <div>{item.content}</div>
                 {response?.clarification && normalizeText(response.clarification) !== normalizeText(item.content) && <div className={styles.clarification}>{response.clarification}</div>}
                 {response?.safetyNotice && normalizeText(response.safetyNotice) !== normalizeText(item.content) && normalizeText(response.safetyNotice) !== normalizeText(response.clarification) && <div className={styles.clarification}>{response.safetyNotice}</div>}
@@ -51,7 +53,9 @@ const MessageBubble: React.FC<{
                             <div className={styles.cardTitle}><span>{card.title}</span></div>
                             {card.description && normalizeText(card.description) !== normalizeText(item.content) && <p className={styles.cardDescription}>{card.description}</p>}
                             {card.retrievedAtUtc && <p className={styles.cardDescription}>Dữ liệu đọc lúc: {formatCopilotDateTime(card.retrievedAtUtc)}</p>}
-                            {renderCopilotCardData(card)}
+                            {card.type === 'staff_lookup' && card.data
+                                ? <StaffLookupCard data={card.data} summaryAlreadyVisible onChoose={onChoosePatient} />
+                                : renderCopilotCardData(card)}
                             {sources.length > 0 && <div className={styles.sources} aria-label="Nguồn dữ liệu">
                                 {sources.slice(0, 5).map((source, sourceIndex) => <span className={styles.source} key={`${source.name}-${sourceIndex}`}>{source.kind === 'database' ? 'Dữ liệu phòng khám' : 'Danh mục phòng khám'}</span>)}
                             </div>}
@@ -134,6 +138,7 @@ export const UnifiedCopilotPanel: React.FC = () => {
                         key={message.id}
                         item={message}
                         latest={message.id === latestAssistant?.id}
+                        onChoosePatient={query => void copilot.send(query)}
                         onRetry={failed => void (failed.retrySuggestionCode
                             ? copilot.sendSuggestion({ code: failed.retrySuggestionCode, label: failed.retryText ?? '' })
                             : copilot.send(failed.retryText ?? ''))}

@@ -259,10 +259,10 @@ public sealed class GeminiStructuredPlanner : IAiStructuredPlanner
             ErrorCode = reason,
             Clarification = reason == AiPlannerErrorCodes.ProviderResourceMismatch
                 ? "Tôi không thể dùng resource do provider chọn vì nó không khớp resource đang mở. Vui lòng chọn lại resource hiện tại rồi thử lại."
-                : "Tôi chưa xác định được yêu cầu đủ an toàn để tra cứu. Vui lòng mô tả rõ dữ liệu hoặc workspace cần xem.",
+                : "Trợ lý chưa nhận ra nội dung cần tra cứu. Bạn có thể mô tả lại hoặc chọn một gợi ý.",
             Message = reason == AiPlannerErrorCodes.ProviderResourceMismatch
                 ? "Tôi không thể dùng resource do provider chọn vì nó không khớp resource đang mở."
-                : "Tôi chưa xác định được yêu cầu đủ an toàn để tra cứu. Vui lòng mô tả rõ dữ liệu hoặc workspace cần xem."
+                : "Trợ lý chưa nhận ra nội dung cần tra cứu. Bạn có thể mô tả lại hoặc chọn một gợi ý."
         }
     };
 

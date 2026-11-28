@@ -1,0 +1,44 @@
+.card {
+    display: grid;
+    min-width: 0;
+    gap: var(--cc-space-2, 8px);
+}
+
+.results, .tableSection {
+    display: grid;
+    min-width: 0;
+    gap: var(--cc-space-2, 8px);
+}
+
+.tableViewport {
+    overflow: auto;
+    max-height: 24rem;
+    white-space: normal;
+}
+
+.tableViewport th {
+    white-space: nowrap;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cc-space-2, 8px);
+}
+
+.actions :global(.ant-btn) {
+    height: auto;
+    min-height: 24px;
+    max-width: 100%;
+    white-space: normal;
+}
+
+.suggestions {
+    margin: 0;
+    padding-inline-start: var(--cc-space-4, 16px);
+}
+
+.empty {
+    margin: 0;
+    color: var(--cc-color-text-secondary);
+}

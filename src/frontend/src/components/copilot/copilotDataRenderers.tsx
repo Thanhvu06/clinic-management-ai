@@ -1,5 +1,6 @@
 import React from 'react';
 import { PatientAppointmentChangeForm, type PatientAppointmentChangeData } from './PatientAppointmentChangeForm';
+import { StaffLookupCard } from './StaffLookupCard';
 import { CopilotWorkspaceReadCard } from './CopilotWorkspaceReadCards';
 import type { AiCopilotCard } from '../../api/aiCopilotApi';
 import { formatDateOnly } from '../../utils/formatters';
@@ -124,6 +125,7 @@ export const copilotCardEmptyMessage = (card: AiCopilotCard): string | null => {
         case 'pharmacist_prescription_queue': return noRows ? 'Hàng đợi đơn thuốc hiện không có dữ liệu phù hợp.' : null;
         case 'pharmacist_prescription_payment': return !record ? 'Chưa thể hiển thị trạng thái thanh toán của đơn thuốc.' : null;
         case 'pharmacy_inventory': return noRows ? 'Kho thuốc hiện không có dữ liệu phù hợp.' : null;
+        case 'staff_lookup': return record ? null : 'Không tải được kết quả tra cứu.';
         case 'admin_dashboard_metrics': return !record ? 'Chưa có chỉ số vận hành được hỗ trợ.' : null;
         case 'admin_ai_health': return !record ? 'Chưa có chỉ số sức khỏe AI được hỗ trợ.' : null;
         case 'reception_pending_payments': return noRows ? 'Không có hóa đơn chờ thanh toán.' : null;
@@ -422,7 +424,7 @@ const PharmacyInventoryCard: React.FC<{ data: unknown }> = ({ data }) => {
 const AdminMetricsCard: React.FC<{ data: unknown }> = ({ data }) => {
     const item = asRecord(data);
     if (!item) return <EmptyData message="Chưa có chỉ số vận hành được hỗ trợ." />;
-    return <List><article className={styles.typedItem}><strong>Chỉ số vận hành</strong><StatusLine label="Lịch hẹn hôm nay" value={item.appointmentsToday} /><StatusLine label="Lượt khám đang mở" value={item.activeVisits} /><StatusLine label="Phiếu cận lâm sàng đang mở" value={item.openDiagnosticOrders} /><StatusLine label="Đơn thuốc đã phát hành" value={item.issuedPrescriptions} /></article></List>;
+    return <List><article className={styles.typedItem}><strong>Chỉ số vận hành</strong><StatusLine label="Lịch hẹn hôm nay" value={item.appointmentsToday} /><StatusLine label="Lượt khám đang mở" value={item.activeVisits} /><StatusLine label="Quá hạn hoàn tất" value={item.overdueVisits} /><StatusLine label="Phiếu cận lâm sàng đang mở" value={item.openDiagnosticOrders} /><StatusLine label="Đơn thuốc đã phát hành" value={item.issuedPrescriptions} /></article></List>;
 };
 
 const AdminHealthCard: React.FC<{ data: unknown }> = ({ data }) => {
@@ -527,6 +529,7 @@ const ActionResultCard: React.FC<{ type: string; data: unknown }> = ({ type, dat
 export const renderCopilotCardData = (card: AiCopilotCard): React.ReactNode => {
     if (isAccuracyCard(card.type)) return <CopilotAccuracyCard card={card} />;
     switch (card.type) {
+        case 'staff_lookup': return <StaffLookupCard data={card.data} />;
         case 'reception_patient_lookup':
         case 'doctor_next_patient': return <CopilotWorkspaceReadCard type={card.type} data={card.data} />;
         case 'clinic_knowledge': return <PublicCatalogCard data={card.data} />;
