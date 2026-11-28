@@ -62,6 +62,13 @@ export function classifyStaffTypedIntent(role: string, text: string, menuCodes?:
     const has: Has = (phrase, fuzzy = true) => findPhrase(tokens, phrase, fuzzy) >= 0;
     const any = (phrases: string[]) => phrases.some(phrase => has(phrase));
     const normalized = tokens.join(' ');
+    const dateSpecific = /\b(?:hom qua|ngay maii?|ngay kia|(?:sang|chieu|toi) mai|tuan (?:nay|truoc|toi|sau)|thang (?:truoc|sau|toi|\d+)|thu (?:hai|ba|tu|nam|sau|bay|[2-7])|chu nhat|\d+ ngay|tu .+ den)\b/.test(normalized)
+        || /\d{1,2}\/\d{1,2}|\d{4}-\d{2}-\d{2}/.test(text);
+    const receptionSchedule = has('lich', false) || has('cuoc hen');
+    if (role === 'Receptionist' && (dateSpecific || receptionSchedule &&
+        (has('ngay mai') || /\b(?:khoa|bac si|benh nhan|nguoi benh|dong nhat|trang thai|bao nhieu)\b/.test(normalized)))) return null;
+    if (role === 'Doctor' && (dateSpecific || /\b(?:vang mat|bao nhieu|danh sach)\b/.test(normalized))) return null;
+    if (role === 'Admin' && (dateSpecific || /\b(?:theo khoa|vang mat)\b/.test(normalized))) return null;
     if (role === 'Receptionist' && (
         (/\b(?:yeu cau|de nghi)\b/.test(normalized) && /\b(?:doi|huy)\b.*\blich\b/.test(normalized)) ||
         (/\b(?:hoa don|bien lai)\b/.test(normalized) && /\b(?:chua thanh toan|cho thanh toan|con no|unpaid)\b/.test(normalized))

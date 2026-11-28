@@ -24,7 +24,14 @@ const errorMessage = (error: unknown, fallback: string) => (error as { message?:
 export const AdminBilling: React.FC = () => {
     const { showAlert } = useDialog();
     const [activeTab, setActiveTab] = useState('revenue');
-    const [initialRange] = useState(recentRange);
+    const [initialRange] = useState(() => {
+        const fallback = recentRange();
+        const query = new URLSearchParams(window.location.search);
+        const from = query.get('fromDate');
+        const to = query.get('toDate');
+        const date = /^\d{4}-\d{2}-\d{2}$/;
+        return from && to && date.test(from) && date.test(to) && from <= to ? { from, to } : fallback;
+    });
     const [fromDate, setFromDate] = useState(initialRange.from);
     const [toDate, setToDate] = useState(initialRange.to);
     const [rangeError, setRangeError] = useState('');

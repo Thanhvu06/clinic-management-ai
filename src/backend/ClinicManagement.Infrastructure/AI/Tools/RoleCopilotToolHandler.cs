@@ -97,7 +97,8 @@ public sealed partial class RoleCopilotToolHandler : IAiToolHandler
         ClinicManagement.Application.Billing.Interfaces.IBillingService? billing = null,
         ClinicManagement.Application.Appointments.Interfaces.IChangeRequestService? changeRequests = null,
         ClinicManagement.Application.Leaves.Interfaces.IAdminLeaveService? leaves = null,
-        ClinicManagement.Infrastructure.Pharmacy.MedicineBatchService? batches = null, ClinicManagement.Application.Mpi.Interfaces.IMpiPatientService? patients = null)
+        ClinicManagement.Infrastructure.Pharmacy.MedicineBatchService? batches = null, ClinicManagement.Application.Mpi.Interfaces.IMpiPatientService? patients = null,
+        ClinicManagement.Application.Appointments.Interfaces.IAppointmentAvailabilityPolicy? availability = null)
     {
         _db = db;
         _currentUser = currentUser;
@@ -106,7 +107,7 @@ public sealed partial class RoleCopilotToolHandler : IAiToolHandler
         _providerHealth = providerHealth;
         _providerConfiguration = providerConfiguration;
         _doctorAppointments = doctorAppointments;
-        _billing = billing; _changeRequests = changeRequests; _leaves = leaves; _batches = batches; _patients = patients;
+        _billing = billing; _changeRequests = changeRequests; _leaves = leaves; _batches = batches; _patients = patients; _staffAvailability = availability;
     }
 
     public AiToolDefinition Definition { get; } = new() { Name = "role.copilot.dispatch", Version = "1.0" };
@@ -120,6 +121,7 @@ public sealed partial class RoleCopilotToolHandler : IAiToolHandler
             using var document = JsonDocument.Parse(invocation.ArgumentsJson);
             if (document.RootElement.ValueKind != JsonValueKind.Object)
                 return AiToolArgumentValidationResult.Invalid("INVALID_TOOL_ARGUMENTS", "Tham số phải là JSON object.");
+            if (StaffLookupToolArguments(invocation.ToolName, document.RootElement) is { } lookupValidation) return lookupValidation;
             if (ValidateAccuracyArguments(invocation.ToolName, document.RootElement) is { } accuracyValidation) return accuracyValidation;
             foreach (var property in document.RootElement.EnumerateObject())
             {
@@ -200,7 +202,7 @@ public sealed partial class RoleCopilotToolHandler : IAiToolHandler
             "pharmacist.get_inventory_status" => GetInventoryAsync(context, cancellationToken),
             "admin.get_dashboard_metrics" => GetAdminMetricsAsync(context, cancellationToken),
             "admin.get_ai_health" => GetAiHealthAsync(context, cancellationToken),
-            _ => Task.FromResult(AiToolExecutionResult.Failed("UNKNOWN_TOOL", "Công cụ workspace không được hỗ trợ."))
+            _ => ExecuteStaffLookupAsync(invocation, context, cancellationToken)
         };
 
     private async Task<AiToolExecutionResult> SearchKnowledgeAsync(string json, CancellationToken cancellationToken)
@@ -767,7 +769,7 @@ public sealed partial class RoleCopilotToolHandler : IAiToolHandler
             .OrderBy(a => a.StartTime).Take(100)
             .Select(a => new { a.Id, AppointmentCode = (a.ShortCode ?? a.AppointmentCode), a.AppointmentDate, a.StartTime, a.EndTime, status = a.Status.ToString(), patientName = a.Patient.FullName, doctorName = _db.Users.Where(u => u.Id == a.Doctor.UserId).Select(u => u.FullName).FirstOrDefault() ?? "Bác sĩ", specialtyId = a.SpecialtyId })
             .ToListAsync(cancellationToken);
-        return Completed(appointments, "reception_appointments", $"Có {appointments.Count} lịch hẹn trong ngày hôm nay.");
+        return Completed(appointments, "reception_appointments", $"Hôm nay, {today:dd/MM/yyyy}\nCó {appointments.Count} lịch hẹn.");
     }
 
     // Same card shape as today's appointments; the window and status filter
@@ -987,19 +989,6 @@ public sealed partial class RoleCopilotToolHandler : IAiToolHandler
             .Select(a => new { AppointmentCode = (a.ShortCode ?? a.AppointmentCode), a.StartTime, a.EndTime, status = a.Status.ToString(), patientName = a.Patient.FullName, a.Reason })
             .ToListAsync(cancellationToken);
         return Completed(items, "doctor_appointments_today", $"Có {items.Count} lịch hẹn hôm nay của bạn chưa hủy hoặc hoàn tất.");
-    }
-
-    private async Task<AiToolExecutionResult> GetAdminMetricsAsync(AiToolExecutionContext context, CancellationToken cancellationToken)
-    {
-        var today = _clock.VietnamToday;
-        var metrics = new
-        {
-            appointmentsToday = await _db.Appointments.CountAsync(a => a.AppointmentDate == today, cancellationToken),
-            activeVisits = await _db.PatientVisits.CountAsync(v => v.VisitDate == today && v.Status != VisitStatus.Cancelled && v.Status != VisitStatus.Completed, cancellationToken),
-            openDiagnosticOrders = await _db.DiagnosticOrders.CountAsync(o => o.Status == DiagnosticOrderStatus.Ordered || o.Status == DiagnosticOrderStatus.InProgress, cancellationToken),
-            issuedPrescriptions = await _db.Prescriptions.CountAsync(p => p.Status == PrescriptionStatus.Issued || p.Status == PrescriptionStatus.ReservedForPurchase, cancellationToken)
-        };
-        return Completed(metrics, "admin_dashboard_metrics", "Chỉ số tổng hợp không chứa hồ sơ lâm sàng.");
     }
 
     private async Task<AiToolExecutionResult> GetAiHealthAsync(AiToolExecutionContext context, CancellationToken cancellationToken)

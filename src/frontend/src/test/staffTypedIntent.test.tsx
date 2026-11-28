@@ -12,10 +12,10 @@ const classify = modules['../components/copilot/staffTypedIntent.ts']?.classifyS
 // one-character typos and at least three sentences that must stay on free text.
 const cases: [string, string, string | null][] = [
     ['Receptionist', 'lịch hẹn sắp tới', 'receptionist.upcoming_appointments'],
-    ['Receptionist', 'lich hen tuan nay', 'receptionist.upcoming_appointments'],
-    ['Receptionist', 'xem lịch hẹn ngày mai', 'receptionist.upcoming_appointments'],
-    ['Receptionist', 'lịch hẹn tuần tới có những ai', 'receptionist.upcoming_appointments'],
-    ['Receptionist', 'lịch hẹn ngày maii', 'receptionist.upcoming_appointments'],
+    ['Receptionist', 'lich hen tuan nay', null],
+    ['Receptionist', 'xem lịch hẹn ngày mai', null],
+    ['Receptionist', 'lịch hẹn tuần tới có những ai', null],
+    ['Receptionist', 'lịch hẹn ngày maii', null],
     ['Receptionist', 'lịch hẹn hôm nay', 'receptionist.today_appointments'],
     ['Receptionist', 'lich hen hom nay', 'receptionist.today_appointments'],
     ['Receptionist', 'hàng đợi', 'receptionist.queue'],

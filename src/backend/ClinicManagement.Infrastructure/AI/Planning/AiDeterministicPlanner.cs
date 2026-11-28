@@ -151,7 +151,7 @@ public sealed class AiDeterministicPlanner : IAiDeterministicPlanner
     {
         var text = AiTextNormalizer.NormalizeForComparison(context.NormalizedMessage);
         if (string.IsNullOrWhiteSpace(text))
-            return Clarify("Bạn muốn tôi hỗ trợ tra cứu nội dung nào trong workspace hiện tại?", "EmptyInput");
+            return Clarify("Bạn muốn tra cứu thông tin gì?", "EmptyInput");
 
         var knowledgeRequest = Regex.IsMatch(text, @"\b(?:bac si|bsi|doctor|gio lam viec|ngay nghi|chu nhat|gia|chi phi|dich vu|co so|phong kham|danh sach|danh muc|bang gia|liet ke|huong dan|truoc kham|chuan bi xet nghiem|chuyen khoa|tom tat|tom luoc|tong hop)\b", RegexOptions.CultureInvariant);
 
@@ -187,6 +187,10 @@ public sealed class AiDeterministicPlanner : IAiDeterministicPlanner
             foreignAlias = true;
         }
 
+        var staffLookup = StaffCopilotLookupRouting.Plan(context, text);
+        if (staffLookup is not null)
+            return foreignAlias && staffLookup.SubIntent == "StaffLookupUnsupported" ? SuggestionRejected() : staffLookup;
+
         var accuracyDecision = AiCopilotAccuracyRouting.Plan(context.Role, text);
         if (accuracyDecision is not null) return accuracyDecision;
 
@@ -203,6 +207,11 @@ public sealed class AiDeterministicPlanner : IAiDeterministicPlanner
 
         if (foreignAlias && roleDecision.RequiresProvider) return SuggestionRejected();
 
+        if (StaffCopilotLookupRouting.Applies(context.Role) && roleDecision.RequiresProvider &&
+            (StaffCopilotPeriod.HasDate(text.Replace("hom nay", "", StringComparison.Ordinal)) && !IsPublicStaffQuestion(text) ||
+                Regex.IsMatch(text, @"\b(?:bang luong|muc luong|ton kho rieng)\b")))
+            return StaffCopilotLookupRouting.Unsupported(context.Role);
+
         if (knowledgeRequest && roleDecision.ToolCalls.Count == 0 && roleDecision.Clarification is null && IsAmbiguousCatalogRequest(text))
             return Clarify("Bạn muốn xem danh sách hay tra cứu tên chuyên khoa, bác sĩ, dịch vụ hoặc cơ sở nào?", "AmbiguousCatalogQuery", AiChatIntentTypes.FacilityInquiry, "/locations");
 
@@ -211,6 +220,10 @@ public sealed class AiDeterministicPlanner : IAiDeterministicPlanner
 
         return roleDecision;
     }
+
+    private static bool IsPublicStaffQuestion(string text) =>
+        Regex.IsMatch(text, @"\b(?:bang gia|gia kham|chi phi|co so|phong kham|chuyen khoa|dich vu)\b") &&
+        !Regex.IsMatch(text, @"\b(?:benh nhan|nguoi benh|ca kham|luot kham|lich hen|ho so|vang mat|chi so)\b");
 
     private static AiPlannerDecision PlanReception(string text)
     {
@@ -280,7 +293,7 @@ public sealed class AiDeterministicPlanner : IAiDeterministicPlanner
             return ReadTool("doctor.get_my_queue", new { });
 
         if (Regex.IsMatch(text, @"\b(?:benh nhan|ca kham|luot kham|trieu chung|sinh hieu|chan doan|chi tiet ho so|don thuoc|chi dinh|ket qua)\b", RegexOptions.CultureInvariant))
-            return Clarify("Hãy mở hoặc chọn một ca khám được phân công từ hàng đợi của bạn; tôi không gửi hồ sơ lâm sàng sang nhà cung cấp AI để đoán tài nguyên.", "MissingAssignedCase", AiChatIntentTypes.PatientSummary, "/doctor/appointments");
+            return Clarify("Hãy chọn ca được phân công để xem hồ sơ hoặc nhập tên bệnh nhân để tra các lần khám với bạn.", "MissingAssignedCase", AiChatIntentTypes.PatientSummary, "/doctor/appointments");
 
         return ProviderRequired(AiChatIntentTypes.UnclearOrOutOfScope);
     }
@@ -437,7 +450,7 @@ public sealed class AiDeterministicPlanner : IAiDeterministicPlanner
 
     private static bool HasAffirmativeWriteRequest(string text)
     {
-        var writePattern = new Regex(@"\b(?:tao|(?<!da\s)dat\s+(?:lich|hen|cho)|check in|ghi|luu|hoan tat|cap phat|giu cho|ke (?:don|thuoc)|chuan bi (?:phieu|ban nhap|don)|thuc hien|lam luon|xuat|phat hanh)\b", RegexOptions.CultureInvariant);
+        var writePattern = new Regex(@"\b(?:tao|(?<!da\s)dat\s+(?:lich|hen|cho)|check in|ghi|luu|hoan tat|cap phat|giu cho|ke (?:don|thuoc)|chuan bi (?:phieu|ban nhap|don)|thuc hien|lam luon|(?<!de )xuat|phat hanh)\b", RegexOptions.CultureInvariant);
         foreach (Match match in writePattern.Matches(text))
         {
             var prefix = text[..match.Index].TrimEnd();
