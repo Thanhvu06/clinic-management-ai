@@ -230,6 +230,7 @@ builder.Services.AddScoped<ClinicManagement.Application.Pharmacy.Interfaces.IPha
 builder.Services.AddScoped<ClinicManagement.Infrastructure.Pharmacy.MedicineBatchService>();
 builder.Services.AddScoped<ClinicManagement.Application.Pharmacy.Interfaces.IPrescriptionPaymentEligibilityService, ClinicManagement.Infrastructure.Pharmacy.PrescriptionPaymentEligibilityService>();
 builder.Services.AddScoped<ClinicManagement.Application.Notifications.Interfaces.INotificationService, ClinicManagement.Infrastructure.Notifications.NotificationService>();
+builder.Services.AddScoped<ClinicManagement.Application.Notifications.Interfaces.IWorkReminderService, ClinicManagement.Infrastructure.Notifications.WorkReminderService>();
 builder.Services.AddScoped<ClinicManagement.Application.Billing.Interfaces.IBillingService, ClinicManagement.Infrastructure.Billing.BillingService>();
 builder.Services.Configure<ClinicManagement.Application.Diagnostics.DiagnosticTatOptions>(builder.Configuration.GetSection(ClinicManagement.Application.Diagnostics.DiagnosticTatOptions.SectionName));
 builder.Services.AddScoped<ClinicManagement.Application.Diagnostics.Interfaces.IDiagnosticWorkflowService, ClinicManagement.Infrastructure.Diagnostics.DiagnosticWorkflowService>();

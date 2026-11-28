@@ -57,7 +57,7 @@ export const ReceptionChangeRequests: React.FC = () => {
     const [error, setError] = useState<string | null>(null);
     const [totalItems, setTotalItems] = useState(0);
     const [page, setPage] = useState(1);
-    const [statusFilter, setStatusFilter] = useState('');
+    const [statusFilter, setStatusFilter] = useState(() => new URLSearchParams(window.location.search).get('status') === 'Pending' ? 'Pending' : '');
     const [typeFilter, setTypeFilter] = useState('');
     const [linkedRequestId] = useState(() => Number(new URLSearchParams(window.location.search).get('requestId')));
     const [linkError, setLinkError] = useState('');

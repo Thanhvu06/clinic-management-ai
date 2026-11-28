@@ -16,7 +16,7 @@ public abstract class ExpiryRule(AppDbContext db, IDateTimeProvider clock, IOpti
     protected ExpiryRulesOptions Options => options.Value;
     protected abstract Task<int> ApplyBatchAsync(CancellationToken ct);
 
-    public async Task<int> RunAsync(CancellationToken cancellationToken = default)
+    public virtual async Task<int> RunAsync(CancellationToken cancellationToken = default)
     {
         var total = 0;
         while (true)
@@ -57,16 +57,18 @@ public abstract class ExpiryRule(AppDbContext db, IDateTimeProvider clock, IOpti
 
     protected async Task NotifyReceptionAsync(long? facilityId, string entity, long id, string code, string title, CancellationToken ct, string route = "/reception/appointments")
     {
-        var users = await (from u in db.Users
+        foreach (var user in await ReceptionRecipients(facilityId).ToListAsync(ct))
+            Notify(user, NotificationType.Appointment, entity, id, code, title, route);
+    }
+
+    protected IQueryable<Guid> ReceptionRecipients(long? facilityId) =>
+        (from u in db.Users
                            join ur in db.UserRoles on u.Id equals ur.UserId
                            join role in db.Roles on ur.RoleId equals role.Id
                            where u.IsActive && role.Name == "Receptionist" &&
                                (!facilityId.HasValue || db.StaffFacilityAssignments.Any(a => a.UserId == u.Id &&
                                    a.FacilityId == facilityId && a.IsActive && a.Role == "Receptionist"))
-                           select u.Id).Distinct().ToListAsync(ct);
-        foreach (var user in users)
-            Notify(user, NotificationType.Appointment, entity, id, code, title, route);
-    }
+                           select u.Id).Distinct();
 
     protected async Task ChangeAppointmentAsync(Appointment appointment, AppointmentStatus status, string reason, CancellationToken ct)
     {
@@ -83,9 +85,12 @@ public abstract class ExpiryRule(AppDbContext db, IDateTimeProvider clock, IOpti
                 AppointmentStatusExtensions.HoldingSlotStatuses.Contains(a.Status), ct)) slot.IsBooked = false;
         Audit(nameof(Appointment), appointment.Id, appointment.DisplayCode, reason);
         var patient = await db.Patients.FindAsync([appointment.PatientId], ct);
-        var doctor = await db.Doctors.FindAsync([appointment.DoctorId], ct);
         Notify(patient?.UserId, NotificationType.Appointment, nameof(Appointment), appointment.Id, appointment.DisplayCode, reason, "/patient/appointments");
-        Notify(doctor?.UserId, NotificationType.Appointment, nameof(Appointment), appointment.Id, appointment.DisplayCode, reason, "/doctor/appointments");
-        await NotifyReceptionAsync(appointment.FacilityId, nameof(Appointment), appointment.Id, appointment.DisplayCode, reason, ct);
+        if (old != AppointmentStatus.Pending)
+        {
+            var doctor = await db.Doctors.FindAsync([appointment.DoctorId], ct);
+            Notify(doctor?.UserId, NotificationType.Appointment, nameof(Appointment), appointment.Id, appointment.DisplayCode, reason, "/doctor/appointments");
+            await NotifyReceptionAsync(appointment.FacilityId, nameof(Appointment), appointment.Id, appointment.DisplayCode, reason, ct);
+        }
     }
 }

@@ -1,252 +1,220 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { Bell, CheckCheck, Inbox } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { Button } from 'antd';
+import { Link, useNavigate } from 'react-router-dom';
+import { Bell, Inbox } from 'lucide-react';
 import { useAuth } from '../../auth/AuthContext';
 import { notificationApi } from '../../api/notificationApi';
-import type { NotificationDto } from '../../types/notification';
+import type { NotificationDto, NotificationGroup, UnreadNotificationCountDto } from '../../types/notification';
+import { formatDateOnly } from '../../utils/formatters';
+import { getApiErrorMessage } from '../../utils/apiError';
 import { notificationTypeIcon, notificationTypeLabel, notificationTypeTone } from '../../utils/notificationLabels';
+import { WorkReminders } from '../notifications/WorkReminders';
+import { useWorkReminders } from '../notifications/useWorkReminders';
+import { InlineError } from './InlineError';
 import styles from './NotificationBell.module.css';
 
-export const NotificationBell: React.FC = () => {
+const groups = [
+    { key: 'Tasks', label: 'Việc cần làm', count: 'tasks' },
+    { key: 'Appointments', label: 'Lịch hẹn', count: 'appointments' },
+    { key: 'System', label: 'Hệ thống', count: 'system' },
+] as const;
+const emptyCounts: UnreadNotificationCountDto = { unreadCount: 0, tasks: 0, appointments: 0, system: 0 };
+
+export function NotificationBell() {
     const { isAuthenticated, user } = useAuth();
     const navigate = useNavigate();
+    const reminders = useWorkReminders();
     const [isOpen, setIsOpen] = useState(false);
-    const [unreadCount, setUnreadCount] = useState<number>(0);
-    const [recentNotifications, setRecentNotifications] = useState<NotificationDto[]>([]);
-    const [isLoading, setIsLoading] = useState(false);
+    const [group, setGroup] = useState<NotificationGroup>('Appointments');
+    const [counts, setCounts] = useState(emptyCounts);
+    const [notifications, setNotifications] = useState<NotificationDto[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [error, setError] = useState('');
+    const [markError, setMarkError] = useState('');
     const [isMarkingAll, setIsMarkingAll] = useState(false);
-    const dropdownRef = useRef<HTMLDivElement>(null);
-
+    const panel = useRef<HTMLDivElement>(null);
+    const generation = useRef(0);
+    const invalidate = useCallback(() => { ++generation.current; }, []);
     const isPatient = user?.role === 'Patient';
-    const viewAllPath = isPatient ? '/patient/notifications' : '/notifications';
+    const taskCount = reminders?.items.reduce((total, item) => total + item.count, 0) ?? 0;
+    const badge = counts.unreadCount + taskCount;
 
-    const fetchUnreadCount = useCallback(async () => {
+    const refreshCounts = useCallback(async () => {
         if (!isAuthenticated) return;
         try {
-            const res = await notificationApi.getUnreadCount();
-            if (res.data) {
-                setUnreadCount(res.data.unreadCount);
-            }
+            const response = await notificationApi.getUnreadCount();
+            if (response.data) setCounts(response.data);
         } catch {
-            // Silently fail for polling
+            // A failed poll should leave the last unread count visible.
         }
     }, [isAuthenticated]);
 
-    const fetchRecent = useCallback(async () => {
-        if (!isAuthenticated) return;
+    const refreshNotifications = useCallback(async () => {
+        const request = ++generation.current;
         setIsLoading(true);
+        setError('');
         try {
-            const res = await notificationApi.getMyNotifications(1, 5);
-            if (res.data && res.data.items) {
-                setRecentNotifications(res.data.items);
-            }
-        } catch (err) {
-            console.error('Failed to load recent notifications', err);
+            const response = isPatient ? await notificationApi.getMyNotifications(1, 5)
+                : await notificationApi.getMyNotifications(1, 5, undefined, undefined, group);
+            if (request !== generation.current) return;
+            if (!response.success || !response.data) throw response;
+            setNotifications(response.data.items);
+        } catch (failure) {
+            if (request === generation.current) setError(getApiErrorMessage(failure, 'Không tải được thông báo.'));
         } finally {
-            setIsLoading(false);
+            if (request === generation.current) setIsLoading(false);
         }
-    }, [isAuthenticated]);
+    }, [group, isPatient]);
 
-    // Initial load + polling every 45s
     useEffect(() => {
         if (!isAuthenticated) return;
-        fetchUnreadCount();
-
-        const interval = setInterval(() => {
-            fetchUnreadCount();
-        }, 45000);
-
-        return () => clearInterval(interval);
-    }, [isAuthenticated, fetchUnreadCount]);
-
-    // Window focus refresh
-    useEffect(() => {
-        const handleFocus = () => {
-            fetchUnreadCount();
-            if (isOpen) {
-                fetchRecent();
-            }
-        };
-
-        window.addEventListener('focus', handleFocus);
-        return () => window.removeEventListener('focus', handleFocus);
-    }, [fetchUnreadCount, fetchRecent, isOpen]);
-
-    // Close on click outside or escape key
-    useEffect(() => {
-        const handleClickOutside = (e: MouseEvent) => {
-            if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-                setIsOpen(false);
-            }
-        };
-
-        const handleEscape = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') {
-                setIsOpen(false);
-            }
-        };
-
-        if (isOpen) {
-            document.addEventListener('mousedown', handleClickOutside);
-            document.addEventListener('keydown', handleEscape);
-        }
-
+        const refresh = () => { void refreshCounts(); };
+        refresh();
+        const timer = window.setInterval(refresh, 45000);
+        window.addEventListener('focus', refresh);
         return () => {
-            document.removeEventListener('mousedown', handleClickOutside);
-            document.removeEventListener('keydown', handleEscape);
+            window.clearInterval(timer);
+            window.removeEventListener('focus', refresh);
+        };
+    }, [isAuthenticated, refreshCounts, user?.userId]);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        const refresh = () => { void refreshNotifications(); };
+        refresh();
+        window.addEventListener('focus', refresh);
+        return () => {
+            invalidate();
+            window.removeEventListener('focus', refresh);
+        };
+    }, [isOpen, refreshNotifications, invalidate]);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        const outside = (event: MouseEvent) => {
+            if (!panel.current?.contains(event.target as Node)) setIsOpen(false);
+        };
+        const escape = (event: globalThis.KeyboardEvent) => {
+            if (event.key === 'Escape') setIsOpen(false);
+        };
+        document.addEventListener('mousedown', outside);
+        document.addEventListener('keydown', escape);
+        return () => {
+            document.removeEventListener('mousedown', outside);
+            document.removeEventListener('keydown', escape);
         };
     }, [isOpen]);
 
-    const toggleDropdown = () => {
-        const nextState = !isOpen;
-        setIsOpen(nextState);
-        if (nextState) {
-            fetchRecent();
+    const toggle = () => {
+        if (!isOpen) {
+            void refreshCounts();
+            void reminders?.refresh();
         }
+        setIsOpen(!isOpen);
     };
 
-    const handleItemClick = async (notif: NotificationDto) => {
-        if (!notif.isRead) {
+    const openNotification = async (notification: NotificationDto) => {
+        if (!notification.isRead) {
             try {
-                await notificationApi.markAsRead(notif.id);
-                setUnreadCount((prev) => Math.max(0, prev - 1));
-                setRecentNotifications((prev) =>
-                    prev.map((n) => (n.id === notif.id ? { ...n, isRead: true } : n))
-                );
-            } catch (err) {
-                console.error('Failed to mark notification as read', err);
+                await notificationApi.markAsRead(notification.id);
+                void refreshCounts();
+            } catch (failure) {
+                setMarkError(getApiErrorMessage(failure, 'Không đánh dấu được thông báo.'));
+                if (!notification.route) return;
             }
         }
         setIsOpen(false);
-        if (notif.route) {
-            navigate(notif.route);
-        }
+        if (notification.route) navigate(notification.route);
     };
 
-    const handleMarkAllAsRead = async () => {
-        if (unreadCount === 0 || isMarkingAll) return;
+    const markAll = async () => {
+        if (!counts.unreadCount || isMarkingAll) return;
         setIsMarkingAll(true);
+        setMarkError('');
         try {
-            await notificationApi.markAllAsRead();
-            setUnreadCount(0);
-            setRecentNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-        } catch (err) {
-            console.error('Failed to mark all as read', err);
+            const response = await notificationApi.markAllAsRead();
+            if (!response.success) throw response;
+            setCounts(emptyCounts);
+            setNotifications(items => items.map(item => ({ ...item, isRead: true })));
+        } catch (failure) {
+            setMarkError(getApiErrorMessage(failure, 'Không đánh dấu được thông báo.'));
         } finally {
             setIsMarkingAll(false);
         }
     };
 
-    const formatRelativeTime = (isoString: string) => {
-        try {
-            const date = new Date(isoString);
-            const now = new Date();
-            const diffMs = now.getTime() - date.getTime();
-            const diffMins = Math.floor(diffMs / 60000);
-            const diffHours = Math.floor(diffMins / 60);
-            const diffDays = Math.floor(diffHours / 24);
-
-            if (diffMins < 1) return 'Vừa xong';
-            if (diffMins < 60) return `${diffMins} phút trước`;
-            if (diffHours < 24) return `${diffHours} giờ trước`;
-            if (diffDays === 1) return 'Hôm qua';
-            if (diffDays < 7) return `${diffDays} ngày trước`;
-
-            return date.toLocaleDateString('vi-VN', {
-                day: '2-digit',
-                month: '2-digit',
-                year: 'numeric'
-            });
-        } catch {
-            return '';
-        }
+    const navigateTabs = (event: KeyboardEvent, index: number) => {
+        const next = { ArrowLeft: (index + groups.length - 1) % groups.length, ArrowRight: (index + 1) % groups.length, Home: 0, End: groups.length - 1 }[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        setGroup(groups[next].key);
+        panel.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
     };
 
     if (!isAuthenticated) return null;
-
     return (
-        <div className={styles.bellContainer} ref={dropdownRef}>
-            <button
-                type="button"
-                className={`${styles.bellButton} ${isOpen ? styles.active : ''}`}
-                onClick={toggleDropdown}
-                aria-label={`Thông báo ${unreadCount > 0 ? `(${unreadCount} chưa đọc)` : ''}`}
-                title="Thông báo"
-            >
+        <div className={styles.bellContainer} ref={panel}>
+            <button type="button" className={styles.bellButton} onClick={toggle}
+                aria-label={badge > 0 ? `Thông báo (${counts.unreadCount} chưa đọc${taskCount ? `, ${taskCount} việc cần làm` : ''})` : 'Thông báo'}
+                aria-expanded={isOpen} title="Thông báo">
                 <Bell size={20} />
-                {unreadCount > 0 && (
-                    <span className={styles.badge}>
-                        {unreadCount > 99 ? '99+' : unreadCount}
-                    </span>
-                )}
+                {badge > 0 && <span className={styles.badge} aria-hidden="true">{badge > 99 ? '99+' : badge}</span>}
             </button>
-
             {isOpen && (
                 <div className={styles.dropdown}>
                     <div className={styles.header}>
-                        <span className={styles.headerTitle}>
-                            <Bell size={16} /> Thông báo
-                        </span>
-                        <button
-                            type="button"
-                            className={styles.markAllBtn}
-                            onClick={handleMarkAllAsRead}
-                            disabled={unreadCount === 0 || isMarkingAll}
-                            title="Đánh dấu tất cả là đã đọc"
-                        >
-                            <CheckCheck size={14} className={styles.icon1} />
-                            Đã đọc tất cả
-                        </button>
+                        <span className={styles.headerTitle}>Thông báo</span>
+                        <Button type="link" size="small" onClick={markAll} disabled={!counts.unreadCount || isMarkingAll}>
+                            {isMarkingAll ? 'Đang đánh dấu…' : isPatient ? 'Đã đọc tất cả' : 'Đánh dấu đã đọc tất cả'}
+                        </Button>
                     </div>
-
-                    <div className={styles.list}>
-                        {isLoading && recentNotifications.length === 0 ? (
-                            <div className={styles.emptyState}>
-                                <span>Đang tải thông báo...</span>
+                    <div className={styles.scrollArea}>
+                        <WorkReminders compact onOpen={() => setIsOpen(false)} />
+                        {!isPatient && (
+                            <div role="tablist" aria-label="Nhóm thông báo" className={styles.groups}>
+                                {groups.map(({ key, label, count }, index) => (
+                                    <Button type={key === group ? 'primary' : 'text'} size="small" role="tab" key={key}
+                                        aria-selected={key === group} tabIndex={key === group ? 0 : -1}
+                                        onClick={() => setGroup(key)} onKeyDown={event => navigateTabs(event, index)}>
+                                        {label} ({counts[count] ?? 0})
+                                    </Button>
+                                ))}
                             </div>
-                        ) : recentNotifications.length === 0 ? (
-                            <div className={styles.emptyState}>
-                                <Inbox size={32} className={styles.icon2} />
-                                <span>Không có thông báo mới nào</span>
-                            </div>
-                        ) : (
-                            recentNotifications.map((n) => {
-                                const TypeIcon = notificationTypeIcon(n.type);
-                                return (
-                                    <button
-                                        type="button"
-                                        key={n.id}
-                                        className={`${styles.item} ${!n.isRead ? styles.unread : ''}`}
-                                        onClick={() => handleItemClick(n)}
-                                    >
-                                        <div className={`${styles.iconWrapper} ${styles[notificationTypeTone(n.type)]}`}>
-                                            <TypeIcon size={16} />
-                                        </div>
-                                        <div className={styles.content}>
-                                            <div className={styles.itemHeader}>
-                                                <span className={styles.title}>{n.title}<span className={styles.typeBadge}>{notificationTypeLabel(n.type)}</span></span>
-                                                <span className={styles.time}>{formatRelativeTime(n.createdAtUtc)}</span>
-                                            </div>
-                                            <p className={styles.message}>{n.message}</p>
-                                        </div>
-                                        {!n.isRead && <span className={styles.unreadDot} />}
-                                    </button>
-                                );
-                            })
                         )}
+                        {markError && <InlineError message={markError} onRetry={markAll} />}
+                        <div className={styles.list} role={isPatient ? undefined : 'tabpanel'}
+                            aria-label={isPatient ? undefined : groups.find(item => item.key === group)?.label}>
+                            {isLoading ? <p className={styles.emptyState} role="status">Đang tải thông báo…</p> :
+                                error ? <InlineError message={error} onRetry={refreshNotifications} /> :
+                                notifications.length === 0 ? (
+                                    <div className={styles.emptyState}><Inbox size={24} /><span>Không có thông báo</span></div>
+                                ) : notifications.map(item => {
+                                    const TypeIcon = notificationTypeIcon(item.type);
+                                    return (
+                                        <button type="button" className={`${styles.item} ${item.isRead ? '' : styles.unread}`}
+                                            key={item.id} onClick={() => openNotification(item)}>
+                                            <div className={`${styles.iconWrapper} ${styles[notificationTypeTone(item.type)]}`}><TypeIcon size={16} /></div>
+                                            <div className={styles.content}>
+                                                <div className={styles.itemHeader}>
+                                                    <span className={styles.title}>{item.title}
+                                                        <span className={styles.typeBadge}>{notificationTypeLabel(item.type)}</span>
+                                                    </span>
+                                                    <span className={styles.time}>{formatDateOnly(item.createdAtUtc)}</span>
+                                                </div>
+                                                {item.message !== item.title && <p className={styles.message}>{item.message}</p>}
+                                            </div>
+                                            {!item.isRead && <span className={styles.unreadDot} />}
+                                        </button>
+                                    );
+                                })}
+                        </div>
                     </div>
-
                     <div className={styles.footer}>
-                        <Link 
-                            to={viewAllPath} 
-                            className={styles.viewAllLink}
-                            onClick={() => setIsOpen(false)}
-                        >
-                            Xem tất cả thông báo
-                        </Link>
+                        <Link to={isPatient ? '/patient/notifications' : '/notifications'} className={styles.viewAllLink}
+                            onClick={() => setIsOpen(false)}>Xem tất cả thông báo</Link>
                     </div>
                 </div>
             )}
         </div>
     );
-};
+}

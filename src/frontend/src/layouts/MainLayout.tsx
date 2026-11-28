@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { NotificationBell } from '../components/common/NotificationBell';
+import { WorkRemindersProvider } from '../components/notifications/WorkRemindersProvider';
 import { RoleCopilotPanel } from '../components/RoleCopilotPanel';
 import { COPILOT_ROLE_CONFIG } from '../components/copilot/copilotConfig';
 import { CopilotResourceProvider } from '../components/copilot/copilotResourceContext';
@@ -128,6 +129,7 @@ export const MainLayout: React.FC = () => {
     const selectedKeys = navEntries.filter(entry => isNavActive(entry.to, location.pathname)).map(entry => entry.to);
 
     return (
+        <WorkRemindersProvider key={user?.userId} role={user?.role}>
         <Layout className={styles.layout}>
             {/* Mobile Backdrop Overlay */}
             {isMobileMenuOpen && (
@@ -229,5 +231,6 @@ export const MainLayout: React.FC = () => {
                 </CopilotResourceProvider>
             </Layout>
         </Layout>
+        </WorkRemindersProvider>
     );
 };

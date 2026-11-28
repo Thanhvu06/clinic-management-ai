@@ -44,9 +44,10 @@ public class ReceptionController : ControllerBase
         [FromQuery] long? facilityId,
         [FromQuery] string? search,
         [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 10)
+        [FromQuery] int pageSize = 10,
+        [FromQuery] DateOnly? expiredOn = null)
     {
-        var result = await _receptionService.GetAppointmentsAsync(status, tab, facilityId, search, page, pageSize);
+        var result = await _receptionService.GetAppointmentsAsync(status, tab, facilityId, search, page, pageSize, expiredOn);
         return Ok(ApiResponse<PagedResult<ReceptionAppointmentDto>>.Ok(result));
     }
 

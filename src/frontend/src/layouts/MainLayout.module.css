@@ -286,8 +286,19 @@
     }
 
     .header {
-        display: none; /* Mobile header takes over */
+        position: fixed;
+        right: calc(var(--cc-space-md) + 40px);
+        top: 0;
+        height: var(--cc-header-height);
+        padding: 0;
+        z-index: 41;
+        border: 0;
+        box-shadow: none;
+        background: none;
     }
+
+    .headerRight > :not(:first-child) { display: none; }
+    .headerRight > :first-child > button { color: var(--cc-color-bg-container); }
 
     .content {
         padding: var(--cc-space-md);

@@ -25,6 +25,7 @@ export const AdminMedicines: React.FC = () => {
     // Filters
     const [search, setSearch] = useState('');
     const [statusFilter, setStatusFilter] = useState('');
+    const [lowStock, setLowStock] = useState(() => new URLSearchParams(window.location.search).get('lowStock') === 'true');
 
     // Modal
     const [modal, setModal] = useState<{ isOpen: boolean; isEdit: boolean; data: Partial<Medicine> }>({
@@ -91,6 +92,7 @@ export const AdminMedicines: React.FC = () => {
             });
             if (search) params.append('search', search);
             if (statusFilter !== '') params.append('isActive', statusFilter);
+            if (lowStock) params.append('lowStock', 'true');
 
             const res = await axiosClient.get<any, ApiResponse<any>>(`/admin/medicines?${params.toString()}`);
             if (!res.success || !res.data) throw new Error(res.message || 'Không thể tải danh mục thuốc.');
@@ -107,7 +109,7 @@ export const AdminMedicines: React.FC = () => {
 
     useEffect(() => {
         fetchMedicines();
-    }, [page, statusFilter]);
+    }, [page, statusFilter, lowStock]);
 
     const handleSearchSubmit = () => {
         if (page !== 1) setPage(1);
@@ -183,6 +185,7 @@ export const AdminMedicines: React.FC = () => {
         <div className={styles.medicinesPage}>
             <PageHeader title="Danh mục thuốc" actions={<Button type="primary" icon={<Plus size={18} />} onClick={() => openModal({ isActive: true, stockQuantity: 100, reorderLevel: 20, unit: 'Viên' }, false)}>Thêm thuốc mới</Button>} />
             <FilterBar>
+                {lowStock && <Button onClick={() => { setLowStock(false); setPage(1); }}>Bỏ lọc thuốc sắp hết hàng</Button>}
                 <Input.Search className={styles.medicineSearch} prefix={<Search size={16} aria-hidden="true" />} placeholder="Tìm theo tên thuốc hoặc mã..." enterButton="Tìm" value={search} onChange={e => setSearch(e.target.value)} onSearch={handleSearchSubmit} />
                 <Select className={styles.medicineStatusFilter} aria-label="Trạng thái" value={statusFilter} onChange={value => { setStatusFilter(value); setPage(1); }} options={[
                     { value: '', label: 'Tất cả trạng thái' }, { value: 'true', label: 'Đang sử dụng' }, { value: 'false', label: 'Tạm ngưng' }

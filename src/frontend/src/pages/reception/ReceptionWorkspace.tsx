@@ -5,6 +5,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Badge, Button, Card, Input, Select } from 'antd';
 import { PageHeader, MetricStrip, DataTable, EmptyState, LoadingState, InlineError } from '../../components/common';
+import { WorkReminders } from '../../components/notifications/WorkReminders';
 import type { DataTableColumn } from '../../components/common/DataTable';
 import {
     Search, CheckCircle2,
@@ -320,6 +321,7 @@ export const ReceptionWorkspace: React.FC = () => {
                     )}
                 </div>
             </Card>
+            <WorkReminders />
             {!facilityLoading && !facilityError && facilities.length === 0 && <div className={styles.facilityNotice}><AlertTriangle size={20} className={styles.noticeIcon} /><div><strong>Tài khoản chưa được phân công cơ sở trực:</strong> Bạn chưa có phân công làm việc tại cơ sở y tế nào. Vui lòng liên hệ quản trị viên hệ thống để được gán cơ sở trước khi thực hiện tiếp nhận và quản lý hàng đợi.</div></div>}
             <MetricStrip
                 className={styles.metricStrip}

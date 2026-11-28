@@ -37,4 +37,17 @@ export interface NotificationDto {
 
 export interface UnreadNotificationCountDto {
     unreadCount: number;
+    tasks?: number;
+    appointments?: number;
+    system?: number;
+}
+
+export type NotificationGroup = 'Tasks' | 'Appointments' | 'System';
+
+export interface WorkReminder {
+    key: string;
+    label: string;
+    count: number;
+    route: string;
+    details?: { label: string; note: string; route: string }[] | null;
 }
