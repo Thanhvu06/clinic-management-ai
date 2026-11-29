@@ -16,12 +16,12 @@ public sealed partial class RoleCopilotToolHandler
         {
             v.Id, IsVisit = true, Day = v.VisitDate, Start = v.Appointment == null ? (TimeOnly?)null : v.Appointment.StartTime,
             CheckIn = (DateTime?)v.CheckedInAtUtc, Code = v.ShortCode ?? v.VisitCode, Name = v.Patient.FullName,
-            Birth = v.Patient.DateOfBirth, Reason = v.ChiefComplaint ?? (v.Appointment == null ? null : v.Appointment.Reason), State = (int)v.Status
+            Birth = v.Patient.DateOfBirth, Reason = v.ChiefComplaint ?? (v.Appointment == null ? null : v.Appointment.Reason)
         }).Concat(appointments.Select(a => new
         {
             a.Id, IsVisit = false, Day = a.AppointmentDate, Start = (TimeOnly?)a.StartTime,
             CheckIn = (DateTime?)null, Code = a.ShortCode ?? a.AppointmentCode, Name = a.Patient.FullName,
-            Birth = a.Patient.DateOfBirth, Reason = a.Reason, State = (int)a.Status
+            Birth = a.Patient.DateOfBirth, Reason = a.Reason
         }));
         var visitCounts = await visits.GroupBy(v => v.Status).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(ct);
         var appointmentCounts = await appointments.GroupBy(a => a.Status).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(ct);
@@ -38,11 +38,17 @@ public sealed partial class RoleCopilotToolHandler
         var items = await cases.OrderBy(x => x.Day)
             .ThenBy(x => x.Start ?? TimeOnly.MinValue).ThenBy(x => x.CheckIn).ThenBy(x => x.IsVisit).ThenBy(x => x.Id)
             .Skip(StaffOffset(page)).Take(StaffPageSize).ToListAsync(ct);
+        var visitIds = items.Where(x => x.IsVisit).Select(x => x.Id).ToArray();
+        var appointmentIds = items.Where(x => !x.IsVisit).Select(x => x.Id).ToArray();
+        // SQL Server stores these distinct enums as strings. Keep their mapped types through materialization.
+        var visitStates = await visits.Where(v => visitIds.Contains(v.Id)).ToDictionaryAsync(v => v.Id, v => v.Status, ct);
+        var appointmentStates = await appointments.Where(a => appointmentIds.Contains(a.Id)).ToDictionaryAsync(a => a.Id, a => a.Status, ct);
         var rows = items.Select(x => new StaffLookupRow(
             [IsoDate(x.Day), x.Start.HasValue ? Time(x.Start.Value) : x.CheckIn.HasValue
                 ? Time(TimeOnly.FromDateTime(_clock.ConvertUtcToVietnam(x.CheckIn.Value))) : "—",
                 x.Code, x.Name, Age(x.Birth, x.Day) ?? "—", x.Reason ?? "—",
-                CopilotDisplayText.DoctorStatus(x.IsVisit ? ((VisitStatus)x.State).ToString() : ((AppointmentStatus)x.State).ToString())],
+                x.IsVisit && visitStates.TryGetValue(x.Id, out var visitStatus) ? CopilotDisplayText.DoctorStatus(visitStatus.ToString()) :
+                    !x.IsVisit && appointmentStates.TryGetValue(x.Id, out var appointmentStatus) ? CopilotDisplayText.DoctorStatus(appointmentStatus.ToString()) : "—"],
             [new("Mở bàn khám", ExaminationRoute(x.Id, x.IsVisit))])).ToArray();
         return StaffTable(period, summary, [new("Ca khám", ["Ngày", "Giờ", "Mã", "Bệnh nhân", "Tuổi", "Lý do khám", "Trạng thái"], rows)],
             query, NextStaffPage(page, total));
@@ -183,12 +189,13 @@ public sealed partial class RoleCopilotToolHandler
 
     private AiToolExecutionResult StaffPatientChoices(StaffCopilotPeriod period, string query, int page, List<StaffPatientMatch> matches, bool isDoctor)
     {
-        if (matches.Count == 0) return StaffTable(period, "Không tìm thấy bệnh nhân phù hợp trong phạm vi được phân quyền.", []);
+        var title = period.IsDefault ? isDoctor ? "Hồ sơ khám theo bệnh nhân" : "Tra lịch hẹn theo bệnh nhân" : null;
+        if (matches.Count == 0) return StaffTable(period, "Không tìm thấy bệnh nhân phù hợp trong phạm vi được phân quyền.", [], title: title);
         var choices = matches.Skip(StaffOffset(page)).Take(StaffPageSize).Select(p =>
             new StaffLookupChoice(p.Name, $"{p.Code} · Năm sinh {p.BirthDate?.Year.ToString() ?? "chưa có"}",
                 (isDoctor ? "Tìm bệnh nhân " : "Tìm lịch hẹn của bệnh nhân ") + p.Code +
                 (period.IsDefault ? "" : $" từ {Date(period.From)} đến {Date(period.To)}"))).ToArray();
         return StaffTable(period, $"Tìm thấy {NumberText(matches.Count)} bệnh nhân phù hợp. Chọn theo mã bệnh nhân và năm sinh.",
-            [], query, NextStaffPage(page, matches.Count), choices: choices);
+            [], query, NextStaffPage(page, matches.Count), choices: choices, title: title);
     }
 }

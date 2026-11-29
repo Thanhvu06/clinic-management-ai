@@ -26,7 +26,7 @@ function lookupData(value: unknown): LookupData | null {
     return typeof data.summary === 'string' && Array.isArray(data.tables) ? data as LookupData : null;
 }
 
-const localAction = /^(?:\/doctor\/(?:visits|appointments)\/\d+\/examination(?:\?tab=(?:encounter|history|diagnostics))?|\/reception(?:\/appointments\?appointmentId=\d+|\/change-requests\?requestId=\d+)?|\/admin\/billing\?fromDate=\d{4}-\d{2}-\d{2}&toDate=\d{4}-\d{2}-\d{2})$/;
+const localAction = /^(?:\/doctor\/(?:visits|appointments)\/\d+\/examination(?:\?tab=(?:encounter|history|diagnostics))?|\/reception(?:\/appointments(?:\?appointmentId=\d+)?|\/change-requests\?requestId=\d+)?|\/admin\/billing\?fromDate=\d{4}-\d{2}-\d{2}&toDate=\d{4}-\d{2}-\d{2})$/;
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
 
 function LookupActions({ actions }: { actions?: Action[] | null }) {

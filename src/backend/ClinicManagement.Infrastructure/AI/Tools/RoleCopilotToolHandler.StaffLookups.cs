@@ -80,7 +80,12 @@ public sealed partial class RoleCopilotToolHandler
         if (!root.TryGetProperty("query", out var query)) return StaffLookupUnknown();
 
         var request = AiTextNormalizer.NormalizeForComparison(query.GetString());
-        var period = StaffCopilotPeriod.Parse(request, _clock.VietnamToday);
+        if (name == "doctor.summarize_case_by_code")
+            return await SummarizeDoctorCaseByCodeAsync(context, facilities, DisplayCodeSearch.Canonical(request), ct);
+        if (name == "admin.compare_revenue")
+            return await CompareStaffRevenueAsync(request, ct);
+        var period = StaffCopilotPeriod.Parse(request, _clock.VietnamToday,
+            usePreviousYearForFutureMonth: name == "admin.revenue_by_department");
         if (period is null)
             return AiToolExecutionResult.Failed("STAFF_DATE_UNRECOGNIZED", "Tôi chưa xác định được khoảng ngày. Hãy nhập ngày theo dạng 26/11/2026 hoặc một khoảng như từ 01/11 đến 28/11/2026.");
         var page = root.TryGetProperty("page", out var pageNode) ? pageNode.GetInt32() : 1;
@@ -93,6 +98,7 @@ public sealed partial class RoleCopilotToolHandler
             "reception.find_patient_appointments" => await FindReceptionAppointmentsAsync(facilities, period, request, root.GetProperty("patient").GetString()!, page, ct),
             "reception.list_available_slots" => await ListReceptionSlotsAsync(facilities, period, request, page, ct),
             "admin.compare_overview" => await CompareStaffOverviewAsync(period, ct),
+            "admin.list_open_visits" => await ListOpenVisitsAsync(period, request, page, ct),
             "admin.revenue_by_department" => await GetStaffRevenueAsync(period, request, Flag(root, "byDepartment"), page, ct),
             "admin.analyze_no_shows" => await AnalyzeNoShowsAsync(period, request, page, ct),
             _ => StaffLookupUnknown()
@@ -106,9 +112,9 @@ public sealed partial class RoleCopilotToolHandler
 
     private AiToolExecutionResult StaffTable(StaffCopilotPeriod period, string summary, StaffLookupTable[] tables,
         string? query = null, int? nextPage = null, StaffLookupAction[]? actions = null, string[]? suggestions = null,
-        StaffLookupChoice[]? choices = null)
+        StaffLookupChoice[]? choices = null, string? title = null)
     {
-        var message = $"{period.Label}\n{summary}";
+        var message = $"{title ?? period.Label}\n{summary}";
         return Completed(new StaffLookupCard(summary, tables, nextPage.HasValue ? query : null, nextPage, actions, suggestions, choices),
             "staff_lookup", message);
     }

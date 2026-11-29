@@ -57,18 +57,18 @@ const admin = (has: Has, any: (phrases: string[]) => boolean, tokens: readonly s
 export function classifyStaffTypedIntent(role: string, text: string, menuCodes?: readonly string[]): string | null {
     if (text.length > 120) return null;
     // Record codes and long numbers go to the server's own lookup.
-    if (/\b(?:APT|VIS|REG|INV)-/i.test(text) || /\d{6,}/.test(text)) return null;
+    if (/\b(?:APT|VIS|REG|INV)-|\b(?:LK|LH|BN)\s*\d+\b/i.test(text) || /\d{6,}/.test(text)) return null;
     const tokens = typedTokens(text);
     const has: Has = (phrase, fuzzy = true) => findPhrase(tokens, phrase, fuzzy) >= 0;
     const any = (phrases: string[]) => phrases.some(phrase => has(phrase));
     const normalized = tokens.join(' ');
-    const dateSpecific = /\b(?:hom qua|ngay maii?|ngay kia|(?:sang|chieu|toi) mai|tuan (?:nay|truoc|toi|sau)|thang (?:truoc|sau|toi|\d+)|thu (?:hai|ba|tu|nam|sau|bay|[2-7])|chu nhat|\d+ ngay|tu .+ den)\b/.test(normalized)
+    const dateSpecific = /\b(?:hom qua|hom kia|ngay maii?|ngay kia|(?:sang|chieu|toi) mai|tuan (?:nay|truoc|toi|sau)|thang (?:truoc|sau|toi|\d+)|quy nay|thu (?:hai|ba|tu|nam|sau|bay|[2-7])|chu nhat|\d+ ngay|tu .+ den)\b/.test(normalized)
         || /\d{1,2}\/\d{1,2}|\d{4}-\d{2}-\d{2}/.test(text);
     const receptionSchedule = has('lich', false) || has('cuoc hen');
     if (role === 'Receptionist' && (dateSpecific || receptionSchedule &&
-        (has('ngay mai') || /\b(?:khoa|bac si|benh nhan|nguoi benh|dong nhat|trang thai|bao nhieu)\b/.test(normalized)))) return null;
+        (has('ngay mai') || /\b(?:khoa|bac si|benh nhan|nguoi benh|dong nhat|trang thai|bao nhieu|cho xac nhan)\b/.test(normalized)))) return null;
     if (role === 'Doctor' && (dateSpecific || /\b(?:vang mat|bao nhieu|danh sach)\b/.test(normalized))) return null;
-    if (role === 'Admin' && (dateSpecific || /\b(?:theo khoa|vang mat)\b/.test(normalized))) return null;
+    if (role === 'Admin' && (dateSpecific || /\b(?:theo khoa|vang mat|dang mo|so voi)\b/.test(normalized))) return null;
     if (role === 'Receptionist' && (
         (/\b(?:yeu cau|de nghi)\b/.test(normalized) && /\b(?:doi|huy)\b.*\blich\b/.test(normalized)) ||
         (/\b(?:hoa don|bien lai)\b/.test(normalized) && /\b(?:chua thanh toan|cho thanh toan|con no|unpaid)\b/.test(normalized))
