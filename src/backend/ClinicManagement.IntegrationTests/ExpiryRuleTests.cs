@@ -81,12 +81,12 @@ public sealed class ExpiryRuleTests
         if (!expires) { Assert.Empty(notifications); return; }
         var expected = kind switch
         {
-            "pending" or "confirmed" or "visit" or "change" => new[] { f.PatientUser, f.DoctorUser, f.ReceptionUser },
+            "confirmed" or "visit" => new[] { f.PatientUser, f.DoctorUser, f.ReceptionUser },
+            "pending" or "change" => [f.PatientUser, f.ReceptionUser],
             "diagnostic" or "leave" => [f.DoctorUser],
             "revisit" => [f.PatientUser, f.DoctorUser],
             _ => [f.PatientUser]
         };
-        if (kind == "change") expected = [f.PatientUser, f.ReceptionUser];
         Assert.Equal(expected.Order(), notifications.Select(n => n.UserId).Order());
         Assert.All(notifications, n => Assert.Equal(f.Clock.UtcNow, n.CreatedAtUtc));
         if (kind == "package") Assert.All(notifications, n => Assert.Equal("/patient/health-package-registrations", n.Route));

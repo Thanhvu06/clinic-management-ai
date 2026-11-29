@@ -151,7 +151,7 @@ public sealed class StaffCopilotLookupTests(CustomWebApplicationFactory factory)
     {
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var tomorrow = Today(scope).AddDays(1);
+        var tomorrow = Today(scope).AddDays(3);
         while (!db.OperatingHours.IsOpen(tomorrow)) tomorrow = tomorrow.AddDays(1);
         var specialty = new Specialty { SpecialtyCode = Code("SP"), Name = "Da liễu kiểm thử", IsActive = true };
         db.DoctorSpecialties.Add(new DoctorSpecialty { DoctorId = DoctorEntityId, Specialty = specialty });

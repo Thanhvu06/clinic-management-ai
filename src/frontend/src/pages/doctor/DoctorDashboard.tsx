@@ -16,6 +16,7 @@ import { doctorApi } from '../../api/doctorApi';
 import type { DoctorDashboardDto, DoctorQueueItemDto } from '../../types';
 import { useDialog } from '../../contexts/DialogContext';
 import { PageHeader, MetricStrip, InlineError, EmptyState, DataTable, LoadingState } from '../../components/common';
+import { WorkReminders } from '../../components/notifications/WorkReminders';
 import type { DataTableColumn } from '../../components/common';
 import { formatDateOnly, toLocalDateString } from '../../utils/formatters';
 import styles from './DoctorDashboard.module.css';
@@ -289,6 +290,7 @@ export const DoctorDashboard: React.FC = () => {
                 }
             />
 
+            <WorkReminders />
             {loadError && (
                 <InlineError message={loadError} onRetry={loadDashboard} />
             )}

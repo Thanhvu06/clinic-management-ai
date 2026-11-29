@@ -46,7 +46,8 @@ export const ReceptionAppointments: React.FC = () => {
     const [totalItems, setTotalItems] = useState(0);
     const [page, setPage] = useState(1);
     const [search, setSearch] = useState('');
-    const [statusFilter, setStatusFilter] = useState('');
+    const [statusFilter, setStatusFilter] = useState(() => new URLSearchParams(window.location.search).get('status') === 'Pending' ? 'Pending' : '');
+    const [expiredOn, setExpiredOn] = useState(() => new URLSearchParams(window.location.search).get('expiredOn') ?? '');
 
     // Detail Modal
     const [modal, setModal] = useState<{ isOpen: boolean, apt: ReceptionAppointment | null }>({ isOpen: false, apt: null });
@@ -75,6 +76,7 @@ export const ReceptionAppointments: React.FC = () => {
             });
             if (search) params.append('search', search);
             if (statusFilter) params.append('status', statusFilter);
+            if (expiredOn) params.append('expiredOn', expiredOn);
 
             const res = await axiosClient.get<any, ApiResponse<any>>(`/reception/appointments?${params.toString()}`);
             if (res.success && res.data) {
@@ -86,11 +88,11 @@ export const ReceptionAppointments: React.FC = () => {
         } finally {
             setLoading(false);
         }
-    }, [page, statusFilter, search]);
+    }, [page, statusFilter, search, expiredOn]);
 
     useEffect(() => {
         fetchAppointments();
-    }, [page, statusFilter]);
+    }, [page, statusFilter, expiredOn]);
 
     useEffect(() => {
         setSelection(null);
@@ -313,6 +315,7 @@ export const ReceptionAppointments: React.FC = () => {
             <form onSubmit={handleSearchSubmit} className={styles.filterForm}>
                 <Input className={styles.searchInput} prefix={<Search size={16} aria-hidden="true" />} placeholder="Tìm theo mã lịch, tên, SĐT..." value={search} onChange={e => setSearch(e.target.value)} />
                 <Select className={styles.statusFilter} value={statusFilter} onChange={value => { setStatusFilter(value); setPage(1); }} options={[{ value: '', label: 'Tất cả trạng thái' }, ...['Pending', 'Confirmed', 'Completed', 'Cancelled'].map(value => ({ value, label: getAppointmentStatusLabel(value) }))]} />
+                {expiredOn && <Button onClick={() => { setExpiredOn(''); setPage(1); }}>Bỏ lọc quá hạn xác nhận ngày {formatDateOnly(expiredOn)}</Button>}
                 <Button htmlType="submit">Tìm</Button>
             </form>
             {loading ? <LoadingState message="Đang tải dữ liệu..." /> : loadError ? <InlineError message={loadError} onRetry={fetchAppointments} /> : appointments.length === 0 ? <EmptyState title="Không tìm thấy lịch hẹn nào." /> : <div className={styles.tableScroll}><DataTable columns={columns} data={appointments} keyExtractor={apt => apt.id} /></div>}

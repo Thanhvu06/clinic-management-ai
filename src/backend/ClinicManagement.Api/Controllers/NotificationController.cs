@@ -25,9 +25,10 @@ public class NotificationController : ControllerBase
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
         [FromQuery] bool? isRead = null,
-        [FromQuery] NotificationType? type = null)
+        [FromQuery] NotificationType? type = null,
+        [FromQuery] NotificationGroup? group = null)
     {
-        var result = await _notificationService.GetCurrentUserNotificationsAsync(page, pageSize, isRead, type, HttpContext.RequestAborted);
+        var result = await _notificationService.GetCurrentUserNotificationsAsync(page, pageSize, isRead, type, HttpContext.RequestAborted, group);
         return Ok(ApiResponse<PagedResult<NotificationDto>>.Ok(result));
     }
 

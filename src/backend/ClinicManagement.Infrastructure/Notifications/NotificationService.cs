@@ -4,6 +4,7 @@ using ClinicManagement.Application.Notifications.DTOs;
 using ClinicManagement.Application.Notifications.Interfaces;
 using ClinicManagement.Domain.Entities;
 using ClinicManagement.Domain.Enums;
+using ClinicManagement.Infrastructure.Expiry;
 using ClinicManagement.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -31,7 +32,8 @@ public class NotificationService : INotificationService
         int pageSize = 20,
         bool? isRead = null,
         NotificationType? type = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        NotificationGroup? group = null)
     {
         var userId = _currentUserService.UserId;
         if (!userId.HasValue)
@@ -43,9 +45,7 @@ public class NotificationService : INotificationService
         if (pageSize < 1) pageSize = 20;
         pageSize = Math.Min(pageSize, 100);
 
-        var query = _dbContext.Notifications
-            .AsNoTracking()
-            .Where(n => n.UserId == userId.Value);
+        var query = VisibleNotifications(userId.Value);
 
         if (isRead.HasValue)
         {
@@ -57,6 +57,15 @@ public class NotificationService : INotificationService
             query = query.Where(n => n.Type == type.Value);
         }
 
+        var taskTypes = NotificationGroups.TaskTypes;
+        var appointmentTypes = NotificationGroups.AppointmentTypes;
+        query = group switch
+        {
+            NotificationGroup.Tasks => query.Where(n => taskTypes.Contains(n.Type) || n.RelatedEntityType == PendingAppointmentExpiryRule.SummaryEntity),
+            NotificationGroup.Appointments => query.Where(n => appointmentTypes.Contains(n.Type) && n.RelatedEntityType != PendingAppointmentExpiryRule.SummaryEntity),
+            NotificationGroup.System => query.Where(n => !taskTypes.Contains(n.Type) && !appointmentTypes.Contains(n.Type)),
+            _ => query
+        };
         var totalItems = await query.CountAsync(cancellationToken);
 
         var items = await query
@@ -78,6 +87,7 @@ public class NotificationService : INotificationService
             })
             .ToListAsync(cancellationToken);
 
+        await AppointmentNotificationDetails.ApplyAsync(_dbContext, items, cancellationToken);
         await NotificationDisplayCodes.ApplyAsync(_dbContext, items, cancellationToken);
         return new PagedResult<NotificationDto>(items, totalItems, page, pageSize);
     }
@@ -90,13 +100,19 @@ public class NotificationService : INotificationService
             return new UnreadNotificationCountDto(0);
         }
 
-        var count = await _dbContext.Notifications
-            .AsNoTracking()
-            .Where(n => n.UserId == userId.Value && !n.IsRead)
-            .CountAsync(cancellationToken);
-
-        return new UnreadNotificationCountDto(count);
+        var counts = await VisibleNotifications(userId.Value).Where(n => !n.IsRead)
+            .GroupBy(n => new { n.Type, IsSummary = n.RelatedEntityType == PendingAppointmentExpiryRule.SummaryEntity })
+            .Select(g => new { g.Key.Type, g.Key.IsSummary, Count = g.Count() }).ToListAsync(cancellationToken);
+        var total = counts.Sum(x => x.Count);
+        var tasks = counts.Where(x => x.IsSummary || NotificationGroups.TaskTypes.Contains(x.Type)).Sum(x => x.Count);
+        var appointments = counts.Where(x => !x.IsSummary && NotificationGroups.AppointmentTypes.Contains(x.Type)).Sum(x => x.Count);
+        return new UnreadNotificationCountDto(total) { Tasks = tasks, Appointments = appointments, System = total - tasks - appointments };
     }
+
+    private IQueryable<Notification> VisibleNotifications(Guid userId) => _dbContext.Notifications.AsNoTracking()
+        .Where(n => n.UserId == userId &&
+            (n.Route == null || !n.Route.StartsWith("/doctor/appointments") ||
+                (n.Title != "Quá hạn xác nhận" && n.Title != "Lịch khám mới chờ tiếp nhận")));
 
     public async Task<bool> MarkAsReadAsync(long id, CancellationToken cancellationToken = default)
     {

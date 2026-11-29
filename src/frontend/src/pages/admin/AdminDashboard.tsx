@@ -7,6 +7,7 @@ import { Button } from 'antd';
 import axiosClient from '../../api/axiosClient';
 import type { ApiResponse } from '../../types';
 import { PageHeader, MetricStrip, DataTable, LoadingState, EmptyState, InlineError } from '../../components/common';
+import { WorkReminders } from '../../components/notifications/WorkReminders';
 import type { DataTableColumn } from '../../components/common';
 import { getApiErrorMessage } from '../../utils/apiError';
 import { formatDateTime } from '../../utils/formatters';
@@ -109,6 +110,7 @@ export const AdminDashboard: React.FC = () => {
     return (
         <div className={styles.dashboard}>
             <PageHeader title="Tổng quan" />
+            <WorkReminders />
             {statsError && <InlineError message={statsError} onRetry={loadStats} />}
             <MetricStrip
                 ariaLabel="Số liệu hệ thống"

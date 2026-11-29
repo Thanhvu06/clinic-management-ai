@@ -20,6 +20,9 @@ public class NotificationDto
 public class UnreadNotificationCountDto
 {
     public int UnreadCount { get; set; }
+    public int Tasks { get; init; }
+    public int Appointments { get; init; }
+    public int System { get; init; }
 
     public UnreadNotificationCountDto()
     {

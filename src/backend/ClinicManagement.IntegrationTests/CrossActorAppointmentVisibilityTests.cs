@@ -126,7 +126,7 @@ public class CrossActorAppointmentVisibilityTests : IntegrationTestBase
         var date = GetFutureWorkingDate(42);
         var slot = await CreateAvailableSlotAsync(DoctorEntityId, date, new TimeOnly(10, 0, 0), new TimeOnly(10, 30, 0));
 
-        // 1. Patient books appointment -> Doctor should receive notification
+        // 1. Patient books appointment -> Reception should receive notification
         await AuthenticateAsync("pat1@test.com");
         var bookRes = await Client.PostAsJsonAsync("/api/v1/appointments", new
         {
@@ -139,7 +139,6 @@ public class CrossActorAppointmentVisibilityTests : IntegrationTestBase
         var aptId = JsonDocument.Parse(await bookRes.Content.ReadAsStringAsync()).RootElement.GetProperty("data").GetProperty("id").GetInt64();
         await MoveAppointmentToVietnamTodayAsync(aptId);
 
-        // Verify doctor received notification for booking
         await AuthenticateAsync("doc@test.com");
         var docNotifsRes = await Client.GetAsync("/api/v1/notifications?limit=20");
         Assert.Equal(HttpStatusCode.OK, docNotifsRes.StatusCode);
@@ -156,10 +155,17 @@ public class CrossActorAppointmentVisibilityTests : IntegrationTestBase
                 break;
             }
         }
-        Assert.True(hasBookNotif, "Doctor must receive notification when new appointment is booked");
+        Assert.False(hasBookNotif, "Doctor must not receive notification while a booking is pending confirmation");
+
+        await AuthenticateAsync("rec@test.com");
+        var recNotifsRes = await Client.GetAsync("/api/v1/notifications?limit=20");
+        Assert.Equal(HttpStatusCode.OK, recNotifsRes.StatusCode);
+        using var recNotifsDoc = JsonDocument.Parse(await recNotifsRes.Content.ReadAsStringAsync());
+        Assert.Contains(recNotifsDoc.RootElement.GetProperty("data").GetProperty("items").EnumerateArray(),
+            notification => notification.GetProperty("relatedEntityId").GetString() == aptId.ToString()
+                && notification.GetProperty("title").GetString() == "Lịch khám mới chờ xử lý");
 
         // 2. Reception confirms appointment -> Patient and Doctor should be notified
-        await AuthenticateAsync("rec@test.com");
         var confRes = await Client.PostAsync($"/api/v1/reception/appointments/{aptId}/confirm", null);
         Assert.Equal(HttpStatusCode.OK, confRes.StatusCode);
 

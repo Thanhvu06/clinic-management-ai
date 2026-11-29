@@ -782,6 +782,7 @@ public partial class ChangeRequestService : IChangeRequestService
                 "Yêu cầu dời lịch khám đã được duyệt",
                 $"Yêu cầu dời lịch khám #{appointment.DisplayCode} của bạn đã được chấp thuận. Lịch mới: {targetSlot.SlotDate:dd/MM/yyyy} ({targetSlot.StartTime:HH\\:mm} - {targetSlot.EndTime:HH\\:mm}).",
                 $"appt_chg_proc_{requestId}_approved");
+            await Notifications.DoctorAppointmentNotification.AddAsync(_dbContext, appointment, "Lịch khám đã đổi giờ", requestId, _dateTimeProvider.UtcNow);
 
             await _dbContext.SaveChangesAsync();
             await transaction.CommitAsync();
@@ -852,6 +853,8 @@ public partial class ChangeRequestService : IChangeRequestService
                 "Yêu cầu hủy lịch khám đã được duyệt",
                 $"Yêu cầu hủy lịch khám #{appointment.DisplayCode} của bạn đã được chấp thuận.",
                 $"appt_chg_proc_{requestId}_approved");
+            if (changeReq.OriginalAppointmentStatus != AppointmentStatus.Pending)
+                await Notifications.DoctorAppointmentNotification.AddAsync(_dbContext, appointment, "Lịch khám đã hủy", requestId, _dateTimeProvider.UtcNow);
 
             await _dbContext.SaveChangesAsync();
             await transaction.CommitAsync();

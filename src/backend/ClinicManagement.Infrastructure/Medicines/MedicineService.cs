@@ -53,7 +53,7 @@ public class MedicineService : IMedicineService
             .ToListAsync();
     }
 
-    public async Task<PagedResult<MedicineDto>> GetMedicinesAsync(string? search, bool? isActive, int page, int pageSize, long? categoryId = null, bool? isPrescriptionRequired = null)
+    public async Task<PagedResult<MedicineDto>> GetMedicinesAsync(string? search, bool? isActive, int page, int pageSize, long? categoryId = null, bool? isPrescriptionRequired = null, bool lowStock = false)
     {
         var query = _dbContext.Medicines.AsNoTracking().AsQueryable();
 
@@ -71,6 +71,9 @@ public class MedicineService : IMedicineService
 
         if (categoryId.HasValue) query = query.Where(m => m.CategoryId == categoryId);
         if (isPrescriptionRequired.HasValue) query = query.Where(m => m.IsPrescriptionRequired == isPrescriptionRequired);
+        if (lowStock)
+            query = query.WithUsableStock(_dbContext, _dateTimeProvider.VietnamToday)
+                .Where(s => s.Medicine.IsActive && s.Quantity <= s.Medicine.ReorderLevel).Select(s => s.Medicine);
         query = query.OrderBy(m => m.Name).ThenBy(m => m.Id);
 
         var totalItems = await query.CountAsync();

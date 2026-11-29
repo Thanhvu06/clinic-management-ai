@@ -28,7 +28,10 @@ export const DoctorQueue: React.FC = () => {
     const [queue, setQueue] = useState<DoctorQueueItemDto[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const [statusFilter, setStatusFilter] = useState('ALL');
+    const [statusFilter, setStatusFilter] = useState(() => {
+        const filter = new URLSearchParams(window.location.search).get('filter');
+        return filter === 'overdue' ? 'Overdue' : filter === 'waiting' ? 'CheckedIn' : 'ALL';
+    });
     const [searchTerm, setSearchTerm] = useState('');
     const [actionLoadingId, setActionLoadingId] = useState<number | null>(null);
 
@@ -141,7 +144,8 @@ export const DoctorQueue: React.FC = () => {
     };
 
     const filteredQueue = queue.filter(item => {
-        const matchesStatus = statusFilter === 'ALL' || item.status === statusFilter;
+        const matchesStatus = statusFilter === 'ALL' || item.status === statusFilter ||
+            (statusFilter === 'Overdue' && item.isCompletionOverdue);
         const compactCode = searchTerm.replace(/\s/g, '').toUpperCase();
         const shortCode = compactCode.replace(/^(LH|LK)(\d+)$/, (_, prefix: string, digits: string) =>
             prefix + digits.replace(/^0+(?=\d)/, '').padStart(4, '0'));
@@ -170,6 +174,7 @@ export const DoctorQueue: React.FC = () => {
         { value: 'Confirmed', label: `${getVisitStatusLabel('Confirmed')} (${statusCounts.Confirmed})` },
         { value: 'CheckedIn', label: `${getVisitStatusLabel('CheckedIn')} (${statusCounts.CheckedIn})` },
         { value: 'InConsultation', label: `${getVisitStatusLabel('InConsultation')} (${statusCounts.InConsultation})` },
+        { value: 'Overdue', label: `Quá giờ (${queue.filter(item => item.isCompletionOverdue).length})` },
         { value: 'InDiagnostics', label: `Chờ CLS (${statusCounts.InDiagnostics})` },
         { value: 'ResultsReady', label: `Có kết quả CLS (${statusCounts.ResultsReady})` },
         { value: 'Completed', label: `${getVisitStatusLabel('Completed')} (${statusCounts.Completed})` },

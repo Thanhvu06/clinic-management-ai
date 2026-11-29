@@ -8,7 +8,7 @@ namespace ClinicManagement.Application.Appointments.Interfaces;
 
 public interface IReceptionService
 {
-    Task<PagedResult<ReceptionAppointmentDto>> GetAppointmentsAsync(string? status, string? tab, long? facilityId, string? search, int page, int pageSize);
+    Task<PagedResult<ReceptionAppointmentDto>> GetAppointmentsAsync(string? status, string? tab, long? facilityId, string? search, int page, int pageSize, DateOnly? expiredOn = null);
     Task<PagedResult<ReceptionAppointmentDto>> GetAppointmentsAsync(string? status, string? search, int page, int pageSize)
         => GetAppointmentsAsync(status, null, null, search, page, pageSize);
     Task<ReceptionAppointmentDto> GetAppointmentByIdAsync(long appointmentId);

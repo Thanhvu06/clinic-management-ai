@@ -15,6 +15,7 @@ using ClinicManagement.Infrastructure.Billing;
 using ClinicManagement.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using ClinicManagement.Infrastructure.Common;
+using ClinicManagement.Infrastructure.Expiry;
 
 namespace ClinicManagement.Infrastructure.Appointments;
 
@@ -45,7 +46,7 @@ public class ReceptionService : IReceptionService
         return currentUserId.Value;
     }
 
-    public async Task<PagedResult<ReceptionAppointmentDto>> GetAppointmentsAsync(string? status, string? tab, long? facilityId, string? search, int page, int pageSize)
+    public async Task<PagedResult<ReceptionAppointmentDto>> GetAppointmentsAsync(string? status, string? tab, long? facilityId, string? search, int page, int pageSize, DateOnly? expiredOn = null)
     {
         page = Math.Max(1, page);
         pageSize = pageSize < 1 ? 10 : Math.Min(pageSize, 100);
@@ -136,6 +137,15 @@ public class ReceptionService : IReceptionService
         else if (!string.IsNullOrEmpty(status) && Enum.TryParse<AppointmentStatus>(status, true, out var parsedStatus))
         {
             query = query.Where(x => x.Appointment.Status == parsedStatus);
+        }
+
+        if (expiredOn.HasValue)
+        {
+            var start = _dateTimeProvider.ConvertVietnamToUtc(expiredOn.Value.ToDateTime(TimeOnly.MinValue));
+            var end = start.AddDays(1);
+            query = query.Where(x => x.Appointment.Histories.Any(h => h.OldStatus == AppointmentStatus.Pending &&
+                h.NewStatus == AppointmentStatus.Cancelled && h.Note == PendingAppointmentExpiryRule.Reason &&
+                h.CreatedAt >= start && h.CreatedAt < end));
         }
 
         if (!string.IsNullOrWhiteSpace(search))

@@ -32,7 +32,7 @@ export const AdminLeaves: React.FC = () => {
     const [page, setPage] = useState(1);
     
     // Filters
-    const [statusFilter, setStatusFilter] = useState('');
+    const [statusFilter, setStatusFilter] = useState(() => new URLSearchParams(window.location.search).get('status') === 'Pending' ? 'Pending' : '');
     const [doctors, setDoctors] = useState<any[]>([]);
     const [doctorIdFilter, setDoctorIdFilter] = useState('');
 
