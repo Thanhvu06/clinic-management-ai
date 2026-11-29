@@ -176,7 +176,7 @@ export function NotificationBell() {
                                     <Button type={key === group ? 'primary' : 'text'} size="small" role="tab" key={key}
                                         aria-selected={key === group} tabIndex={key === group ? 0 : -1}
                                         onClick={() => setGroup(key)} onKeyDown={event => navigateTabs(event, index)}>
-                                        {label} ({counts[count] ?? 0})
+                                        {label} ({key === 'Tasks' && user?.role === 'Doctor' && reminders ? taskCount : counts[count] ?? 0})
                                     </Button>
                                 ))}
                             </div>
@@ -184,10 +184,12 @@ export function NotificationBell() {
                         {markError && <InlineError message={markError} onRetry={markAll} />}
                         <div className={styles.list} role={isPatient ? undefined : 'tabpanel'}
                             aria-label={isPatient ? undefined : groups.find(item => item.key === group)?.label}>
+                            {group === 'Tasks' && user?.role === 'Doctor' && <WorkReminders compact onOpen={() => setIsOpen(false)} />}
                             {isLoading ? <p className={styles.emptyState} role="status">Đang tải thông báo…</p> :
                                 error ? <InlineError message={error} onRetry={refreshNotifications} /> :
                                 notifications.length === 0 ? (
-                                    <div className={styles.emptyState}><Inbox size={24} /><span>Không có thông báo</span></div>
+                                    group === 'Tasks' && user?.role === 'Doctor' && taskCount > 0 ? null :
+                                        <div className={styles.emptyState}><Inbox size={24} /><span>Không có thông báo</span></div>
                                 ) : notifications.map(item => {
                                     const TypeIcon = notificationTypeIcon(item.type);
                                     return (

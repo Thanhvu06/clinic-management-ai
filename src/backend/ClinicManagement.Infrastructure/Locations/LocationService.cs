@@ -7,6 +7,7 @@ using ClinicManagement.Application.Common.Exceptions;
 using ClinicManagement.Application.Locations.DTOs;
 using ClinicManagement.Application.Locations.Interfaces;
 using ClinicManagement.Domain.Entities;
+using ClinicManagement.Domain.Constants;
 using ClinicManagement.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -44,7 +45,7 @@ public class LocationService : ILocationService
         return MapToDto(location);
     }
 
-    private static ClinicLocationDto MapToDto(ClinicLocation location)
+    private ClinicLocationDto MapToDto(ClinicLocation location)
     {
         var features = new List<string>();
         if (!string.IsNullOrWhiteSpace(location.ServicesJson))
@@ -67,10 +68,22 @@ public class LocationService : ILocationService
             Address = location.Address,
             City = location.City,
             Phone = location.Phone,
-            OpeningHours = location.OpeningHours,
+            OpeningHours = PublicOpeningHours(location),
             Description = location.Description,
             Features = features,
             IsActive = location.IsActive
         };
+    }
+
+    private string PublicOpeningHours(ClinicLocation location)
+    {
+        if (location.OpeningHours is not (ClinicOperatingHoursText.Standard or ClinicOperatingHoursText.TwentyFourSeven))
+            return location.OpeningHours;
+        var policy = _dbContext.OperatingHours;
+        if (policy.IsTwentyFourSeven) return policy.DisplayText;
+
+        var monday = new DateOnly(2026, 1, 5);
+        string Hours(DateOnly day) => string.Join(", ", policy.GetSeedShifts(day).Select(window => $"{window.Start:HH\\:mm}–{window.End:HH\\:mm}"));
+        return $"Thứ 2 – Thứ 6: {Hours(monday)} · Thứ 7: {Hours(monday.AddDays(5))} · Chủ nhật nghỉ";
     }
 }

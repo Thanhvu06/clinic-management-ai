@@ -1,4 +1,5 @@
 using ClinicManagement.Application.Common.Interfaces;
+using ClinicManagement.Infrastructure.Schedules;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -14,7 +15,7 @@ public sealed class DevelopmentSlotCoverageWorker(
     {
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        await DevelopmentSpecialtyCoverageSeed.EnsureAsync(db, clock, cancellationToken, logger);
+        await DevelopmentSpecialtyCoverageSeed.EnsureAsync(db, clock, cancellationToken, logger, ClinicOperatingHoursPolicy.Standard);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)

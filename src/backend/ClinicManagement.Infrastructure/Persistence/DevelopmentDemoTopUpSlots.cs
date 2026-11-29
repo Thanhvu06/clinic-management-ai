@@ -1,3 +1,4 @@
+using ClinicManagement.Application.Common.Interfaces;
 using ClinicManagement.Domain.Entities;
 using ClinicManagement.Infrastructure.Schedules;
 using Microsoft.EntityFrameworkCore;
@@ -6,8 +7,10 @@ namespace ClinicManagement.Infrastructure.Persistence;
 
 internal static class DevelopmentDemoTopUpSlots
 {
-    internal static async Task EnsureAsync(AppDbContext db, long[] doctorIds, DateOnly today, DateOnly lastDay, CancellationToken ct)
+    internal static async Task EnsureAsync(AppDbContext db, long[] doctorIds, DateOnly today, DateOnly lastDay, CancellationToken ct,
+        IClinicOperatingHoursPolicy? operatingHours = null)
     {
+        var hours = operatingHours ?? db.OperatingHours;
         var schedules = (await db.DoctorWorkSchedules.Where(x => doctorIds.Contains(x.DoctorId) && x.WorkDate >= today && x.WorkDate <= lastDay)
             .ToListAsync(ct)).ToLookup(x => (x.DoctorId, x.WorkDate));
         var slots = await db.AppointmentSlots.Where(x => doctorIds.Contains(x.DoctorId) && x.SlotDate >= today && x.SlotDate <= lastDay).ToListAsync(ct);
@@ -15,12 +18,12 @@ internal static class DevelopmentDemoTopUpSlots
         foreach (var doctorId in doctorIds)
         for (var date = today; date <= lastDay; date = date.AddDays(1))
         {
-            if (!db.OperatingHours.IsOpen(date)) continue;
+            if (!hours.IsOpen(date)) continue;
             var day = schedules[(doctorId, date)];
-            var shifts = SlotWorkingHours.ExplicitShifts(db.OperatingHours, day);
+            var shifts = SlotWorkingHours.ExplicitShifts(hours, day);
             if (shifts is null)
             {
-                shifts = db.OperatingHours.GetSeedShifts(date).ToArray();
+                shifts = hours.GetSeedShifts(date).ToArray();
                 foreach (var (start, end) in shifts)
                 {
                     if (day.Any(s => s.StartTime == start && s.EndTime == end)) continue;

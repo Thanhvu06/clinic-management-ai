@@ -1,6 +1,8 @@
 using ClinicManagement.Application.Appointments.DTOs.Doctor;
+using ClinicManagement.Application.Common.Interfaces;
 using ClinicManagement.Domain.Entities;
 using ClinicManagement.Domain.Enums;
+using ClinicManagement.Infrastructure.Schedules;
 
 namespace ClinicManagement.Infrastructure.Appointments;
 
@@ -12,6 +14,19 @@ public static class DoctorScheduleSlotStates
     public const string NoShow = "NoShow";
     public const string Past = "Past";
     public const string Free = "Free";
+
+    internal static ILookup<long, AppointmentSlot> BySchedule(IClinicOperatingHoursPolicy hours,
+        IReadOnlyList<DoctorWorkSchedule> schedules, IEnumerable<AppointmentSlot> slots)
+    {
+        var legacy = SlotWorkingHours.LegacyShifts(hours, schedules);
+        var candidates = schedules.OrderBy(s => legacy.Contains(s.Id))
+            .ThenByDescending(s => s.IsActive)
+            .ThenBy(s => s.EndTime - s.StartTime).ThenBy(s => s.Id).ToArray();
+        return slots.Select(slot => (Slot: slot, Schedule: candidates.FirstOrDefault(s =>
+                slot.StartTime >= s.StartTime && slot.EndTime <= s.EndTime)))
+            .Where(row => row.Schedule != null)
+            .ToLookup(row => row.Schedule!.Id, row => row.Slot);
+    }
 
     // Completion, no-show expiry and cancellation all release AppointmentSlot.IsBooked, so the flag
     // alone cannot tell the doctor what happened in a slot; the appointment that occupied it can.

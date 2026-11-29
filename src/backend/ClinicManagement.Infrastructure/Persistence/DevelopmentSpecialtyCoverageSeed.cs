@@ -15,7 +15,8 @@ public static class DevelopmentSpecialtyCoverageSeed
 {
     public const int CoverageDays = 14;
 
-    public static async Task<int> EnsureAsync(AppDbContext db, IDateTimeProvider clock, CancellationToken ct = default, ILogger? logger = null)
+    public static async Task<int> EnsureAsync(AppDbContext db, IDateTimeProvider clock, CancellationToken ct = default,
+        ILogger? logger = null, IClinicOperatingHoursPolicy? operatingHours = null)
     {
         var memberships = await db.DoctorSpecialties.AsNoTracking()
             .Where(x => x.Specialty.IsActive && x.Doctor.IsActive && db.Users.Any(user => user.Id == x.Doctor.UserId && user.IsActive))
@@ -49,7 +50,8 @@ public static class DevelopmentSpecialtyCoverageSeed
 
         var today = clock.VietnamToday;
         var before = await db.AppointmentSlots.CountAsync(ct);
-        await DevelopmentDemoTopUpSlots.EnsureAsync(db, representatives.Select(x => x.DoctorId).Distinct().ToArray(), today, today.AddDays(CoverageDays - 1), ct);
+        await DevelopmentDemoTopUpSlots.EnsureAsync(db, representatives.Select(x => x.DoctorId).Distinct().ToArray(), today,
+            today.AddDays(CoverageDays - 1), ct, operatingHours);
         return departmentChanges.Count + await db.AppointmentSlots.CountAsync(ct) - before;
     }
 }

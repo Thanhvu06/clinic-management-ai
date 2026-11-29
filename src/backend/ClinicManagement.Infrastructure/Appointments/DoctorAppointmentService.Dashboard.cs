@@ -232,6 +232,16 @@ public partial class DoctorAppointmentService
             .OrderBy(ws => ws.StartTime)
             .ToListAsync();
 
+        var legacyShifts = Schedules.SlotWorkingHours.LegacyShifts(_dbContext.OperatingHours, activeSchedules);
+        activeSchedules.RemoveAll(shift => legacyShifts.Contains(shift.Id));
+        if (targetDate > _dateTimeProvider.VietnamToday && activeSchedules.Count > 0)
+        {
+            var slots = await _dbContext.AppointmentSlots.AsNoTracking()
+                .Where(slot => slot.DoctorId == doctor.Id && slot.SlotDate == targetDate)
+                .ToListAsync();
+            var ownedSlots = DoctorScheduleSlotStates.BySchedule(_dbContext.OperatingHours, activeSchedules, slots);
+            activeSchedules.RemoveAll(shift => !ownedSlots.Contains(shift.Id));
+        }
         var currentShift = DoctorDashboardShifts.DescribeCurrent(activeSchedules, currentTime, _dbContext.OperatingHours.IsTwentyFourSeven);
 
         var nextPatient = queue.FirstOrDefault(q => DoctorQueueStatus.IsConsultationInProgress(q.Status))
