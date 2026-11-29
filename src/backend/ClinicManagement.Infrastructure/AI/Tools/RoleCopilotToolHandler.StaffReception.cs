@@ -47,6 +47,10 @@ public sealed partial class RoleCopilotToolHandler
         else if (Regex.IsMatch(query, @"\btrang thai\b"))
             return StaffTable(period, "Hãy chọn trạng thái như chờ xác nhận, đã xác nhận, đã tiếp nhận, đã hủy hoặc vắng mặt.", []);
         var total = await appointments.CountAsync(ct);
+        if (statuses is [AppointmentStatus.Pending])
+            return StaffTable(period, $"Có {NumberText(total)} lịch chờ xác nhận.",
+                [await ReceptionAppointmentTableAsync(appointments, page, ct, pending: true)], query, NextStaffPage(page, total),
+                actions: [new("Mở trang xác nhận", "/reception/appointments")]);
         var summary = $"Có {NumberText(total)} lịch hẹn.";
         if (rank)
         {
@@ -83,12 +87,15 @@ public sealed partial class RoleCopilotToolHandler
         var details = new StaffLookupTable("Thông tin hành chính", ["Mã bệnh nhân", "Họ tên", "Ngày sinh", "Số điện thoại"],
             [new([match.Code, match.Name, match.BirthDate.HasValue ? IsoDate(match.BirthDate.Value) : "—", MaskPatientPhone(match.Phone)])]);
         return StaffTable(period, $"{match.Name} ({match.Code}) có {NumberText(total)} lịch hẹn" + (period.IsDefault ? " trong hồ sơ." : "."),
-            [details, await ReceptionAppointmentTableAsync(appointments, page, ct)], query, NextStaffPage(page, total));
+            [details, await ReceptionAppointmentTableAsync(appointments, page, ct)], query, NextStaffPage(page, total),
+            title: period.IsDefault ? $"Tất cả lịch hẹn của {match.Name}" : null);
     }
 
-    private async Task<StaffLookupTable> ReceptionAppointmentTableAsync(IQueryable<Appointment> appointments, int page, CancellationToken ct)
+    private async Task<StaffLookupTable> ReceptionAppointmentTableAsync(IQueryable<Appointment> appointments, int page, CancellationToken ct, bool pending = false)
     {
-        var items = await appointments.OrderBy(a => a.AppointmentDate).ThenBy(a => a.StartTime).ThenBy(a => a.Id)
+        var today = _clock.VietnamToday;
+        var items = await appointments.OrderByDescending(a => pending && a.AppointmentDate == today)
+            .ThenBy(a => a.AppointmentDate).ThenBy(a => a.StartTime).ThenBy(a => a.Id)
             .Skip(StaffOffset(page)).Take(StaffPageSize)
             .Select(a => new
             {
@@ -101,7 +108,8 @@ public sealed partial class RoleCopilotToolHandler
         return new("Lịch hẹn", ["Ngày", "Giờ", "Mã", "Bệnh nhân", "Chuyên khoa", "Bác sĩ", "Lý do khám", "Trạng thái"],
             items.Select(a => new StaffLookupRow(
                 [IsoDate(a.AppointmentDate), Time(a.StartTime), a.Code, a.Name, a.Department, a.Doctor ?? "—", a.Reason ?? "—",
-                    CopilotDisplayText.Localize(a.Status.ToString())!], ReceptionAppointmentActions(a.Id, a.Status, a.AppointmentDate, a.ChangeRequestId))).ToArray());
+                    pending && a.AppointmentDate == today ? $"Chờ xác nhận · tự hủy lúc {Time(a.StartTime)}" :
+                        CopilotDisplayText.Localize(a.Status.ToString())!], ReceptionAppointmentActions(a.Id, a.Status, a.AppointmentDate, a.ChangeRequestId))).ToArray());
     }
 
     private StaffLookupAction[] ReceptionAppointmentActions(long id, AppointmentStatus status, DateOnly day, long? changeRequestId)

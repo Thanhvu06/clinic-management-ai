@@ -10,16 +10,17 @@ public sealed record StaffCopilotPeriod(DateOnly From, DateOnly To, bool IsDefau
         ? $"{(IsDefault ? "Hôm nay, " : "Ngày ")}{From:dd/MM/yyyy}"
         : $"Từ {From:dd/MM/yyyy} đến {To:dd/MM/yyyy}";
 
-    private const string Token = @"(?:ngay\s+)?(?<day>\d{1,2})/(?<month>\d{1,2})(?:/(?<year>\d{4}))?(?![\d/])|(?<iso>\d{4}-\d{2}-\d{2})|(?:sang |chieu |toi )?(?:hom nay|hom qua|ngay maii?|ngay kia|trong ngay|sang nay|chieu nay|toi nay)|(?:sang|chieu|toi) mai|tuan (?:nay|truoc|sau|toi)|thang (?:nay|truoc|sau|toi|\d{1,2}(?:/\d{4})?)|\d+ ngay (?:qua|gan day)|thu (?:hai|ba|tu|nam|sau|bay|[2-7])|chu nhat";
+    private const string Weekday = @"(?:thu (?:hai|ba|tu|nam|sau|bay|[2-7])|chu nhat)";
+    private const string Token = @"(?:ngay\s+)?(?<day>\d{1,2})/(?<month>\d{1,2})(?:/(?<year>\d{4}))?(?![\d/])|(?<iso>\d{4}-\d{2}-\d{2})|(?:sang |chieu |toi )?(?:hom nay|hom qua|hom kia|ngay maii?|ngay kia|trong ngay|sang nay|chieu nay|toi nay)|(?:sang|chieu|toi) mai|" + Weekday + @"(?: tuan (?:nay|truoc|sau|toi))?|tuan (?:nay|truoc|sau|toi)|thang (?:nay|truoc|sau|toi|\d{1,2}(?:/\d{4})?)|quy nay|\d+ ngay (?:qua|gan day)";
     private static readonly Regex DateTokens = new($@"(?<![\d/])\b(?:{Token})\b", RegexOptions.CultureInvariant);
     private static readonly Regex Range = new($@"\btu\s+(?<from>{Token})\s+(?:den|toi)\s+(?<to>{Token})\b", RegexOptions.CultureInvariant);
-    private static readonly Regex Unsupported = new(@"\b(?:nam (?:nay|truoc|sau|toi|\d{4})|quy\s+(?:[1-4]|nay|truoc|sau)|tuan \d+|thu \d+|ngay \d+|\d+ (?:tuan|thang|nam) (?:qua|gan day)|gan day|sap toi|ke tu)\b|\d+/\d+|\d{4}-\d{1,2}-\d{1,2}", RegexOptions.CultureInvariant);
+    private static readonly Regex Unsupported = new(@"\b(?:nam (?:nay|truoc|sau|toi|\d{4})|quy\s+(?:[1-4]|truoc|sau)|tuan \d+|thu \d+|ngay \d+|\d+ (?:tuan|thang|nam) (?:qua|gan day)|gan day|sap toi|ke tu)\b|\d+/\d+|\d{4}-\d{1,2}-\d{1,2}", RegexOptions.CultureInvariant);
 
     public static bool HasDate(string text) => DateTokens.IsMatch(text) || Unsupported.IsMatch(text) || Regex.IsMatch(text, @"\btu\b.+\bden\b");
 
     public static string WithoutDates(string text) => DateTokens.Replace(Range.Replace(text, " "), " ");
 
-    public static StaffCopilotPeriod? Parse(string input, DateOnly today)
+    public static StaffCopilotPeriod? Parse(string input, DateOnly today, bool usePreviousYearForFutureMonth = false)
     {
         var text = AiTextNormalizer.NormalizeForComparison(input);
         if (Regex.IsMatch(text, @"\bthang \d{1,2}/(?!\d{4}\b)\d+")) return null;
@@ -50,7 +51,7 @@ public sealed record StaffCopilotPeriod(DateOnly From, DateOnly To, bool IsDefau
             if (tokens.Count != 1 || HasDate(text.Remove(token.Index, token.Length)) ||
                 Regex.IsMatch(text, @"\btu\s+(?:" + Token + @")\b|\bden\s+(?:" + Token + @")\b"))
                 return null;
-            return Resolve(token.Value, today);
+            return Resolve(token.Value, today, usePreviousYearForFutureMonth: usePreviousYearForFutureMonth);
         }
         catch (ArgumentOutOfRangeException)
         {
@@ -64,7 +65,8 @@ public sealed record StaffCopilotPeriod(DateOnly From, DateOnly To, bool IsDefau
         return match.Success ? int.Parse(match.Groups["y"].Value, CultureInfo.InvariantCulture) : null;
     }
 
-    private static StaffCopilotPeriod? Resolve(string token, DateOnly today, int? inferredYear = null)
+    private static StaffCopilotPeriod? Resolve(string token, DateOnly today, int? inferredYear = null,
+        bool usePreviousYearForFutureMonth = false)
     {
         var match = DateTokens.Match(token);
         if (match.Groups["iso"].Success)
@@ -93,18 +95,23 @@ public sealed record StaffCopilotPeriod(DateOnly From, DateOnly To, bool IsDefau
                 "nay" => thisMonth,
                 "truoc" => thisMonth.AddMonths(-1),
                 "sau" or "toi" => thisMonth.AddMonths(1),
-                var number => new DateOnly(ExplicitYear(token) ?? inferredYear ?? today.Year, Number(number.Split('/')[0]), 1)
+                var number => new DateOnly(ExplicitYear(token) ?? inferredYear ??
+                    (usePreviousYearForFutureMonth && Number(number.Split('/')[0]) > today.Month ? today.Year - 1 : today.Year),
+                    Number(number.Split('/')[0]), 1)
             };
             var end = new DateOnly(month.Year, month.Month, DateTime.DaysInMonth(month.Year, month.Month));
             return new(month, month == thisMonth ? today : end);
         }
+        if (token == "quy nay")
+            return new(new DateOnly(today.Year, 1 + (today.Month - 1) / 3 * 3, 1), today);
         if (token.Contains(" ngay ", StringComparison.Ordinal))
         {
             if (!int.TryParse(token.Split(' ')[0], out var days) || days is < 1 or > 366) return null;
             return new(today.AddDays(1 - days), today);
         }
 
-        var weekday = token switch
+        var weekQualifier = token.IndexOf(" tuan ", StringComparison.Ordinal);
+        var weekday = (weekQualifier >= 0 ? token[..weekQualifier] : token) switch
         {
             "thu hai" or "thu 2" => 0, "thu ba" or "thu 3" => 1, "thu tu" or "thu 4" => 2,
             "thu nam" or "thu 5" => 3, "thu sau" or "thu 6" => 4, "thu bay" or "thu 7" => 5,
@@ -113,12 +120,18 @@ public sealed record StaffCopilotPeriod(DateOnly From, DateOnly To, bool IsDefau
         if (weekday >= 0)
         {
             var candidate = weekStart.AddDays(weekday);
+            if (weekQualifier >= 0)
+            {
+                candidate = candidate.AddDays(token[(weekQualifier + 6)..] switch { "truoc" => -7, "nay" => 0, _ => 7 });
+                return new(candidate, candidate);
+            }
             var nearest = candidate.DayNumber - today.DayNumber > 3 ? candidate.AddDays(-7)
                 : today.DayNumber - candidate.DayNumber > 3 ? candidate.AddDays(7) : candidate;
             return new(nearest, nearest);
         }
 
         var offset = token.EndsWith("hom qua", StringComparison.Ordinal) ? -1
+            : token.EndsWith("hom kia", StringComparison.Ordinal) ? -2
             : token.EndsWith("ngay kia", StringComparison.Ordinal) ? 2
             : (token.EndsWith("mai", StringComparison.Ordinal) || token.EndsWith("maii", StringComparison.Ordinal)) ? 1 : 0;
         var relative = today.AddDays(offset);

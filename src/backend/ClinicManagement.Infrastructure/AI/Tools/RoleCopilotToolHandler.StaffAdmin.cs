@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using ClinicManagement.Application.AI.Tools;
 using ClinicManagement.Domain.Entities;
 using ClinicManagement.Domain.Enums;
@@ -46,6 +47,60 @@ public sealed partial class RoleCopilotToolHandler
         return StaffTable(period,
             $"{NumberText(current.Appointments)} lịch hẹn · {NumberText(current.Visits)} lượt khám · {Money(current.Revenue)} doanh thu · {NumberText(current.Cancelled)} lịch hủy · {NumberText(current.NoShows)} lịch vắng mặt.",
             [compared]);
+    }
+
+    private async Task<AiToolExecutionResult> CompareStaffRevenueAsync(string query, CancellationToken ct)
+    {
+        var terms = Regex.Split(query, @"\b(?:so voi|voi)\b", RegexOptions.CultureInvariant);
+        var today = _clock.VietnamToday;
+        if (terms.Length != 2 || StaffCopilotPeriod.Parse(terms[0], today, usePreviousYearForFutureMonth: true) is not { IsDefault: false } current ||
+            StaffCopilotPeriod.Parse(terms[1], today, usePreviousYearForFutureMonth: true) is not { IsDefault: false } previous)
+            return AiToolExecutionResult.Failed("STAFF_DATE_UNRECOGNIZED", "Hãy cho biết hai kỳ cần so sánh doanh thu.");
+
+        var amounts = await StaffPayments(current).Select(p => p.Amount).ToListAsync(ct);
+        var baseline = await StaffPayments(previous).Select(p => p.Amount).ToListAsync(ct);
+        var total = amounts.Sum();
+        return StaffTable(current, $"Doanh thu {Money(total)} từ {NumberText(amounts.Count)} giao dịch thành công.",
+            [new("So sánh doanh thu", ["Chỉ số", current.Label, previous.Label, "Chênh lệch", "Thay đổi (%)"],
+                [RevenueComparisonRow("Doanh thu", total, baseline.Sum(), money: true),
+                    RevenueComparisonRow("Giao dịch", amounts.Count, baseline.Count, money: false)])]);
+    }
+
+    private static StaffLookupRow RevenueComparisonRow(string label, decimal value, decimal baseline, bool money)
+    {
+        string Format(decimal amount) => money ? Money(amount) : NumberText((int)amount);
+        var difference = value - baseline;
+        var change = baseline == 0 && difference != 0 ? "Kỳ gốc bằng 0" :
+            Percent(baseline == 0 ? 0 : 100 * difference / baseline);
+        return new([label, Format(value), Format(baseline), Format(difference), change]);
+    }
+
+    private async Task<AiToolExecutionResult> ListOpenVisitsAsync(StaffCopilotPeriod period, string query, int page, CancellationToken ct)
+    {
+        var visits = _db.PatientVisits.AsNoTracking()
+            .Where(v => v.VisitDate >= period.From && v.VisitDate <= period.To && v.Status != VisitStatus.Cancelled &&
+                v.Status != VisitStatus.Completed && v.Status != VisitStatus.NoShow && v.Status != VisitStatus.Transferred);
+        var total = await visits.CountAsync(ct);
+        var items = await visits.OrderBy(v => v.CheckedInAtUtc).ThenBy(v => v.Id)
+            .Skip(StaffOffset(page)).Take(StaffPageSize).Select(v => new
+            {
+                Code = v.ShortCode ?? v.VisitCode, Patient = v.Patient.FullName, v.VisitDate, v.Status,
+                OpenedAt = v.ConsultationStartedAtUtc ?? v.CheckedInAtUtc,
+                Doctor = _db.Users.Where(u => v.AssignedDoctor != null && u.Id == v.AssignedDoctor.UserId)
+                    .Select(u => u.FullName).FirstOrDefault()
+            }).ToListAsync(ct);
+        var now = _clock.VietnamNow;
+        var rows = items.Select(v =>
+        {
+            var overdue = now - v.VisitDate.AddDays(1).ToDateTime(TimeOnly.MinValue);
+            return new StaffLookupRow([v.Code, v.Patient, v.Doctor ?? "Chưa phân công",
+                $"{_clock.ConvertUtcToVietnam(v.OpenedAt):dd/MM/yyyy HH:mm}",
+                v.Status == VisitStatus.InConsultation && overdue >= TimeSpan.Zero ?
+                    $"{NumberText((int)overdue.TotalHours)} giờ {overdue.Minutes} phút" : "—"]);
+        }).ToArray();
+        return StaffTable(period, $"Có {NumberText(total)} lượt khám đang mở.",
+            [new("Lượt khám đang mở", ["Mã lượt khám", "Bệnh nhân", "Bác sĩ", "Mở từ", "Quá giờ"], rows)],
+            query, NextStaffPage(page, total));
     }
 
     private async Task<StaffOverview> LoadOverviewAsync(StaffCopilotPeriod period, CancellationToken ct)

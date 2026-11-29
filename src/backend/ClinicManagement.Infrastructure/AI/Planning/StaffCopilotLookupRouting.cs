@@ -25,6 +25,10 @@ internal static class StaffCopilotLookupRouting
 
         if (context.Role == AiActorRole.Doctor)
         {
+            var caseCode = Regex.Match(text, @"\b(?:lk|lh|bn)\s*\d+\b", RegexOptions.CultureInvariant);
+            if (caseCode.Success && Has(@"\b(?:tom tat|tom luoc|tong hop)\b"))
+                return Read("doctor.summarize_case_by_code", AiChatIntentTypes.PatientSummary,
+                    new { query = DisplayCodeSearch.Canonical(caseCode.Value) });
             if (Has(@"\b(?:tom tat|tom luoc|tong hop)\b") && Has(@"\b(?:dang mo|dang kham|hien tai)\b") &&
                 !Has(@"\b(?:chi dinh|xet nghiem|can lam sang|don thuoc|toa thuoc)\b"))
             {
@@ -44,7 +48,7 @@ internal static class StaffCopilotLookupRouting
                 Has(@"\b(?:benh nhan|nguoi benh|luot)\b") && Has(@"\b(?:cho kham|cho den luot|tiep theo|ke tiep)\b") &&
                 !StaffCopilotPeriod.HasDate(text.Replace("hom nay", "", StringComparison.Ordinal)))
                 return null;
-            if (schedule || Has(@"\b(?:kham nhung ai|kham bao nhieu|bao nhieu (?:ca|luot|benh nhan)|danh sach (?:benh nhan|nguoi benh|ca kham|luot kham))\b") ||
+            if (schedule || Has(@"\b(?:kham (?:nhung )?(?:ai|benh nhan nao|nguoi benh nao)|kham bao nhieu|bao nhieu (?:ca|luot|benh nhan)|danh sach (?:benh nhan|nguoi benh|ca kham|luot kham))\b") ||
                 dated && Has(@"\b(?:kham ai|ca kham|luot kham|hang doi)\b") ||
                 dated && StaffCopilotPeriod.WithoutDates(text).Trim(' ', '?', '.', '!').Length == 0)
                 return Read("doctor.list_cases_by_date", AiChatIntentTypes.QueueLookup, new { query = text, countOnly = Has(@"\b(?:bao nhieu|so luong|dem)\b") });
@@ -65,7 +69,8 @@ internal static class StaffCopilotLookupRouting
             var identifier = Regex.Match(cleaned, @"\b(?<name>(?:so dien thoai|sdt)\s*[: ]\s*\+?[\d .-]{8,18}|(?:ma\s+)?bn\s*\d+)\b");
             if (schedule && (patient.Success || identifier.Success))
                 return Read("reception.find_patient_appointments", AiChatIntentTypes.ViewAppointments, new { query = text, patient = (identifier.Success ? identifier : patient).Groups["name"].Value });
-            if (schedule && !Has(DisplayCodeSearch.AppointmentPattern) &&
+            var pending = Has(@"\blich (?:dang )?(?:cho|chua) xac nhan\b");
+            if ((schedule || pending) && !Has(DisplayCodeSearch.AppointmentPattern) &&
                 !Has(@"\b(?:ma lich hen|sap toi)\b") &&
                 (dated || !Has(@"\b(?:tra cuu|tim|kiem tra)\s+(?:ma )?(?:lich hen|cuoc hen)\b") || Has(@"\b(?:khoa|bac si|trang thai)\b")))
                 return Read("reception.list_appointments_by_date", AiChatIntentTypes.ViewAppointments,
@@ -74,9 +79,13 @@ internal static class StaffCopilotLookupRouting
         }
 
         if (Has(@"\b(?:xoa|sua|cap nhat|chinh sua|vo hieu hoa)\b")) return null;
+        if (Has(@"\b(?:luot|ca) kham\b") && Has(@"\bdang mo\b"))
+            return Read("admin.list_open_visits", AiChatIntentTypes.AdminMetrics, new { query = text });
         if (Has(@"\b(?:vang mat|bo hen|no[ -]?show)\b") &&
             Has(@"\b(?:khoa|ti le|ty le|phan tich|giam|khung gio)\b"))
             return Read("admin.analyze_no_shows", AiChatIntentTypes.AdminMetrics, new { query = text });
+        if (Has(@"\bdoanh thu\b") && Has(@"\bso voi\b|\bvoi (?:thang|tuan|quy)\b") && Has(@"\b(?:thang|tuan|quy)\b"))
+            return Read("admin.compare_revenue", AiChatIntentTypes.AdminMetrics, new { query = text });
         if (Has(@"\bdoanh thu\b") && (Has(@"\b(?:theo|tung|moi) (?:chuyen )?khoa\b") ||
             dated && !UsesExistingRevenuePeriod(text)))
             return Read("admin.revenue_by_department", AiChatIntentTypes.AdminMetrics, new { query = text, byDepartment = Has(@"\bkhoa\b") });
