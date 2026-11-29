@@ -189,7 +189,7 @@ export const DoctorSchedule: React.FC = () => {
                     description="Hiện chưa có ca trực nào được phân bổ cho khoảng thời gian này."
                 />
             ) : (
-                <DoctorWeekSchedule days={scheduleDays} />
+                <DoctorWeekSchedule days={scheduleDays} today={vietnamToday()} />
             )}
 
             <Modal

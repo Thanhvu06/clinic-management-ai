@@ -1,4 +1,5 @@
 using ClinicManagement.Application.Authentication.Interfaces;
+using ClinicManagement.Application.Common.Interfaces;
 using ClinicManagement.Application.Common.Models;
 using ClinicManagement.Application.Notifications.DTOs;
 using ClinicManagement.Application.Notifications.Interfaces;
@@ -6,6 +7,7 @@ using ClinicManagement.Domain.Entities;
 using ClinicManagement.Domain.Enums;
 using ClinicManagement.Infrastructure.Expiry;
 using ClinicManagement.Infrastructure.Persistence;
+using ClinicManagement.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -16,15 +18,18 @@ public class NotificationService : INotificationService
     private readonly AppDbContext _dbContext;
     private readonly ICurrentUserService _currentUserService;
     private readonly ILogger<NotificationService> _logger;
+    private readonly IDateTimeProvider _clock;
 
     public NotificationService(
         AppDbContext dbContext,
         ICurrentUserService currentUserService,
-        ILogger<NotificationService> logger)
+        ILogger<NotificationService> logger,
+        IDateTimeProvider? clock = null)
     {
         _dbContext = dbContext;
         _currentUserService = currentUserService;
         _logger = logger;
+        _clock = clock ?? new DateTimeProvider();
     }
 
     public async Task<PagedResult<NotificationDto>> GetCurrentUserNotificationsAsync(
@@ -88,6 +93,7 @@ public class NotificationService : INotificationService
             .ToListAsync(cancellationToken);
 
         await AppointmentNotificationDetails.ApplyAsync(_dbContext, items, cancellationToken);
+        await VisitNotificationDetails.ApplyAsync(_dbContext, _clock, userId.Value, items, cancellationToken);
         await NotificationDisplayCodes.ApplyAsync(_dbContext, items, cancellationToken);
         return new PagedResult<NotificationDto>(items, totalItems, page, pageSize);
     }
