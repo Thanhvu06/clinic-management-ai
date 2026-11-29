@@ -2,7 +2,7 @@ import { AppointmentStatusBadge } from '../../components/common/AppointmentStatu
 import { getAppointmentStatusLabel } from '../../utils/appointmentStatusLabels';
 import { getApiErrorMessage } from '../../utils/apiError';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Badge, Button, Card, Input, Select } from 'antd';
 import { PageHeader, MetricStrip, DataTable, EmptyState, LoadingState, InlineError } from '../../components/common';
 import { WorkReminders } from '../../components/notifications/WorkReminders';
@@ -45,6 +45,8 @@ interface AppointmentItem {
 
 export const ReceptionWorkspace: React.FC = () => {
     const navigate = useNavigate();
+    const [searchParams, setSearchParams] = useSearchParams();
+    const ticketVisitId = Number(searchParams.get('visitId'));
     const { showAlert } = useDialog();
     const { setSelection } = useCopilotResource();
 
@@ -261,17 +263,24 @@ export const ReceptionWorkspace: React.FC = () => {
     };
 
     // View ticket modal
-    const handleViewTicket = async (visitId: number) => {
+    const handleViewTicket = useCallback(async (visitId: number, isCurrent: () => boolean = () => true) => {
         try {
             const res = await patientVisitApi.getCheckInTicket(visitId);
-            if (res.success && res.data) {
+            if (isCurrent() && res.success && res.data) {
                 setCurrentTicket(res.data);
                 setTicketModalOpen(true);
             }
         } catch {
-            showAlert('Không thể lấy thông tin phiếu khám.', 'Thông báo', 'error');
+            if (isCurrent()) showAlert('Không thể lấy thông tin phiếu khám.', 'Thông báo', 'error');
         }
-    };
+    }, [showAlert]);
+
+    useEffect(() => {
+        if (!Number.isSafeInteger(ticketVisitId) || ticketVisitId <= 0) return;
+        let active = true;
+        void handleViewTicket(ticketVisitId, () => active);
+        return () => { active = false; };
+    }, [handleViewTicket, ticketVisitId]);
 
     const totalPages = Math.ceil(totalItems / pageSize) || 1;
     const queueColumns: DataTableColumn<AppointmentItem>[] = [
@@ -354,7 +363,14 @@ export const ReceptionWorkspace: React.FC = () => {
                     {totalItems > pageSize && <div className={styles.queuePagination}><span>Hiển thị trang {page} / {totalPages} (Tổng {totalItems} lượt)</span><div className={styles.paginationButtons}><Button htmlType="button" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Trang trước</Button><Button htmlType="button" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>Trang sau</Button></div></div>}
                 </section>
             <MpiPatientSearchModal isOpen={mpiModalOpen} onClose={() => setMpiModalOpen(false)} onSelectPatient={(patient) => { setMpiModalOpen(false); navigate(`/reception/walk-in?existingPatientId=${patient.id}`); }} />
-            <CheckInTicketModal isOpen={ticketModalOpen} ticket={currentTicket} onClose={() => setTicketModalOpen(false)} />
+            <CheckInTicketModal isOpen={ticketModalOpen} ticket={currentTicket} onClose={() => {
+                setTicketModalOpen(false);
+                if (searchParams.has('visitId')) setSearchParams(params => {
+                    const next = new URLSearchParams(params);
+                    next.delete('visitId');
+                    return next;
+                }, { replace: true });
+            }} />
         </div>
     );
 };

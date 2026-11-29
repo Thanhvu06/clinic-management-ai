@@ -53,18 +53,35 @@ public sealed class WorkReminderService(
         var today = clock.VietnamToday;
         var departments = await VisitDoctorAuthorizationGuard.GetUnassignedDepartmentIdsAsync(db, doctor);
         var ownVisits = db.PatientVisits.AsNoTracking().Where(v =>
-            v.AppointmentId != null ? v.Appointment!.DoctorId == doctor.Id :
-            v.AssignedDoctorId == doctor.Id || (v.AssignedDoctorId == null && departments.Contains(v.DepartmentId)));
-        var waiting = await ownVisits.CountAsync(v => v.VisitDate == today && v.Status == VisitStatus.WaitingForDoctor, ct);
-        var overdue = await ownVisits.CountAsync(v => v.VisitDate < today && v.Status == VisitStatus.InConsultation, ct)
-            + await db.Appointments.CountAsync(a => a.DoctorId == doctor.Id && a.PatientVisit == null &&
-                a.AppointmentDate < today && a.Status == AppointmentStatus.InConsultation, ct);
+            v.AssignedDoctorId == doctor.Id || (v.AssignedDoctorId == null &&
+                (v.AppointmentId != null ? v.Appointment!.DoctorId == doctor.Id : departments.Contains(v.DepartmentId))));
+        var visits = await ownVisits.Where(v =>
+                (v.VisitDate == today && v.Status == VisitStatus.WaitingForDoctor) ||
+                (v.VisitDate < today && v.Status == VisitStatus.InConsultation))
+            .OrderBy(v => v.CheckedInAtUtc).ThenBy(v => v.Id)
+            .Select(v => new { v.Id, v.VisitDate, v.CheckedInAtUtc, Code = v.ShortCode ?? v.VisitCode, Patient = v.Patient.FullName })
+            .ToListAsync(ct);
+        var appointmentDetails = await db.Appointments.AsNoTracking()
+            .Where(a => a.DoctorId == doctor.Id && a.PatientVisit == null &&
+                a.AppointmentDate < today && a.Status == AppointmentStatus.InConsultation)
+            .OrderBy(a => a.AppointmentDate).ThenBy(a => a.StartTime).ThenBy(a => a.Id)
+            .Select(a => new { a.Id, a.AppointmentDate, a.StartTime, Code = a.ShortCode ?? a.AppointmentCode, Patient = a.Patient.FullName })
+            .ToListAsync(ct);
+        var overdue = visits.Where(v => v.VisitDate < today).Select(v => Detail(v.Id, v.Code, v.Patient,
+                clock.ConvertUtcToVietnam(v.CheckedInAtUtc), "visits"))
+            .Concat(appointmentDetails.Select(a => Detail(a.Id, a.Code, a.Patient,
+                a.AppointmentDate.ToDateTime(a.StartTime), "appointments"))).ToArray();
+        var waiting = visits.Where(v => v.VisitDate == today).Select(v => Detail(v.Id, v.Code, v.Patient,
+            clock.ConvertUtcToVietnam(v.CheckedInAtUtc), "visits")).ToArray();
         return
         [
-            new("overdueVisits", "Lượt khám quá giờ chưa hoàn tất", overdue, "/doctor/queue?filter=overdue"),
-            new("todayQueue", "Người đang chờ khám hôm nay", waiting, "/doctor/queue?filter=waiting")
+            new("overdueVisits", "Lượt khám quá giờ chưa hoàn tất", overdue.Length, "/doctor/queue?filter=overdue", overdue),
+            new("todayQueue", "Người đang chờ khám hôm nay", waiting.Length, "/doctor/queue?filter=waiting", waiting)
         ];
     }
+
+    private static WorkReminderDetail Detail(long id, string code, string patient, DateTime vietnamTime, string resource) =>
+        new($"{patient} · {code}", $"{vietnamTime:dd/MM HH:mm}", $"/doctor/{resource}/{id}/examination");
 
     private async Task<WorkReminder[]> AdminAsync(CancellationToken ct)
     {
