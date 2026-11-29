@@ -10,6 +10,7 @@ using ClinicManagement.Application.Doctors.DTOs;
 using ClinicManagement.Domain.Entities;
 using ClinicManagement.Domain.Enums;
 using ClinicManagement.Infrastructure.Persistence;
+using ClinicManagement.Infrastructure.Schedules;
 using Microsoft.EntityFrameworkCore;
 
 namespace ClinicManagement.Infrastructure.Appointments;
@@ -139,17 +140,16 @@ public class AppointmentAvailabilityPolicy : IAppointmentAvailabilityPolicy
         }
 
         // 6. Doctor active work schedule
-        var hasWorkSchedule = await _dbContext.DoctorWorkSchedules
+        var schedules = await _dbContext.DoctorWorkSchedules
             .AsNoTracking()
-            .AnyAsync(ws => ws.DoctorId == targetDoctorId
-                         && ws.WorkDate == slot.SlotDate
-                         && ws.StartTime <= slot.StartTime
-                         && ws.EndTime >= slot.EndTime
-                         && ws.IsActive, cancellationToken);
+            .Where(ws => ws.DoctorId == targetDoctorId && ws.WorkDate == slot.SlotDate)
+            .ToListAsync(cancellationToken);
+        var shifts = SlotWorkingHours.ExplicitShifts(_dbContext.OperatingHours, schedules);
+        var windows = shifts ?? _dbContext.OperatingHours.GetSeedShifts(slot.SlotDate);
 
-        if (!hasWorkSchedule)
+        if (!SlotWorkingHours.Includes(windows, slot.StartTime, slot.EndTime))
         {
-            return SlotAvailabilityResult.Failure("DOCTOR_NOT_SCHEDULED", "Slot không nằm trong lịch làm việc hoạt động của bác sĩ.");
+            return SlotAvailabilityResult.Failure("SLOT_OUTSIDE_WORKING_HOURS", "Khung giờ nằm ngoài lịch trực của bác sĩ hoặc giờ làm việc của phòng khám.");
         }
 
         // 7. Approved or pending leave check
@@ -360,14 +360,15 @@ public class AppointmentAvailabilityPolicy : IAppointmentAvailabilityPolicy
             return new List<AvailableSlotDto>();
         }
 
-        // 3. Bulk Query Active Schedules
-        var activeSchedules = await _dbContext.DoctorWorkSchedules
+        // 3. Bulk Query Schedules
+        var schedules = await _dbContext.DoctorWorkSchedules
             .AsNoTracking()
             .Where(ws => targetDoctorIds.Contains(ws.DoctorId)
-                      && ws.IsActive
                       && ws.WorkDate >= fromDate
                       && ws.WorkDate <= toDate)
             .ToListAsync(cancellationToken);
+        var scheduleWindows = schedules.GroupBy(s => (s.DoctorId, s.WorkDate))
+            .ToDictionary(g => g.Key, g => SlotWorkingHours.ExplicitShifts(_dbContext.OperatingHours, g));
 
         // 4. Bulk Query Approved Leaves
         var fromDateTime = fromDate.ToDateTime(TimeOnly.MinValue);
@@ -421,12 +422,8 @@ public class AppointmentAvailabilityPolicy : IAppointmentAvailabilityPolicy
             if ((slotEnd - slotStart).TotalMinutes != 30) continue;
 
             // Must be within active work schedule
-            var inSchedule = activeSchedules.Any(ws =>
-                ws.DoctorId == s.DoctorId &&
-                ws.WorkDate == s.SlotDate &&
-                ws.StartTime <= s.StartTime &&
-                ws.EndTime >= s.EndTime);
-            if (!inSchedule) continue;
+            var windows = scheduleWindows.GetValueOrDefault((s.DoctorId, s.SlotDate)) ?? _dbContext.OperatingHours.GetSeedShifts(s.SlotDate);
+            if (!SlotWorkingHours.Includes(windows, s.StartTime, s.EndTime)) continue;
 
             // Must not overlap with approved leave
             var onLeave = leaves.Any(l =>

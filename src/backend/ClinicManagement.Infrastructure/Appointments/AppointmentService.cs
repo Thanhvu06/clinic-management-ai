@@ -185,6 +185,8 @@ public class AppointmentService : IAppointmentService
                 throw new BusinessException("PATIENT_TIME_CONFLICT", availResult.FailureReason ?? "Trùng thời gian khám.");
             if (availResult.ReasonCode == "SPECIALTY_NOT_AVAILABLE")
                 throw new BusinessException("SPECIALTY_NOT_AVAILABLE", availResult.FailureReason ?? "Chuyên khoa không khả dụng.");
+            if (availResult.ReasonCode == "SLOT_OUTSIDE_WORKING_HOURS")
+                throw new BusinessException("SLOT_OUTSIDE_WORKING_HOURS", availResult.FailureReason ?? "Khung giờ nằm ngoài giờ làm việc.");
             if (availResult.ReasonCode == "DOCTOR_NOT_AVAILABLE" || availResult.ReasonCode == "SUNDAY_CLOSED" 
                 || availResult.ReasonCode == "DOCTOR_NOT_SCHEDULED" || availResult.ReasonCode == "DOCTOR_ON_LEAVE")
                 throw new BusinessException("DOCTOR_NOT_AVAILABLE", availResult.FailureReason ?? "Bác sĩ không khả dụng.");

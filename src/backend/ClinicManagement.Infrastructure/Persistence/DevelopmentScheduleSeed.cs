@@ -1,6 +1,7 @@
 using ClinicManagement.Application.Common.Interfaces;
 using ClinicManagement.Domain.Entities;
 using ClinicManagement.Domain.Enums;
+using ClinicManagement.Infrastructure.Schedules;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -11,10 +12,8 @@ internal static class DevelopmentScheduleSeed
     internal static async Task SeedAsync(AppDbContext db, List<Doctor> doctors, IDateTimeProvider dateTimeProvider, ILogger logger, int scheduleDays)
     {
         var today = dateTimeProvider.VietnamToday;
-        var existingSchedules = await db.DoctorWorkSchedules.ToListAsync();
-        var scheduleLookup = existingSchedules
-            .GroupBy(s => (s.DoctorId, s.WorkDate, s.StartTime, s.EndTime))
-            .ToDictionary(g => g.Key, g => g.First());
+        var scheduleLookup = (await db.DoctorWorkSchedules.ToListAsync())
+            .ToLookup(s => (s.DoctorId, s.WorkDate));
 
         var existingSlots = await db.AppointmentSlots.ToListAsync();
         var slotLookup = existingSlots
@@ -27,18 +26,21 @@ internal static class DevelopmentScheduleSeed
             for (int i = 0; i < days; i++)
             {
                 var date = today.AddDays(i);
-                foreach (var (start, end) in db.OperatingHours.GetSeedShifts(date))
+                if (!db.OperatingHours.IsOpen(date)) continue;
+                var schedules = scheduleLookup[(doc.Id, date)];
+                var explicitShifts = SlotWorkingHours.ExplicitShifts(db.OperatingHours, schedules);
+                var shifts = explicitShifts ?? db.OperatingHours.GetSeedShifts(date);
+                foreach (var (start, end) in shifts)
                 {
-                    var key = (doc.Id, date, start, end);
-                    if (!scheduleLookup.TryGetValue(key, out var schedule))
+                    var schedule = schedules.FirstOrDefault(s => s.StartTime == start && s.EndTime == end);
+                    if (schedule is null)
                     {
                         schedule = new DoctorWorkSchedule { DoctorId = doc.Id, WorkDate = date, StartTime = start, EndTime = end };
                         db.DoctorWorkSchedules.Add(schedule);
-                        scheduleLookup[key] = schedule;
                     }
                     schedule.IsActive = true;
                     var close = end.ToTimeSpan();
-                    for (var minute = start.ToTimeSpan(); minute < close; minute += TimeSpan.FromMinutes(30))
+                    for (var minute = start.ToTimeSpan(); minute + TimeSpan.FromMinutes(30) <= close; minute += TimeSpan.FromMinutes(30))
                     {
                         var slotStart = TimeOnly.FromTimeSpan(minute);
                         var slotKey = (doc.Id, date, slotStart);

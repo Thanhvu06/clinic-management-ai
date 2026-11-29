@@ -1,4 +1,5 @@
 using ClinicManagement.Domain.Entities;
+using ClinicManagement.Infrastructure.Schedules;
 using Microsoft.EntityFrameworkCore;
 
 namespace ClinicManagement.Infrastructure.Persistence;
@@ -7,25 +8,34 @@ internal static class DevelopmentDemoTopUpSlots
 {
     internal static async Task EnsureAsync(AppDbContext db, long[] doctorIds, DateOnly today, DateOnly lastDay, CancellationToken ct)
     {
-        var schedules = await db.DoctorWorkSchedules.Where(x => doctorIds.Contains(x.DoctorId) && x.WorkDate >= today && x.WorkDate <= lastDay).ToListAsync(ct);
+        var schedules = (await db.DoctorWorkSchedules.Where(x => doctorIds.Contains(x.DoctorId) && x.WorkDate >= today && x.WorkDate <= lastDay)
+            .ToListAsync(ct)).ToLookup(x => (x.DoctorId, x.WorkDate));
         var slots = await db.AppointmentSlots.Where(x => doctorIds.Contains(x.DoctorId) && x.SlotDate >= today && x.SlotDate <= lastDay).ToListAsync(ct);
         var keys = slots.Select(x => (x.DoctorId, x.SlotDate, x.StartTime)).ToHashSet();
         foreach (var doctorId in doctorIds)
         for (var date = today; date <= lastDay; date = date.AddDays(1))
-        foreach (var (start, end) in db.OperatingHours.GetSeedShifts(date))
         {
-            var overlapping = schedules.Where(x => x.DoctorId == doctorId && x.WorkDate == date && x.StartTime < end && x.EndTime > start).ToList();
-            if (overlapping.Count == 0)
+            if (!db.OperatingHours.IsOpen(date)) continue;
+            var day = schedules[(doctorId, date)];
+            var shifts = SlotWorkingHours.ExplicitShifts(db.OperatingHours, day);
+            if (shifts is null)
             {
-                var schedule = new DoctorWorkSchedule { DoctorId = doctorId, WorkDate = date, StartTime = start, EndTime = end, IsActive = true };
-                schedules.Add(schedule);
-                db.DoctorWorkSchedules.Add(schedule);
+                shifts = db.OperatingHours.GetSeedShifts(date).ToArray();
+                foreach (var (start, end) in shifts)
+                {
+                    if (day.Any(s => s.StartTime == start && s.EndTime == end)) continue;
+                    db.DoctorWorkSchedules.Add(new DoctorWorkSchedule
+                    {
+                        DoctorId = doctorId, WorkDate = date, StartTime = start, EndTime = end
+                    });
+                }
             }
-            for (var time = start; time.AddMinutes(30) <= end && time < end; time = time.AddMinutes(30))
+            foreach (var (start, end) in shifts)
+            for (var minute = start.ToTimeSpan(); minute + TimeSpan.FromMinutes(30) <= end.ToTimeSpan(); minute += TimeSpan.FromMinutes(30))
             {
-                if (keys.Contains((doctorId, date, time)) || !schedules.Any(x => x.DoctorId == doctorId && x.WorkDate == date && x.IsActive && x.StartTime <= time && x.EndTime >= time.AddMinutes(30))) continue;
+                var time = TimeOnly.FromTimeSpan(minute);
+                if (!keys.Add((doctorId, date, time))) continue;
                 db.AppointmentSlots.Add(new AppointmentSlot { DoctorId = doctorId, SlotDate = date, StartTime = time, EndTime = time.AddMinutes(30) });
-                keys.Add((doctorId, date, time));
             }
         }
         await db.SaveChangesAsync(ct);
