@@ -157,7 +157,7 @@ public partial class AiSpecialtyService : IAiSpecialtyService
         };
     }
 
-    public async Task<AiChatResponseDto> ChatAsync(AiChatRequestDto request, CancellationToken cancellationToken = default)
+    private async Task<AiChatResponseDto> ChatCoreAsync(AiChatRequestDto request, CancellationToken cancellationToken = default)
     {
         var rawMessage = request.Message ?? string.Empty;
         var lowerMsg = rawMessage.ToLowerInvariant();
@@ -254,7 +254,7 @@ public partial class AiSpecialtyService : IAiSpecialtyService
                 ManualSelectionRequired = true
             };
         }
-
+        if (await ResolvePatientFollowUpAsync(request, cleanMessage, cancellationToken) is { } followUpResponse) return followUpResponse;
         // Operational booking intents are resolved from authenticated context and the
         // canonical availability policy. They must not wait for or depend on an AI provider.
         if (string.Equals(request.Intent, AiChatIntentTypes.FindEarliestAvailableSlot, StringComparison.Ordinal))

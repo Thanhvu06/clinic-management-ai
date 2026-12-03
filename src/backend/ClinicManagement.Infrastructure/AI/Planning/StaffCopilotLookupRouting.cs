@@ -16,7 +16,8 @@ internal static class StaffCopilotLookupRouting
     {
         bool Has(string pattern) => Regex.IsMatch(text, pattern, RegexOptions.CultureInvariant);
         var dated = StaffCopilotPeriod.HasDate(text);
-        var schedule = Has(@"\b(?:lich hen|cuoc hen|lich kham|luot hen)\b");
+        var schedule = Has(@"\b(?:lich hen|cuoc hen|lich kham|luot hen)\b") || Has(@"\b(?:bao nhieu|so luong|dem)\s+(?:lich|cuoc hen)\b") ||
+            Has(@"\blich (?:da|chua|dang|bi) (?:xac nhan|huy|tiep nhan|check in|vang mat|hoan tat)\b");
         if (!Applies(context.Role)) return null;
         if (context.Role != AiActorRole.Doctor && Has(@"\b(?:chan doan|toa thuoc|don thuoc|ket qua can lam sang|ket qua xet nghiem|ho so lam sang|sinh hieu|tien su|di ung)\b|(?<!ma )\bbenh an\b"))
             return Unsupported(context.Role, context.Role == AiActorRole.Admin
@@ -91,7 +92,10 @@ internal static class StaffCopilotLookupRouting
         if (Has(@"\b(?:vang mat|bo hen|no[ -]?show)\b") &&
             Has(@"\b(?:khoa|ti le|ty le|phan tich|giam|khung gio)\b"))
             return Read("admin.analyze_no_shows", AiChatIntentTypes.AdminMetrics, new { query = text });
-        if (Has(@"\bdoanh thu\b") && Has(@"\bso voi\b|\bvoi (?:thang|tuan|quy)\b") && Has(@"\b(?:thang|tuan|quy)\b"))
+        if (schedule && !Has(@"\bdoanh thu\b") && Has(@"\b(?:bao nhieu|so luong|dem|dong nhat|nhieu nhat|xep hang)\b"))
+            return Read("admin.count_appointments", AiChatIntentTypes.AdminMetrics,
+                new { query = text, rank = Has(@"\b(?:dong nhat|nhieu nhat|xep hang)\b") });
+        if (Has(@"\bdoanh thu\b") && Has(@"\bso voi\b|\bvoi (?:thang|tuan|quy)\b") && Has(@"\b(?:thang|tuan|quy|ky truoc)\b"))
             return Read("admin.compare_revenue", AiChatIntentTypes.AdminMetrics, new { query = text });
         if (Has(@"\bdoanh thu\b") && (Has(@"\b(?:theo|tung|moi) (?:chuyen )?khoa\b") ||
             dated && !UsesExistingRevenuePeriod(text)))
@@ -137,7 +141,7 @@ internal static class StaffCopilotLookupRouting
         };
     }
 
-    private static AiPlannerDecision Read(string tool, string intent, object arguments) => new()
+    internal static AiPlannerDecision Read(string tool, string intent, object arguments) => new()
     {
         PlannerMode = AiPlannerModes.Deterministic, Intent = intent, SubIntent = "StaffLookup", Confidence = 1m,
         ToolCalls = [new AiPlannerToolCall { Name = tool, Version = "1.0", Arguments = JsonSerializer.SerializeToElement(arguments) }]

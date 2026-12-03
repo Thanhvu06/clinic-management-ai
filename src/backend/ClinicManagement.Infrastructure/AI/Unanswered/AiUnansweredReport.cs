@@ -32,7 +32,8 @@ internal static class AiUnansweredReport
         return new(query.FromDate, query.ToDate, items.Count,
             items.Count(x => x.Outcome == AiUnansweredOutcomes.Unclear),
             items.Count(x => x.Outcome == AiUnansweredOutcomes.Unsupported),
-            items.Count(x => x.Outcome == AiUnansweredOutcomes.Error), groups);
+            items.Count(x => x.Outcome == AiUnansweredOutcomes.Error), groups,
+            items.Count(x => x.Outcome == AiUnansweredOutcomes.MissingInfo));
     }
 
     public static Task<int> PurgeAsync(AppDbContext db, DateTime nowUtc, CancellationToken ct)

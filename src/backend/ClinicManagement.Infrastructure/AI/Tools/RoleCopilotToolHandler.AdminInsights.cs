@@ -24,7 +24,7 @@ public sealed partial class RoleCopilotToolHandler
         var summary = report.Total == 0
             ? "Chưa ghi nhận câu hỏi nào trợ lý không trả lời được trong kỳ."
             : $"{NumberText(report.Total)} lượt chưa trả lời được, gộp thành {NumberText(report.Groups.Count)} nhóm câu · " +
-              $"Không hiểu {NumberText(report.Unclear)} · Không hỗ trợ {NumberText(report.Unsupported)} · Lỗi {NumberText(report.Error)}.";
+              $"Không hiểu {NumberText(report.Unclear)} · Không hỗ trợ {NumberText(report.Unsupported)} · Thiếu thông tin {NumberText(report.MissingInfo)} · Lỗi {NumberText(report.Error)}.";
         var rows = report.Groups.Take(10).Select(g => new StaffLookupRow(
         [
             g.Question, NumberText(g.Count), string.Join(", ", g.Outcomes.Select(AiUnansweredOutcomes.Label)),

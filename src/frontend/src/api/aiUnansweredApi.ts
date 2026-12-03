@@ -1,7 +1,7 @@
 import axiosClient from './axiosClient';
 import type { ApiResponse } from '../types';
 
-export type UnansweredOutcome = 'Unclear' | 'Unsupported' | 'Error';
+export type UnansweredOutcome = 'Unclear' | 'Unsupported' | 'MissingInfo' | 'Error';
 
 export interface UnansweredGroup {
     question: string;
@@ -19,6 +19,7 @@ export interface UnansweredReport {
     unclear: number;
     unsupported: number;
     error: number;
+    missingInfo?: number;
     groups: UnansweredGroup[];
 }
 

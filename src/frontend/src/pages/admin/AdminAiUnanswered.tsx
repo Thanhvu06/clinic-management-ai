@@ -8,7 +8,7 @@ import { getApiErrorMessage } from '../../utils/apiError';
 import { formatDateOnly, formatDateTime } from '../../utils/formatters';
 import styles from './AdminAiUnanswered.module.css';
 
-const outcomeLabels: Record<UnansweredOutcome, string> = { Unclear: 'Không hiểu', Unsupported: 'Không hỗ trợ', Error: 'Lỗi' };
+const outcomeLabels: Record<UnansweredOutcome, string> = { Unclear: 'Không hiểu', Unsupported: 'Không hỗ trợ', MissingInfo: 'Thiếu thông tin', Error: 'Lỗi' };
 const roleLabels: Record<string, string> = {
     Patient: 'Bệnh nhân', Doctor: 'Bác sĩ', Receptionist: 'Lễ tân', Admin: 'Quản trị', Pharmacist: 'Dược sĩ', DiagnosticTechnician: 'Kỹ thuật viên'
 };
@@ -151,6 +151,7 @@ export function AdminAiUnanswered() {
                     { label: 'Nhóm câu', value: report.groups.length },
                     { label: outcomeLabels.Unclear, value: report.unclear },
                     { label: outcomeLabels.Unsupported, value: report.unsupported },
+                    { label: outcomeLabels.MissingInfo, value: report.missingInfo ?? 0 },
                     { label: outcomeLabels.Error, value: report.error, tone: 'attention' },
                 ]} />
                 <div className={styles.table}>

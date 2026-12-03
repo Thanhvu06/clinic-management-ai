@@ -111,6 +111,6 @@ public partial class AiSpecialtyService
         var hours = await _dbContext.ClinicLocations.AsNoTracking()
             .Where(location => location.IsActive && location.Code == facilityCode)
             .Select(location => location.OpeningHours).FirstOrDefaultAsync(cancellationToken);
-        return string.IsNullOrWhiteSpace(hours) ? "Chưa cập nhật" : hours.Trim();
+        return Schedules.ClinicOpeningHoursText.For(hours, _dbContext.OperatingHours);
     }
 }

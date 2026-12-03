@@ -95,6 +95,7 @@ public sealed class AiConversationMemoryState
     public IReadOnlyList<string> MissingFields { get; init; } = Array.Empty<string>();
     public IReadOnlyDictionary<string, string> ConfirmedEntities { get; init; } = new Dictionary<string, string>();
     public AiResolvedResourceContext? CurrentResource { get; init; }
+    public AiFollowUpState? FollowUp { get; init; }
     public string? SanitizedSummary { get; init; }
     public int Version { get; init; }
     public DateTime ExpiresAtUtc { get; init; }
@@ -112,6 +113,23 @@ public sealed class AiConversationMemoryWriteRequest
     public IReadOnlyList<string> MissingFields { get; init; } = Array.Empty<string>();
     public IReadOnlyDictionary<string, string> ConfirmedEntities { get; init; } = new Dictionary<string, string>();
     public AiResolvedResourceContext? CurrentResource { get; init; }
+    public AiFollowUpState? FollowUp { get; init; }
+}
+
+/// <summary>
+/// Short-lived topic of the last answered turns, used only to resolve follow-up
+/// questions ("còn tuần này thì sao?", "lịch đó…"). Holds no raw message text:
+/// Query is the normalized tool query, Anchor a normalized fingerprint.
+/// </summary>
+public sealed class AiFollowUpState
+{
+    public const int MaxTurns = 3;
+    public string Topic { get; init; } = string.Empty;
+    public string? Query { get; init; }
+    public string? Specialty { get; init; }
+    public IReadOnlyList<string> Codes { get; init; } = Array.Empty<string>();
+    public string? Anchor { get; init; }
+    public int Turns { get; init; }
 }
 
 public sealed class AiGroundedResponse

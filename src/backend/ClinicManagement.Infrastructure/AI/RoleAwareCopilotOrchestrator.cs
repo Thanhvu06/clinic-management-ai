@@ -155,7 +155,7 @@ public sealed class RoleAwareCopilotOrchestrator : IAiRoleCopilotService
         if (!resolved.IsValid)
         {
             var response = ClarifyingResponse(conversationId, turnId, role, tools, resolved.ErrorMessage!, AiProviderStatusContract.NotCalled, AiPlannerModes.Deterministic, resolved.ErrorCode);
-            await PersistAndAudit(response, sessionId, role, null, 0, cancellationToken, auditSource);
+            await PersistAndAudit(response, sessionId, role, null, 0, cancellationToken, auditSource, StaffCopilotFollowUp.Next(role, memory?.FollowUp, new AiPlannerDecision(), []));
             return response;
         }
 
@@ -344,7 +344,8 @@ public sealed class RoleAwareCopilotOrchestrator : IAiRoleCopilotService
                 .ToArray(),
             PlannerDiagnostic = AiCopilotPlannerDiagnosticDto.From(plannerDiagnostic, providerHttpDiagnostic)
         };
-        await PersistAndAudit(final, sessionId, role, resolved.Context, decision.ToolCalls.Count, cancellationToken, auditSource);
+        await PersistAndAudit(final, sessionId, role, resolved.Context, decision.ToolCalls.Count, cancellationToken, auditSource,
+            StaffCopilotFollowUp.Next(role, memory?.FollowUp, decision, results));
         return final;
     }
 
@@ -380,7 +381,8 @@ public sealed class RoleAwareCopilotOrchestrator : IAiRoleCopilotService
     private const string FreeTextAuditSource = "role-copilot";
     private const string SuggestionAuditSource = "role-copilot-suggestion";
 
-    private async Task PersistAndAudit(AiCopilotResponseDto response, string sessionId, AiActorRole role, AiResolvedResourceContext? resource, int toolCount, CancellationToken ct, string source = FreeTextAuditSource)
+    private async Task PersistAndAudit(AiCopilotResponseDto response, string sessionId, AiActorRole role, AiResolvedResourceContext? resource, int toolCount, CancellationToken ct, string source = FreeTextAuditSource,
+        AiFollowUpState? followUp = null)
     {
         if (_deterministicPlanner is HybridIntentRouter { LastRoute: null })
             _logger?.LogInformation("Role-intent decision Source={Source} Label={Label} Score={Score} Role={Role}",
@@ -394,7 +396,8 @@ public sealed class RoleAwareCopilotOrchestrator : IAiRoleCopilotService
             Intent = response.Intent,
             SubIntent = response.SubIntent,
             PendingClarification = response.Clarification,
-            CurrentResource = resource
+            CurrentResource = resource,
+            FollowUp = followUp
         }, ct);
         await _audit.LogActionAsync(new AiAuditLogEntry
         {

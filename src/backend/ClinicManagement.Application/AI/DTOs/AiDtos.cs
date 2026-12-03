@@ -599,6 +599,10 @@ public class AiChatResponseDto
     public List<ClinicManagement.Application.AI.Knowledge.KnowledgeSource> Sources { get; set; } = new();
     public string Message { get; set; } = string.Empty;
 
+    /// <summary>Server-only: an answer was shown but still belongs in the unanswered report (see AiUnansweredReasons).</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? UnansweredReason { get; set; }
+
     /// <summary>
     /// Backward-compatibility alias for Message.
     /// </summary>
