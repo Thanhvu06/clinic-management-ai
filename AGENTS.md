@@ -49,8 +49,8 @@ Chỉ sửa khi prompt mở khóa rõ ràng. Đường dẫn dưới đây tính
 - PR sửa `src/frontend/src` phải chạy `npm run verify-ui -- --only <tiền tố các trang đã sửa>` trước khi push (lặp `--only` nếu có nhiều tiền tố).
 - Lỗi NEW phải sửa; không thêm vào `scripts/verify/known-issues.json` trừ khi prompt cho phép.
 - Báo cáo cuối phải ghi kết quả verify-ui.
-- Đúng 1 commit, không `Co-Authored-By`, push không force. Không commit file nháp.
-- Tự chạy `gh pr create` → `gh pr checks --watch` → `gh pr merge --merge --delete-branch`.
+- Nhánh làm việc có thể có nhiều commit. Không `Co-Authored-By`, không commit file nháp, không amend commit đã push và không force push.
+- Tự chạy `gh pr create` → `gh pr checks --watch` → `gh pr merge <số> --squash --delete-branch --subject "<tiêu đề PR>"`. Squash gộp PR thành đúng 1 commit trên `main` với tiêu đề trùng tiêu đề PR.
 - Trước khi merge: fetch; nếu main đổi thì merge `origin/main`, push và chờ CI xanh lại.
 - Chỉ rerun CI 1 lần khi lỗi thuộc danh sách chập chờn: `checkinDateAndDepartment.test.tsx:55` timeout; cascade `receptionAppointmentsCopilot`; `adminPagesBatch3` “30-day range” timeout; E2E “Unexpected end of JSON input”/timeout. Lỗi khác phải xử lý hoặc dừng báo cáo.
 - Báo cáo cuối 1 lần, theo thứ tự: branch/commit/PR/merge SHA → thay đổi theo mục → test mới → build/test/lint → CI → rủi ro.
