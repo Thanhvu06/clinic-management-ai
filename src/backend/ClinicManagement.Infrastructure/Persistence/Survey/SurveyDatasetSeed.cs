@@ -79,6 +79,7 @@ public static partial class SurveyDatasetSeed
         await WriteLeaveRequestsAsync(state, ct);
         await BalanceStockAsync(state, ct);
         await WriteNotificationsAsync(state, ct);
+        await WriteAuditLogsAsync(state, ct);
 
         db.SystemAuditLogs.Add(new SystemAuditLog
         {

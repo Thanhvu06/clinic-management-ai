@@ -129,6 +129,9 @@ public sealed class SurveyDatasetSeedTests
         var monthNoShows = await db.Appointments.AsNoTracking().Where(a => a.Status == AppointmentStatus.NoShow && a.AppointmentDate >= monthStart)
             .GroupBy(a => a.SpecialtyId).Select(g => g.Count()).OrderByDescending(c => c).ToListAsync();
         Assert.True(monthNoShows.Count >= 2 && monthNoShows[0] > monthNoShows[1], "Tháng này cần một khoa vắng mặt nhiều nhất rõ ràng");
+        var monthPast = await db.Appointments.AsNoTracking().Where(a => a.AppointmentDate >= monthStart && a.AppointmentDate < today)
+            .Select(a => a.Status).ToListAsync();
+        Assert.InRange(monthPast.Count(s => s == AppointmentStatus.NoShow) / (double)monthPast.Count, 0.05, 0.15);
 
         var completedWithoutRecord = await db.Appointments.CountAsync(a => a.Status == AppointmentStatus.Completed &&
             (a.PatientVisit == null || a.PatientVisit.VisitSummary == null || a.PatientVisit.VitalSigns == null ||
@@ -204,6 +207,18 @@ public sealed class SurveyDatasetSeedTests
         Assert.All(pending, a => Assert.True(a.AppointmentDate.ToDateTime(a.StartTime) > now));
         Assert.InRange(pending.Count(a => a.AppointmentDate == today), 1, 2);
         Assert.InRange(await db.AppointmentChangeRequests.CountAsync(r => r.Status == AppointmentChangeRequestStatus.Pending), 2, 3);
+        Assert.True(await db.AppointmentChangeRequests.AnyAsync(r => r.Status == AppointmentChangeRequestStatus.Pending &&
+            r.RequestType == AppointmentChangeRequestType.Reschedule && r.RequestedSlotId != null && r.Appointment.Status == AppointmentStatus.PendingReschedule));
+        Assert.True(await db.AppointmentChangeRequests.AnyAsync(r => r.Status == AppointmentChangeRequestStatus.Pending &&
+            r.RequestType == AppointmentChangeRequestType.Cancellation && r.Appointment.Status == AppointmentStatus.PendingCancellation));
+
+        var nowUtc = clock.UtcNow;
+        var audit = await db.SystemAuditLogs.AsNoTracking().Where(l => l.EntityName != "DevelopmentData").ToListAsync();
+        Assert.InRange(audit.Count, 30, 150);
+        Assert.Subset(audit.Select(l => l.Action).ToHashSet(), new HashSet<string>
+            { "CreateAppointment", "ConfirmAppointment", "CheckInPatient", "COMPLETE_CONSULTATION", "CREATE_INVOICE", "PROCESS_PAYMENT", "RequestAppointmentReschedule" });
+        Assert.All(audit, l => Assert.True(l.UserId != null && l.CreatedAt <= nowUtc && !string.IsNullOrWhiteSpace(l.Description)));
+        Assert.True(audit.Max(l => l.CreatedAt) - audit.Min(l => l.CreatedAt) > TimeSpan.FromDays(42), "Nhật ký cần trải dài 8 tuần lịch sử");
 
         var doctor = await db.Doctors.Where(d => db.Users.Any(u => u.Id == d.UserId && u.Email == "doctor@cliniccare.local")).Select(d => d.Id).SingleAsync();
         Assert.InRange(await db.PatientVisits.CountAsync(v => v.AssignedDoctorId == doctor && v.VisitDate == today && v.Status == VisitStatus.WaitingForDoctor), 3, 5);

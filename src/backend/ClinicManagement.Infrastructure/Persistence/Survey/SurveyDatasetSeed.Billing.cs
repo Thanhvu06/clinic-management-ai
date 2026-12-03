@@ -100,6 +100,7 @@ public static partial class SurveyDatasetSeed
         var services = await db.DiagnosticServices.AsNoTracking().ToDictionaryAsync(s => s.Code, ct);
         var medicines = await db.Medicines.AsNoTracking().ToDictionaryAsync(m => m.Code, ct);
         var invoices = new List<Invoice>();
+        var owners = new Dictionary<Invoice, SurveyBooking>();
         foreach (var booking in state.Bookings.Where(b => b.Status == AppointmentStatus.Completed))
         {
             var invoice = NewInvoice(state, booking.Patient.Id, InvoiceSourceType.Appointment, booking.CompletedAtUtc!.Value.AddMinutes(2));
@@ -120,6 +121,7 @@ public static partial class SurveyDatasetSeed
                         booking.PrescriptionId!.Value * 4294967296L + medicine.Id));
                 }
             invoices.Add(invoice);
+            owners[invoice] = booking;
         }
         invoices.AddRange(packages);
         foreach (var invoice in invoices.OrderBy(i => i.CreatedAtUtc))
@@ -136,6 +138,7 @@ public static partial class SurveyDatasetSeed
             });
             db.Invoices.Add(invoice);
             await db.SaveChangesAsync(ct);
+            if (owners.TryGetValue(invoice, out var owner)) owner.InvoiceId = invoice.Id;
             db.ChangeTracker.Clear();
         }
     }
