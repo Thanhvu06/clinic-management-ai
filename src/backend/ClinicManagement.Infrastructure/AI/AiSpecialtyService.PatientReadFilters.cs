@@ -60,7 +60,7 @@ public partial class AiSpecialtyService
     private static PatientRead? ClassifyFilteredRead(string text)
     {
         if (Regex.IsMatch(text, @"\b(?:don thuoc|toa thuoc)\b") &&
-            Regex.IsMatch(text, @"\b(?:gan nhat|moi nhat)\b"))
+            Regex.IsMatch(text, @"\b(?:gan|moi) (?:day )?nhat\b"))
             return new("patient.get_my_prescriptions", AiActionTypes.ViewPrescriptions, SafeRoutes.Prescriptions, "đơn thuốc", AiChatIntentTypes.PrescriptionLookup);
         if (Regex.IsMatch(text, @"\b(?:dat lich|muon kham|dau|sot|kho tho|gia|bao nhieu|cach)\b")) return null;
         if (Regex.IsMatch(text, @"\b(?:hoa don|bien lai|vien phi)\b"))

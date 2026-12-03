@@ -14,6 +14,9 @@ public sealed class ClinicSemanticPatientPresentationTests(CustomWebApplicationF
     [InlineData("Xem hóa đơn chưa thanh toán của tôi", "Quầy còn hóa đơn nào chưa thanh toán?")]
     [InlineData("Cho mình xem biên lai chờ thanh toán", "Cho xem biên lai chờ thanh toán")]
     [InlineData("hoa don chua thanh toan cua minh", "biên lai nào khách chưa trả?")]
+    [InlineData("Hóa đơn nào của tôi chưa thanh toán?", "Danh sách hóa đơn chưa thanh toán")]
+    [InlineData("Tôi còn biên lai nào chờ thanh toán không?", "Có biên lai nào đang chờ thanh toán không?")]
+    [InlineData("cho toi xem vien phi chua thanh toan", "hoa don chua thanh toan")]
     public async Task Empty_unpaid_bills_have_natural_replies_for_both_roles(string patientQuestion, string receptionQuestion)
     {
         using var patient = await CreateAuthenticatedClientAsync("pat1@test.com");
@@ -41,7 +44,8 @@ public sealed class ClinicSemanticRateLimitTests(ClinicSemanticRateLimitFactory 
         using var initial = await patient.PostAsJsonAsync("/api/v1/ai/chat", new AiChatRequestDto { Message = "Chào trợ lý" });
         Assert.True(initial.IsSuccessStatusCode, await initial.Content.ReadAsStringAsync());
 
-        foreach (var question in new[] { "Phòng khám mở cửa lúc nào?", "Cho tôi xem hóa đơn đã phát hành", "Tôi muốn xem lịch khám của mình" })
+        foreach (var question in new[] { "Phòng khám mở cửa lúc nào?", "Cho tôi xem hóa đơn đã phát hành", "Tôi muốn xem lịch khám của mình",
+                     "Thứ bảy phòng khám làm việc không?", "Cho tôi xem đơn thuốc của mình", "Tôi cần xem kết quả xét nghiệm" })
         {
             using var response = await patient.PostAsJsonAsync("/api/v1/ai/chat", new AiChatRequestDto { Message = question });
             Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);

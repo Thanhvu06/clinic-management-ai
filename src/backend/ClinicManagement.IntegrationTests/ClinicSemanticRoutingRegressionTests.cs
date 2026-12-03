@@ -21,10 +21,13 @@ public sealed class ClinicSemanticRoutingRegressionTests(CustomWebApplicationFac
     [InlineData("SP07", "Gần nửa tháng nay đau gối lúc bước lên bậc")]
     [InlineData("SP07", "dau o dau goi luc dung day")]
     [InlineData("SP07", "Đầu gối bên trái đau khi đứng lên")]
+    [InlineData("SP07", "Mỗi lần ngồi xổm đứng dậy là khớp gối đau")]
+    [InlineData("SP07", "dau khop goi khi leo doc")]
     [InlineData("SP10", "Mắt đỏ, cộm, chảy nước mắt từ sáng")]
     [InlineData("SP10", "Cộm mắt mỗi lần chớp từ hôm qua")]
     [InlineData("SP10", "mat do va chay nuoc mat ca buoi")]
     [InlineData("SP10", "Mắt cộm như dính bụi cả chiều")]
+    [InlineData("SP10", "Hai mắt cộm rát, đỏ lên từ chiều qua")]
     public async Task Symptoms_return_the_enabled_specialty(string code, string question)
     {
         using var patient = await CreateAuthenticatedClientAsync("pat1@test.com");
@@ -37,6 +40,10 @@ public sealed class ClinicSemanticRoutingRegressionTests(CustomWebApplicationFac
     [InlineData("Cho tôi xem toa thuốc mới nhất", "Toa ấy gồm những loại nào?")]
     [InlineData("Bản đơn thuốc mới nhất của mình có gì?", "Đơn đó bác sĩ nào kê?")]
     [InlineData("don thuoc gan nhat cua minh", "toa thuoc vua xem co nhung gi")]
+    [InlineData("Cho tôi coi đơn thuốc gần đây nhất", "Bác sĩ dặn dùng đơn đó thế nào?")]
+    [InlineData("Toa thuốc lần khám gần nhất gồm những gì?", "Toa đó uống mấy lần một ngày?")]
+    [InlineData("Xem giúp tôi đơn thuốc mới nhất", "Đơn vừa xem có thuốc nào?")]
+    [InlineData("cho minh xem don thuoc gan day nhat", "don do bac si dan uong sao")]
     public async Task Prescription_details_and_follow_up_are_bound_to_the_same_owned_record(string question, string followUp)
     {
         using var scope = Factory.Services.CreateScope();
@@ -78,10 +85,14 @@ public sealed class ClinicSemanticRoutingRegressionTests(CustomWebApplicationFac
     [InlineData("Hôm nay tôi có người bệnh nào phải gặp?", "doctor.list_cases_by_date")]
     [InlineData("Sáng nay tôi có những người bệnh nào?", "doctor.list_cases_by_date")]
     [InlineData("Cho danh sách ca khám chiều nay", "doctor.list_cases_by_date")]
+    [InlineData("Lịch khám hôm nay của tôi gồm những ai?", "doctor.list_cases_by_date")]
+    [InlineData("hom nay toi kham nhung benh nhan nao", "doctor.list_cases_by_date")]
     [InlineData("Tháng này tôi hay chẩn đoán bệnh gì nhất?", "doctor.period_stats")]
     [InlineData("Trong tháng tôi chẩn đoán nhóm bệnh nào nhiều nhất?", "doctor.period_stats")]
     [InlineData("Tôi thường chẩn đoán gì tuần này?", "doctor.period_stats")]
     [InlineData("Quý này chẩn đoán nào thường gặp trong các ca tôi khám?", "doctor.period_stats")]
+    [InlineData("Chẩn đoán nào tôi đưa ra nhiều nhất tháng này?", "doctor.period_stats")]
+    [InlineData("thang nay toi chan doan benh gi nhieu nhat", "doctor.period_stats")]
     public async Task Doctor_question_variations_select_workspace_tools(string question, string tool)
     {
         using var doctor = await CreateAuthenticatedClientAsync("doc@test.com");
@@ -94,18 +105,26 @@ public sealed class ClinicSemanticRoutingRegressionTests(CustomWebApplicationFac
     [InlineData("So sánh doanh thu quý này với quý trước giúp tôi", "admin.compare_revenue")]
     [InlineData("Xem doanh thu quý này so với kỳ trước ra sao", "admin.compare_revenue")]
     [InlineData("doanh thu quy nay so voi ky truoc", "admin.compare_revenue")]
+    [InlineData("Quý này doanh thu tăng hay giảm so với quý trước?", "admin.compare_revenue")]
     [InlineData("Bác sĩ nào nghỉ phép tuần sau?", "admin.list_leaves_by_date")]
     [InlineData("Tuần tới ai có đơn xin nghỉ?", "admin.list_leaves_by_date")]
     [InlineData("Cho tôi xem lịch nghỉ phép tháng tới", "admin.list_leaves_by_date")]
     [InlineData("Liệt kê bác sĩ nghỉ phép ngày mai", "admin.list_leaves_by_date")]
+    [InlineData("Danh sách nghỉ phép của bác sĩ tuần tới", "admin.list_leaves_by_date")]
+    [InlineData("bac si nao nghi tuan sau", "admin.list_leaves_by_date")]
     [InlineData("Tuần sau khoa nào đông nhất?", "admin.department_occupancy")]
     [InlineData("Tháng tới chuyên khoa nào kín lịch nhất?", "admin.department_occupancy")]
     [InlineData("Xếp hạng khoa theo tỷ lệ lấp khung giờ tuần tới", "admin.department_occupancy")]
     [InlineData("khoa nao dong nhat thang sau", "admin.department_occupancy")]
+    [InlineData("Khoa nào kín lịch nhất tuần sau?", "admin.department_occupancy")]
+    [InlineData("thang toi khoa nao kin lich nhat", "admin.department_occupancy")]
     [InlineData("Tháng này có bao nhiêu bệnh nhân mới?", "admin.count_new_patients")]
     [InlineData("Thống kê hồ sơ mới trong tuần này", "admin.count_new_patients")]
     [InlineData("Đếm số người bệnh mới của tháng hiện tại", "admin.count_new_patients")]
     [InlineData("So lượng hồ sơ bệnh nhân mới quý này với kỳ trước", "admin.count_new_patients")]
+    [InlineData("Tuần này có bao nhiêu hồ sơ bệnh nhân mới?", "admin.count_new_patients")]
+    [InlineData("Số bệnh nhân mới trong quý này là bao nhiêu?", "admin.count_new_patients")]
+    [InlineData("thang nay co bao nhieu benh nhan moi", "admin.count_new_patients")]
     public async Task Admin_questions_select_a_period_tool(string question, string tool)
     {
         using var admin = await CreateAuthenticatedClientAsync("admin@test.com");
@@ -147,6 +166,9 @@ public sealed class ClinicSemanticRoutingRegressionTests(CustomWebApplicationFac
     [InlineData("Người đầu tiên đến mấy giờ?", "Người thứ hai tên gì?")]
     [InlineData("Lịch hẹn thứ nhất đứng tên ai?", "Lịch hẹn thứ hai là của ai?")]
     [InlineData("lich dau tien la cua ai", "lich thu 2 luc may gio")]
+    [InlineData("Lịch đầu bảng là của bệnh nhân nào?", "Lịch thứ hai hẹn mấy giờ?")]
+    [InlineData("Cho xem lịch thứ nhất", "Còn lịch thứ 2 thì sao?")]
+    [InlineData("lich hen dau tien may gio", "lich hen thu hai cua ai")]
     public async Task Reception_resolves_order_as_displayed_and_rechecks_permissions(string first, string second)
     {
         using var scope = Factory.Services.CreateScope();
@@ -185,6 +207,8 @@ public sealed class ClinicSemanticRoutingRegressionTests(CustomWebApplicationFac
     [InlineData("Cho xem lịch hẹn hôm nay khách chưa tới")]
     [InlineData("Những ai có hẹn hôm nay nhưng chưa tiếp nhận?")]
     [InlineData("hom nay ai dat hen chua thay den")]
+    [InlineData("Hôm nay có bệnh nhân nào hẹn rồi mà chưa đến không?")]
+    [InlineData("hom nay con lich nao chua den")]
     public async Task Reception_unarrived_excludes_cancelled_completed_and_marks_late(string question)
     {
         using var scope = Factory.Services.CreateScope();
@@ -221,6 +245,9 @@ public sealed class ClinicSemanticRoutingRegressionTests(CustomWebApplicationFac
     [InlineData("Ca đầu tiên đến khám vì sao?", "Xem dị ứng thuốc của bệnh nhân Mai Quỳnh Tâm")]
     [InlineData("Bệnh nhân thứ nhất khai triệu chứng gì?", "Bệnh nhân Mai Quỳnh Tâm từng dị ứng gì?")]
     [InlineData("nguoi thu 1 ly do den kham gi", "benh nhan Mai Quynh Tam bi di ung thuoc nao")]
+    [InlineData("Người bệnh thứ nhất đến vì lý do gì?", "Xem dị ứng thuốc của bệnh nhân Mai Quỳnh Tâm")]
+    [InlineData("Ca thứ 1 khám vì gì?", "Kiểm tra dị ứng của bệnh nhân Mai Quỳnh Tâm")]
+    [InlineData("ca dau tien bi gi", "Bệnh nhân Mai Quỳnh Tâm từng dị ứng gì?")]
     public async Task Doctor_follow_up_and_allergies_are_limited_to_assigned_patients(string followUp, string allergyQuestion)
     {
         using var scope = Factory.Services.CreateScope();

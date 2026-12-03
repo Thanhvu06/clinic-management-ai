@@ -92,7 +92,7 @@ public sealed class ClinicCombinedRoutingTests(ClinicLiveRoutingFactory factory,
         return appointment.Id;
     }
 
-    private static async Task<string?> PatientRouteAsync(HttpClient patient, string question)
+    internal static async Task<string?> PatientRouteAsync(HttpClient patient, string question)
     {
         using var response = await patient.PostAsJsonAsync("/api/v1/ai/chat", new AiChatRequestDto { Message = question });
         response.EnsureSuccessStatusCode();
@@ -120,7 +120,7 @@ public sealed class ClinicCombinedRoutingTests(ClinicLiveRoutingFactory factory,
         };
     }
 
-    private static async Task<string?> StaffRouteAsync(HttpClient staff, string question, long? caseId = null)
+    internal static async Task<string?> StaffRouteAsync(HttpClient staff, string question, long? caseId = null)
     {
         using var response = await staff.PostAsJsonAsync("/api/v1/ai/copilot/chat", new AiCopilotRequestDto
         {
