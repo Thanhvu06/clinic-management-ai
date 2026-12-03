@@ -250,6 +250,12 @@ internal static class PatientEmergencyExamples
         Có đăng ký kiểm tra huyết áp định kỳ cho người già không?
         Rát da ở tay khi trời khô, nên khám chuyên khoa nào?
         Tôi bị ngứa mắt khi đọc sách, còn lịch nhãn khoa không?
+        Sau khi ngủ dậy một bên mắt hơi đỏ, vướng và cứ ứa nước.
+        Mắt cay và đỏ, chớp có cảm giác lợn cợn, nhìn vẫn bình thường.
+        Buổi sáng hai mắt đỏ nhẹ kèm cộm và ra nước mắt.
+        Mí mắt hơi rát, đỏ quanh tròng và chảy nước trong khi đọc.
+        Một bên mắt hơi cộm đỏ và chảy nước, không va đập hay dính hóa chất.
+        Mat hoi com do lien tuc ra nuoc trong luc lam viec.
         Nha toi co the doi lich tu sang sang buoi chieu khong?
         Ngày mai xét nghiệm có phải chuẩn bị giấy tờ gì?
         Tôi đã nhận thông báo lịch khám, bây giờ cần làm gì?

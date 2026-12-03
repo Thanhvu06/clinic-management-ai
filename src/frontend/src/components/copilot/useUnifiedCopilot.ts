@@ -448,7 +448,7 @@ export const useUnifiedCopilot = () => {
             if (controller.signal.aborted || requestNumber !== requestNumberRef.current) return;
             retryTextRef.current = message;
             retrySuggestionCodeRef.current = code ?? null;
-            setMessages(previous => [...previous, { id: makeId('error'), role: 'assistant', error: true, retryText: message, retrySuggestionCode: code, content: aiChatFailureMessage(error) }]);
+            setMessages(previous => [...previous, { id: makeId('error'), role: 'assistant', error: true, retryText: message, retrySuggestionCode: code, content: aiChatFailureMessage(error, false) }]);
         } finally {
             if (requestNumber === requestNumberRef.current) setLoading(false);
         }

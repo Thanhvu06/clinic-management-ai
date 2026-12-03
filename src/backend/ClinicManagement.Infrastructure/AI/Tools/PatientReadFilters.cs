@@ -86,7 +86,9 @@ internal sealed record PatientReadFilters(
             (null, { } to) => $" đến {to:dd/MM/yyyy}",
             _ => ""
         };
-        var prefix = count == 0 && dates.Length > 0 ? "Không có" : $"Có {count}";
+        if (count == 0 && Status == "Unpaid" && dates.Length == 0)
+            return "Bạn không còn hóa đơn nào chưa thanh toán.";
+        var prefix = count == 0 ? "Không có" : $"Có {count}";
         return $"{prefix} {label}{payment}{service}{dates}{latest}.";
     }
 

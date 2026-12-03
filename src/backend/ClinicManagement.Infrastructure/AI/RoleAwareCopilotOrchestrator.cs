@@ -33,6 +33,8 @@ public sealed class RoleAwareCopilotOrchestrator : IAiRoleCopilotService
     private readonly IAiAuditService _audit;
     private readonly ILogger<RoleAwareCopilotOrchestrator>? _logger;
 
+    private readonly Semantic.ClinicSemanticRouter? _semanticRouter;
+
     public RoleAwareCopilotOrchestrator(
         IHttpContextAccessor http,
         ICurrentUserService currentUser,
@@ -45,7 +47,8 @@ public sealed class RoleAwareCopilotOrchestrator : IAiRoleCopilotService
         IAiToolExecutor executor,
         IAiAuditService audit,
         ILogger<RoleAwareCopilotOrchestrator>? logger = null,
-        IAiSafetyGuard? safetyGuard = null)
+        IAiSafetyGuard? safetyGuard = null,
+        Semantic.ClinicSemanticRouter? semanticRouter = null)
     {
         _http = http;
         _currentUser = currentUser;
@@ -59,6 +62,7 @@ public sealed class RoleAwareCopilotOrchestrator : IAiRoleCopilotService
         _executor = executor;
         _audit = audit;
         _logger = logger;
+        _semanticRouter = semanticRouter;
     }
 
     public IReadOnlyList<AiToolDefinition> GetToolsForCurrentRole()
@@ -176,7 +180,7 @@ public sealed class RoleAwareCopilotOrchestrator : IAiRoleCopilotService
         }
         else
         {
-            decision = _deterministicPlanner.Plan(new AiCopilotPlanningContext
+            var planning = new AiCopilotPlanningContext
             {
                 Role = role,
                 NormalizedMessage = analysis.NormalizedText,
@@ -184,7 +188,11 @@ public sealed class RoleAwareCopilotOrchestrator : IAiRoleCopilotService
                 Resource = resolved.Context,
                 CurrentTurnResource = currentTurnResource,
                 Memory = memory
-            });
+            };
+            decision = _deterministicPlanner.Plan(planning);
+            if (!resolved.HasPendingConfirmation && request.LookupPage is null && _semanticRouter is not null)
+                decision = await Semantic.StaffSemanticRouting.TryPlanAsync(_semanticRouter, _deterministicPlanner,
+                    planning, decision, request.Message, tools, cancellationToken) ?? decision;
         }
         if (request.LookupPage is { } page)
         {

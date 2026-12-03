@@ -38,10 +38,10 @@ public static class SymptomSpecialtyRules
         new("SP04", "nổi mẩn", "mẩn ngứa", "ngứa", "nổi ban", "phát ban", "mụn", "chàm", "viêm da", "rụng tóc", "nấm da", "mề đay"),
         new("SP05", "ù tai", "nghe kém", "đau tai", "nghẹt mũi", "viêm xoang", "đau họng", "viêm amidan", "chảy máu cam", "ho ... đau họng"),
         new("SP06", "hồi hộp", "đánh trống ngực", "tim đập nhanh", "tim ... đập nhanh", "loạn nhịp", "huyết áp", "tăng huyết áp", "khó thở khi gắng sức"),
-        new("SP07", "đau khớp", "khớp gối", "đau lưng", "đau vai", "sưng khớp", "cứng khớp", "loãng xương", "cổ vai gáy", "thoát vị", "gout"),
+        new("SP07", "đau khớp", "đau gối", "đầu gối ... đau", "đau ... đầu gối", "khớp gối", "đau lưng", "đau vai", "sưng khớp", "cứng khớp", "loãng xương", "cổ vai gáy", "thoát vị", "gout"),
         new("SP08", "đau đầu", "chóng mặt", "tê tay", "run tay", "đau nửa đầu", "tê bì", "mất ngủ", "động kinh"),
         new("SP09", "khát nhiều", "tiểu nhiều", "đường huyết", "đái tháo đường", "bướu cổ", "tuyến giáp", "tiểu đường", "mỡ máu", "cường giáp"),
-        new("SP10", "mờ mắt", "đau mắt", "đỏ mắt", "nhìn mờ", "ngứa mắt", "cận thị", "viễn thị", "loạn thị", "khô mắt"),
+        new("SP10", "mờ mắt", "đau mắt", "đỏ mắt", "mắt đỏ", "cộm mắt", "mắt cộm", "chảy nước mắt", "nhìn mờ", "ngứa mắt", "cận thị", "viễn thị", "loạn thị", "khô mắt"),
         new("SP11", "ợ chua", "đầy bụng", "đau bụng", "ợ nóng", "tiêu chảy", "táo bón", "dạ dày", "trào ngược", "đi ngoài", "ngộ độc thực phẩm nhẹ"),
         new("SP01", "mệt mỏi", "sốt nhẹ", "sốt", "khám tổng quát", "mệt kéo dài", "ho", "cảm cúm", "khám sức khỏe", "sức khỏe tổng quát", "khám sức khỏe ... tổng quát")
     ];

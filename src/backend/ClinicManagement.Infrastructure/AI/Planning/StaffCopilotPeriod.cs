@@ -11,10 +11,10 @@ public sealed record StaffCopilotPeriod(DateOnly From, DateOnly To, bool IsDefau
         : $"Từ {From:dd/MM/yyyy} đến {To:dd/MM/yyyy}";
 
     private const string Weekday = @"(?:thu (?:hai|ba|tu|nam|sau|bay|[2-7])|chu nhat)";
-    private const string Token = @"(?:ngay\s+)?(?<day>\d{1,2})/(?<month>\d{1,2})(?:/(?<year>\d{4}))?(?![\d/])|(?<iso>\d{4}-\d{2}-\d{2})|(?:sang |chieu |toi )?(?:hom nay|hom qua|hom kia|ngay maii?|ngay kia|trong ngay|sang nay|chieu nay|toi nay)|(?:sang|chieu|toi) mai|" + Weekday + @"(?: tuan (?:nay|truoc|sau|toi))?|tuan (?:nay|truoc|sau|toi)|thang (?:nay|truoc|sau|toi|\d{1,2}(?:/\d{4})?)|quy nay|\d+ ngay (?:qua|gan day)";
+    private const string Token = @"(?:ngay\s+)?(?<day>\d{1,2})/(?<month>\d{1,2})(?:/(?<year>\d{4}))?(?![\d/])|(?<iso>\d{4}-\d{2}-\d{2})|(?:sang |chieu |toi )?(?:hom nay|hom qua|hom kia|ngay maii?|ngay kia|trong ngay|sang nay|chieu nay|toi nay)|(?:sang|chieu|toi) mai|" + Weekday + @"(?: tuan (?:nay|truoc|sau|toi))?|tuan (?:nay|truoc|sau|toi)|thang (?:nay|truoc|sau|toi|\d{1,2}(?:/\d{4})?)|quy (?:nay|truoc)|\d+ ngay (?:qua|gan day)";
     private static readonly Regex DateTokens = new($@"(?<![\d/])\b(?:{Token})\b", RegexOptions.CultureInvariant);
     private static readonly Regex Range = new($@"\btu\s+(?<from>{Token})\s+(?:den|toi)\s+(?<to>{Token})\b", RegexOptions.CultureInvariant);
-    private static readonly Regex Unsupported = new(@"\b(?:nam (?:nay|truoc|sau|toi|\d{4})|quy\s+(?:[1-4]|truoc|sau)|tuan \d+|thu \d+|ngay \d+|\d+ (?:tuan|thang|nam) (?:qua|gan day)|gan day|sap toi|ke tu)\b|\d+/\d+|\d{4}-\d{1,2}-\d{1,2}", RegexOptions.CultureInvariant);
+    private static readonly Regex Unsupported = new(@"\b(?:nam (?:nay|truoc|sau|toi|\d{4})|quy\s+(?:[1-4]|sau)|tuan \d+|thu \d+|ngay \d+|\d+ (?:tuan|thang|nam) (?:qua|gan day)|gan day|sap toi|ke tu)\b|\d+/\d+|\d{4}-\d{1,2}-\d{1,2}", RegexOptions.CultureInvariant);
 
     public static bool HasDate(string text) => DateTokens.IsMatch(text) || Unsupported.IsMatch(text) || Regex.IsMatch(text, @"\btu\b.+\bden\b");
 
@@ -111,8 +111,11 @@ public sealed record StaffCopilotPeriod(DateOnly From, DateOnly To, bool IsDefau
             var end = new DateOnly(month.Year, month.Month, DateTime.DaysInMonth(month.Year, month.Month));
             return new(month, month == thisMonth ? today : end);
         }
-        if (token == "quy nay")
-            return new(new DateOnly(today.Year, 1 + (today.Month - 1) / 3 * 3, 1), today);
+        if (token is "quy nay" or "quy truoc")
+        {
+            var start = new DateOnly(today.Year, 1 + (today.Month - 1) / 3 * 3, 1);
+            return token == "quy nay" ? new(start, today) : new(start.AddMonths(-3), start.AddDays(-1));
+        }
         if (token.Contains(" ngay ", StringComparison.Ordinal))
         {
             if (!int.TryParse(token.Split(' ')[0], out var days) || days is < 1 or > 366) return null;

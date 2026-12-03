@@ -70,6 +70,9 @@ public partial class AiSpecialtyService
             return await AnswerAppointmentFollowUpAsync(request, state.Codes, version, ct);
         }
 
+        if (await ResolvePatientRecordReferenceAsync(request, state, text, version, ct) is { } record)
+            return record;
+
         if (state.Topic == PricingTopic && IsShortFollowUp(text) &&
             !PatientChatPricing.HasReportedSymptoms(message, text) &&
             await PatientChatPricing.NamesPricedSpecialtyAsync(_dbContext, message, ct))
@@ -170,6 +173,8 @@ public partial class AiSpecialtyService
             };
         else if (DisplayedAppointmentCodes(response) is { Count: > 0 } codes)
             next = new AiFollowUpState { Topic = AppointmentsTopic, Codes = codes, Anchor = anchor };
+        else if (PatientRecordFollowUp(response, anchor) is { } record)
+            next = record;
         else if (response.SpecialtySuggestions.Count == 1)
             next = new AiFollowUpState { Topic = SpecialtyTopic, Specialty = response.SpecialtySuggestions[0].SpecialtyName, Anchor = anchor };
         else
@@ -202,9 +207,9 @@ public partial class AiSpecialtyService
         return codes.Distinct(StringComparer.Ordinal).Take(MaxRememberedCodes).ToList();
     }
 
-    private async Task ApplyOutOfScopeAsync(AiChatResponseDto response, string message, CancellationToken ct)
+    private async Task ApplyOutOfScopeAsync(AiChatResponseDto response, string message, CancellationToken ct, bool semantic = false)
     {
-        if (!PatientChatScope.IsOutOfScope(message)) return;
+        if (!semantic && !PatientChatScope.IsOutOfScope(message)) return;
         response.Message = PatientChatScope.OutOfScopeMessage;
         response.Reply = response.Message;
         response.ClarificationPrompt = null;

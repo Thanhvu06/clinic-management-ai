@@ -49,7 +49,7 @@ public sealed partial class RoleCopilotToolHandler
                 x.Code, x.Name, Age(x.Birth, x.Day) ?? "—", x.Reason ?? "—",
                 x.IsVisit && visitStates.TryGetValue(x.Id, out var visitStatus) ? CopilotDisplayText.DoctorStatus(visitStatus.ToString()) :
                     !x.IsVisit && appointmentStates.TryGetValue(x.Id, out var appointmentStatus) ? CopilotDisplayText.DoctorStatus(appointmentStatus.ToString()) : "—"],
-            [new("Mở bàn khám", ExaminationRoute(x.Id, x.IsVisit))])).ToArray();
+            [new("Mở bàn khám", ExaminationRoute(x.Id, x.IsVisit))]) { Reference = x.Code }).ToArray();
         return StaffTable(period, summary, [new("Ca khám", ["Ngày", "Giờ", "Mã", "Bệnh nhân", "Tuổi", "Lý do khám", "Trạng thái"], rows)],
             query, NextStaffPage(page, total));
     }

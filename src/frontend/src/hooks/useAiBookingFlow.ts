@@ -631,7 +631,7 @@ export const useAiBookingFlow = (onNavigate?: () => void) => {
             const isRateLimited = errorCode === "TOO_MANY_REQUESTS" || message.includes("quá nhiều");
             const failedMessage: ChatMessage = {
                 role: "model",
-                content: aiChatFailureMessage(err),
+                content: aiChatFailureMessage(err, Boolean(activeDraftRef.current)),
                 isError: true,
                 urgency: "ROUTINE",
                 assistantStatus: providerFailure ? "Degraded" : "Offline",
@@ -722,7 +722,7 @@ export const useAiBookingFlow = (onNavigate?: () => void) => {
         } catch (error: unknown) {
             if (controller.signal.aborted || requestId !== activeRequestIdRef.current || account !== accountKeyRef.current) return;
             rememberFailure(error, () => handleWizardStep(step, optionToken, reason, true, undefined, text, sessionId, doctorSelection));
-            setErrorMsg(aiChatFailureMessage(error));
+            setErrorMsg(aiChatFailureMessage(error, Boolean(activeDraftRef.current)));
         } finally {
             if (requestId === activeRequestIdRef.current) {
                 wizardBusyRef.current = false;
@@ -776,7 +776,7 @@ export const useAiBookingFlow = (onNavigate?: () => void) => {
             setAiAssistantStatus(status === 429 ? "Degraded" : "Offline");
             const failedMessage: ChatMessage = {
                 role: "model",
-                content: aiChatFailureMessage(err),
+                content: aiChatFailureMessage(err, Boolean(activeDraftRef.current)),
                 isError: true,
                 urgency: "ROUTINE",
                 assistantStatus: status === 429 ? "Degraded" : "Offline"

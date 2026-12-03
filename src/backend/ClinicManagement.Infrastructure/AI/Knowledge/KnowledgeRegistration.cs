@@ -26,6 +26,12 @@ public static class KnowledgeRegistration
             sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<OllamaOptions>>(),
             sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<PatientEmergencySemanticGate>>()));
         services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<PatientEmergencySemanticGate>());
+        services.AddSingleton(sp => new Semantic.ClinicSemanticRouter(
+            new OllamaKnowledgeClient(sp.GetRequiredService<IHttpClientFactory>().CreateClient("ClinicKnowledge"),
+                sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<OllamaOptions>>()),
+            sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<OllamaOptions>>(),
+            sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<Semantic.ClinicSemanticRouter>>()));
+        services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<Semantic.ClinicSemanticRouter>());
         services.AddSingleton<ClinicKnowledgeRetriever>();
         services.AddSingleton<IClinicKnowledgeRetriever>(sp => sp.GetRequiredService<ClinicKnowledgeRetriever>());
         services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<ClinicKnowledgeRetriever>());

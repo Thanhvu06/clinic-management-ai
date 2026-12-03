@@ -64,6 +64,10 @@ export function classifyStaffTypedIntent(role: string, text: string, menuCodes?:
     const normalized = tokens.join(' ');
     const dateSpecific = /\b(?:hom qua|hom kia|ngay maii?|ngay kia|(?:sang|chieu|toi) mai|tuan (?:nay|truoc|toi|sau)|thang (?:truoc|sau|toi|\d+)|quy nay|thu (?:hai|ba|tu|nam|sau|bay|[2-7])|chu nhat|\d+ ngay|tu .+ den)\b/.test(normalized)
         || /\d{1,2}\/\d{1,2}|\d{4}-\d{2}-\d{2}/.test(text);
+    if (/\b(?:lich(?: hen| kham)?|nguoi(?: benh)?|benh nhan|ca(?: kham)?|luot|khoa|dong|bac si|don) (?:dau tien|thu \w+|do|ay|nay|kia)\b/.test(normalized)) return null;
+    if (role === 'Receptionist' && /\b(?:chua (?:den|toi|tiep nhan|check in)|chua thay den)\b/.test(normalized)) return null;
+    if (role === 'Doctor' && /\b(?:chan doan|di ung|tien su)\b/.test(normalized)) return null;
+    if (role === 'Admin' && /\b(?:benh nhan moi|nguoi benh moi|ho so moi|ty le lap|ti le lap|kin lich)\b/.test(normalized)) return null;
     const receptionSchedule = has('lich', false) || has('cuoc hen');
     if (role === 'Receptionist' && (dateSpecific || receptionSchedule &&
         (has('ngay mai') || /\b(?:khoa|bac si|benh nhan|nguoi benh|dong nhat|trang thai|bao nhieu|cho xac nhan)\b/.test(normalized)))) return null;

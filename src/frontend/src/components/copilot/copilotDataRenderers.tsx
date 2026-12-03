@@ -283,12 +283,15 @@ const PrescriptionCard: React.FC<{ data: unknown; patient?: boolean }> = ({ data
     if (!items.length) return <EmptyData message={patient ? 'Bạn chưa có đơn thuốc đã phát hành.' : 'Ca khám chưa có đơn thuốc được công bố trong dữ liệu này.'} />;
     return <List>{items.slice(0, 20).map((prescription, index) => <article className={styles.typedItem} key={index}>
         <strong>{patient ? patientPrescriptionTitle(prescription) : 'Đơn thuốc của ca khám'}</strong>
+        {patient && <StatusLine label="Bác sĩ kê" value={prescription.doctorName} />}
         <StatusLine label="Trạng thái đơn" value={prescription.status} />
         <StatusLine label="Kê lúc" value={prescription.CreatedAt ?? prescription.createdAt} date />
         <StatusLine label="Phát lúc" value={prescription.DispensedAt ?? prescription.dispensedAt} date />
         <StatusLine label="Hướng dẫn chung" value={prescription.Notes ?? prescription.notes} />
         {asRecords(prescription.items).map((item, itemIndex) => <div className={styles.typedSubsection} key={itemIndex}>
             <StatusLine label="Thuốc" value={item.medicine} />
+            {patient && <StatusLine label="Hàm lượng" value={item.strength} />}
+            {patient && <StatusLine label="Số lượng" value={item.quantity} />}
             <StatusLine label="Liều dùng" value={item.Dosage ?? item.dosage} />
             <StatusLine label="Tần suất" value={item.Frequency ?? item.frequency} />
             <StatusLine label="Số ngày" value={item.DurationDays ?? item.durationDays} />

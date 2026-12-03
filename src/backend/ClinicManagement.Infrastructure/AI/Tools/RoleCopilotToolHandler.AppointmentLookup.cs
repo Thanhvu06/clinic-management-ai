@@ -17,6 +17,7 @@ public sealed partial class RoleCopilotToolHandler
             .Where(a => (a.ShortCode == code || a.AppointmentCode.ToUpper() == code) && a.FacilityId.HasValue && facilities.Contains(a.FacilityId.Value))
             .Select(a => new { a.Id, AppointmentCode = (a.ShortCode ?? a.AppointmentCode), a.AppointmentDate, a.StartTime, a.EndTime, status = a.Status.ToString(), patientName = a.Patient.FullName })
             .SingleOrDefaultAsync(cancellationToken);
-        return appointment is null ? AiToolExecutionResult.Failed("NOT_FOUND", "Không tìm thấy lịch hẹn trong phạm vi cơ sở được phân quyền.") : Completed(appointment, "appointment_lookup", "Đã tra cứu lịch hẹn từ hệ thống.");
+        return appointment is null ? AiToolExecutionResult.Failed("NOT_FOUND", "Không tìm thấy lịch hẹn trong phạm vi cơ sở được phân quyền.") : Completed(appointment, "appointment_lookup",
+            $"Lịch {appointment.AppointmentCode} của {appointment.patientName}, ngày {Date(appointment.AppointmentDate)} lúc {Time(appointment.StartTime)}.");
     }
 }

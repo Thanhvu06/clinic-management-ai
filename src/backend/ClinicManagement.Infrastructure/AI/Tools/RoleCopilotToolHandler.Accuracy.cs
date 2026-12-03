@@ -70,7 +70,7 @@ public sealed partial class RoleCopilotToolHandler
         if (_changeRequests is null) return DataUnavailable();
         var page = await _changeRequests.GetAllChangeRequestsAsync(null, "Pending", 1, 50);
         var items = page.Items.Select(r => new { r.Id, r.AppointmentCode, r.PatientName, r.RequestType, r.Status, r.CreatedAt }).ToList();
-        return Completed(new { page.TotalItems, items }, "reception_pending_change_requests", $"Có {page.TotalItems} yêu cầu đổi/hủy lịch đang chờ xử lý." + LimitNotice(page.TotalItems, items.Count) + " " +
+        return Completed(new { page.TotalItems, items }, "reception_pending_change_requests", (page.TotalItems == 0 ? "Không có yêu cầu đổi/hủy lịch đang chờ xử lý." : $"Có {page.TotalItems} yêu cầu đổi/hủy lịch đang chờ xử lý.") + LimitNotice(page.TotalItems, items.Count) + " " +
             string.Join("; ", items.Select(r => $"{r.AppointmentCode} — {r.PatientName} ({r.RequestType}, {r.Status})")));
     }
 
@@ -80,7 +80,7 @@ public sealed partial class RoleCopilotToolHandler
         if (_billing is null) return DataUnavailable();
         var page = await _billing.GetReceptionInvoicesAsync(new InvoiceFilterParams { Status = InvoiceStatus.Unpaid, Page = 1, PageSize = 50 }, ct);
         var items = page.Items.Select(i => new { i.InvoiceCode, i.PatientName, i.TotalAmount, status = i.Status.ToString() }).ToList();
-        return Completed(new { page.TotalItems, items }, "reception_unpaid_invoices", $"Có {page.TotalItems} hóa đơn chưa thanh toán." + LimitNotice(page.TotalItems, items.Count) + " " +
+        return Completed(new { page.TotalItems, items }, "reception_unpaid_invoices", (page.TotalItems == 0 ? "Hiện không còn hóa đơn nào chưa thanh toán." : $"Có {page.TotalItems} hóa đơn chưa thanh toán.") + LimitNotice(page.TotalItems, items.Count) + " " +
             string.Join("; ", items.Select(i => $"{i.InvoiceCode} — {i.PatientName}: {i.TotalAmount.ToString("N0", CultureInfo.GetCultureInfo("vi-VN"))} đồng")));
     }
 
@@ -157,7 +157,7 @@ public sealed partial class RoleCopilotToolHandler
         if (_leaves is null) return DataUnavailable();
         var page = await _leaves.GetLeaveRequestsAsync(null, "Pending", 1, 50);
         var items = page.Items.Select(l => new { l.Id, l.DoctorName, l.StartDateTime, l.EndDateTime, l.Status }).ToList();
-        return Completed(new { page.TotalItems, items }, "admin_pending_leave_requests", $"Có {page.TotalItems} đơn nghỉ phép đang chờ duyệt." + LimitNotice(page.TotalItems, items.Count) + " " +
+        return Completed(new { page.TotalItems, items }, "admin_pending_leave_requests", (page.TotalItems == 0 ? "Không có đơn nghỉ phép đang chờ duyệt." : $"Có {page.TotalItems} đơn nghỉ phép đang chờ duyệt.") + LimitNotice(page.TotalItems, items.Count) + " " +
             string.Join("; ", items.Select(l => $"#{l.Id} — {l.DoctorName}: {l.StartDateTime:dd/MM/yyyy HH:mm}–{l.EndDateTime:dd/MM/yyyy HH:mm}")));
     }
 

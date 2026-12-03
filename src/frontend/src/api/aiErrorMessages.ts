@@ -49,7 +49,7 @@ const readMessage = (error: unknown): string => {
     return readString(record.message);
 };
 
-export const aiChatFailureMessage = (error: unknown): string => {
+export const aiChatFailureMessage = (error: unknown, hasBookingDraft = true): string => {
     const status = readStatus(error);
     const code = readCode(error);
     const providerCode = readProviderCode(error);
@@ -67,9 +67,10 @@ export const aiChatFailureMessage = (error: unknown): string => {
     if (providerCode === 'INVALIDRESPONSE' || providerCode === 'INVALID_PROVIDER_SCHEMA')
         return 'Dịch vụ AI trả về dữ liệu không hợp lệ nên ClinicCare đã bỏ qua dữ liệu đó. Bản nháp đặt lịch vẫn được giữ nguyên.';
     if (providerCode === 'RATELIMITED' || status === 429 || code === 'TOO_MANY_REQUESTS' || message.includes('quá nhiều'))
-        return retryAfter
-            ? `Dịch vụ AI đang giới hạn lưu lượng. Bạn có thể thử lại sau khoảng ${retryAfter} giây; bản nháp đặt lịch vẫn được giữ nguyên.`
-            : 'Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau; bản nháp đặt lịch vẫn được giữ nguyên.';
+        return (retryAfter
+            ? `Dịch vụ AI đang giới hạn lưu lượng. Bạn có thể thử lại sau khoảng ${retryAfter} giây.`
+            : 'Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau.') +
+            (hasBookingDraft ? ' Bản nháp đặt lịch vẫn được giữ nguyên.' : '');
     if (providerCode === 'TIMEOUT')
         return 'Dịch vụ AI phản hồi quá lâu nên ClinicCare đã chuyển sang chế độ hỗ trợ cơ bản. Bản nháp đặt lịch vẫn được giữ nguyên.';
     if (providerCode === 'SERVERERROR' || providerCode === 'PROVIDERSERVERERROR')
@@ -77,8 +78,6 @@ export const aiChatFailureMessage = (error: unknown): string => {
     if (providerCode === 'NETWORKERROR')
         return 'Dịch vụ AI đang gặp lỗi mạng tạm thời. ClinicCare vẫn giữ phiên và bản nháp; bạn có thể thử lại sau.';
 
-    if (status === 429 || code === 'TOO_MANY_REQUESTS' || message.includes('quá nhiều'))
-        return 'Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau; bản nháp đặt lịch vẫn được giữ nguyên.';
     if (status === 401 || status === 403)
         return 'Phiên đăng nhập không còn hợp lệ hoặc không có quyền dùng trợ lý. Bản nháp đặt lịch vẫn được giữ nguyên.';
     if (code === 'ECONNABORTED' || code === 'ETIMEDOUT' || message.includes('timeout') || message.includes('timed out'))

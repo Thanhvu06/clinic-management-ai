@@ -21,6 +21,13 @@ public static class AiRoleToolCatalog
 
     public static IReadOnlyList<AiToolDefinition> DeterministicReadDefinitions { get; } = new[]
     {
+        RoleToolWithSchema("doctor.patient_allergies", "Xem dị ứng đã ghi nhận của bệnh nhân được phân công", AiActorRole.Doctor, AiActorCapability.ReadDoctorWorkspace,
+            StaffLookupArguments(Arg("patient", AiToolArgumentType.String, required: true))),
+        RoleToolWithSchema("doctor.case_reason", "Xem lý do khám và chẩn đoán của ca được phân công", AiActorRole.Doctor, AiActorCapability.ReadDoctorWorkspace,
+            StaffLookupArguments()),
+        RoleToolWithSchema("admin.list_leaves_by_date", "Liệt kê nghỉ phép đã duyệt hoặc đang chờ trong kỳ", AiActorRole.Admin, AiActorCapability.ReadAdminMetrics, StaffLookupArguments()),
+        RoleToolWithSchema("admin.department_occupancy", "Xếp hạng chuyên khoa theo lịch hẹn và tỷ lệ lấp khung giờ", AiActorRole.Admin, AiActorCapability.ReadAdminMetrics, StaffLookupArguments()),
+        RoleToolWithSchema("admin.count_new_patients", "Đếm hồ sơ bệnh nhân tạo trong kỳ và kỳ liền trước", AiActorRole.Admin, AiActorCapability.ReadAdminMetrics, StaffLookupArguments()),
         RoleToolWithSchema("doctor.list_cases_by_date", "Tra ca khám của bác sĩ theo ngày", AiActorRole.Doctor, AiActorCapability.ReadDoctorWorkspace,
             StaffLookupArguments(Arg("countOnly", AiToolArgumentType.Boolean))),
         RoleToolWithSchema("doctor.find_patient_history", "Tìm các lần khám của bệnh nhân với bác sĩ", AiActorRole.Doctor, AiActorCapability.ReadDoctorWorkspace,

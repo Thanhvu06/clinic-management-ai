@@ -62,7 +62,7 @@ public sealed class PatientEmergencySemanticGate(
     internal static bool IsEmergency((double Emergency, double Routine) score) =>
         score.Emergency >= 0.62 && score.Emergency - score.Routine >= 0.03;
 
-    private static bool ValidVectors(float[][]? vectors, int count, int dimension) =>
+    internal static bool ValidVectors(float[][]? vectors, int count, int dimension) =>
         dimension > 0 && vectors?.Length == count && vectors.All(vector =>
             vector?.Length == dimension && vector.All(float.IsFinite) && vector.Any(value => value != 0));
 }

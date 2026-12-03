@@ -769,6 +769,7 @@ public partial class PatientVisitService : IPatientVisitService
 
         patient = new Patient
         {
+            CreatedAtUtc = _dateTimeProvider.UtcNow,
             UserId = null,
             FullName = cleanName,
             PhoneNumber = cleanPhone,

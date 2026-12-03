@@ -53,8 +53,9 @@ public sealed partial class PatientCopilotToolHandler
         // publication rule in the copilot. This guarantees that an unpublished result
         // never reaches the card, conversation memory, audit payload or provider prompt.
         var filters = ReadFilters(args);
-        var (orders, total) = filters.Active
-            ? await FindDiagnosticOrdersAsync(patientId.Value, filters, page, pageSize, cancellationToken)
+        var recordId = GetLong(args, "recordId");
+        var (orders, total) = filters.Active || recordId.HasValue
+            ? await FindDiagnosticOrdersAsync(patientId.Value, filters, page, pageSize, cancellationToken, recordId)
             : ((await _diagnostics.GetPatientOrdersAsync(page, pageSize)).Items.AsEnumerable(), 0);
         var items = orders.Select(order =>
         {
@@ -62,7 +63,7 @@ public sealed partial class PatientCopilotToolHandler
                             DiagnosticResultPublicationPolicy.IsPublishedToPatient(status, order.ReviewedAtUtc);
             return new
             {
-                orderCode = order.OrderCode,
+                order.Id, orderCode = order.OrderCode,
                 orderStatus = order.Status,
                 reviewedAtUtc = order.ReviewedAtUtc,
                 publishedToPatient = published,
@@ -102,6 +103,7 @@ public sealed partial class PatientCopilotToolHandler
         var filters = ReadFilters(args);
         var query = _db.Prescriptions.AsNoTracking()
             .Where(p => p.PatientId == patientId.Value && p.Status != PrescriptionStatus.Draft && p.Status != PrescriptionStatus.Cancelled);
+        if (GetLong(args, "recordId") is { } prescriptionId) query = query.Where(p => p.Id == prescriptionId);
         if (filters.UtcStart(_dateTimeProvider) is { } from) query = query.Where(p => p.CreatedAt >= from);
         if (filters.UtcEnd(_dateTimeProvider) is { } to) query = query.Where(p => p.CreatedAt < to);
         var total = filters.Active && !filters.Latest ? await query.CountAsync(cancellationToken) : 0;
@@ -110,16 +112,35 @@ public sealed partial class PatientCopilotToolHandler
             .Select(p => new
             {
                 p.Id, p.ShortCode, status = p.Status.ToString(), p.CreatedAt, p.DispensedAt, p.Notes,
-                items = p.Items.Select(i => new { medicine = i.Medicine!.Name, i.Dosage, i.Frequency, i.DurationDays, i.Instructions }).ToList()
+                doctorName = _db.Users.Where(u => u.Id == p.Doctor!.UserId).Select(u => u.FullName).FirstOrDefault(),
+                items = p.Items.OrderBy(i => i.MedicineId).Select(i => new
+                {
+                    medicine = i.Medicine!.Name, i.Medicine.Strength, i.Quantity, i.Dosage, i.Frequency, i.DurationDays, i.Instructions
+                }).ToList()
             }).ToListAsync(cancellationToken);
         var items = rows.Select(p => new
         {
-            p.Id, p.status, p.CreatedAt, p.DispensedAt, p.Notes, p.items,
+            p.Id, p.status, p.CreatedAt, p.DispensedAt, p.Notes, p.doctorName, p.items,
             prescriptionCode = p.ShortCode ?? BusinessDisplay.LegacyPrescriptionCode(p.Id, p.CreatedAt, _dateTimeProvider),
             prescribedDate = DateOnly.FromDateTime(_dateTimeProvider.ConvertUtcToVietnam(p.CreatedAt))
         }).ToList();
-        if (filters.Active) return Completed(items, "patient_prescriptions", filters.Summary(filters.Latest ? items.Count : total, "đơn thuốc"));
-        return Completed(items, "patient_prescriptions", items.Count == 0 ? "Bạn chưa có đơn thuốc đã phát hành." : $"Có {items.Count} đơn thuốc của bạn.");
+        var summary = filters.Active ? filters.Summary(filters.Latest ? items.Count : total, "đơn thuốc")
+            : items.Count == 0 ? "Bạn chưa có đơn thuốc đã phát hành." : $"Có {items.Count} đơn thuốc của bạn.";
+        if (items.Count == 1)
+        {
+            var prescription = items[0];
+            var doctor = prescription.doctorName ?? "Chưa ghi nhận";
+            summary += $"\n**{prescription.prescriptionCode}** · Ngày kê {prescription.prescribedDate:dd/MM/yyyy} · Bác sĩ {doctor}";
+            foreach (var item in prescription.items)
+            {
+                var strength = string.IsNullOrWhiteSpace(item.Strength) ? "Chưa ghi nhận" : item.Strength;
+                var directions = string.Join(" · ", new[] { item.Dosage, item.Frequency, item.Instructions }
+                    .Where(value => !string.IsNullOrWhiteSpace(value)));
+                summary += $"\n- {item.medicine} · Hàm lượng {strength} · Số lượng {item.Quantity} · Cách dùng {(directions.Length == 0 ? "Chưa ghi nhận" : directions)}";
+                if (item.DurationDays is { } days) summary += $" · {days} ngày";
+            }
+        }
+        return Completed(items, "patient_prescriptions", summary);
     }
 
     private async Task<AiToolExecutionResult> GetMyBillsAsync(AiToolInvocation invocation, AiToolExecutionContext context, CancellationToken cancellationToken)
@@ -131,6 +152,7 @@ public sealed partial class PatientCopilotToolHandler
         var pageSize = Math.Clamp(GetInt(args, "pageSize") ?? 20, 1, 50);
         var filters = ReadFilters(args);
         var query = _db.Invoices.AsNoTracking().Where(i => i.PatientId == patientId.Value);
+        if (GetLong(args, "recordId") is { } invoiceId) query = query.Where(i => i.Id == invoiceId);
         if (filters.UtcStart(_dateTimeProvider) is { } from) query = query.Where(i => i.CreatedAtUtc >= from);
         if (filters.UtcEnd(_dateTimeProvider) is { } to) query = query.Where(i => i.CreatedAtUtc < to);
         if (Enum.TryParse<InvoiceStatus>(filters.Status, out var status)) query = query.Where(i => i.Status == status);
@@ -156,6 +178,9 @@ public sealed partial class PatientCopilotToolHandler
         if (name is not ("patient.get_my_bills" or "patient.get_my_prescriptions" or "patient.get_my_visits" or "patient.get_my_diagnostic_results"))
             return null;
 
+        if (args.TryGetProperty("recordId", out var recordId) &&
+            (recordId.ValueKind != JsonValueKind.Number || !recordId.TryGetInt64(out var id) || id <= 0))
+            return AiToolArgumentValidationResult.Invalid("INVALID_RECORD_ID", "Mã bản ghi không hợp lệ.");
         foreach (var dateKey in new[] { "fromDate", "toDate" })
         {
             if (args.TryGetProperty(dateKey, out var value) &&
@@ -175,9 +200,10 @@ public sealed partial class PatientCopilotToolHandler
     }
 
     private async Task<(IEnumerable<DiagnosticOrderDto> Orders, int Total)> FindDiagnosticOrdersAsync(
-        long patientId, PatientReadFilters filters, int page, int pageSize, CancellationToken ct)
+        long patientId, PatientReadFilters filters, int page, int pageSize, CancellationToken ct, long? recordId)
     {
         var query = _db.DiagnosticOrders.AsNoTracking().Where(o => o.PatientId == patientId);
+        if (recordId.HasValue) query = query.Where(o => o.Id == recordId.Value);
         if (filters.UtcStart(_dateTimeProvider) is { } from) query = query.Where(o => o.OrderedAtUtc >= from);
         if (filters.UtcEnd(_dateTimeProvider) is { } to) query = query.Where(o => o.OrderedAtUtc < to);
         if (filters.Service is { } service)

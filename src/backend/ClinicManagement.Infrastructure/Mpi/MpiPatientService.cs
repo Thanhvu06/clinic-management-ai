@@ -170,6 +170,7 @@ public class MpiPatientService : IMpiPatientService
 
                 var patient = new Patient
                 {
+                    CreatedAtUtc = _dateTimeProvider.UtcNow,
                     UserId = null,
                     MedicalRecordNumber = mrn,
                     FullName = request.FullName.Trim(),
