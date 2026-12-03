@@ -13,7 +13,7 @@ public sealed class ClinicSemanticRouter(
     internal const double MinimumMargin = 0.050;
     internal const double DomainFloor = 0.590;
     private static readonly TimeSpan QueryBudget = TimeSpan.FromSeconds(1);
-    private SemanticIndex? _index;
+    private SemanticIntentIndex? _index;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -25,26 +25,22 @@ public sealed class ClinicSemanticRouter(
     internal async Task<bool> BuildIndexAsync(CancellationToken ct)
     {
         var entries = ClinicSemanticExamples.All;
-        var examples = entries.SelectMany(entry => entry.Examples).ToArray();
-        var vectors = new List<float[]>(examples.Length);
+        var examples = SemanticIntentIndex.TrainingTexts(entries);
+        var vectors = new Dictionary<string, float[]>(examples.Length, StringComparer.Ordinal);
+        var dimension = 0;
         foreach (var batch in examples.Chunk(16))
         {
             var response = await embeddings.EmbedAsync(batch, ct);
-            var size = vectors.Count == 0 ? response.Value?.FirstOrDefault()?.Length ?? 0 : vectors[0].Length;
-            if (!PatientEmergencySemanticGate.ValidVectors(response.Value, batch.Length, size)) return false;
-            vectors.AddRange(response.Value!);
+            if (dimension == 0) dimension = response.Value?.FirstOrDefault()?.Length ?? 0;
+            if (!PatientEmergencySemanticGate.ValidVectors(response.Value, batch.Length, dimension)) return false;
+            foreach (var (example, vector) in batch.Zip(response.Value!))
+                vectors.Add(example, vector);
         }
 
-        var offset = 0;
-        var routes = entries.Select(entry =>
-        {
-            var route = new EmbeddedRoute(entry, vectors.GetRange(offset, entry.Examples.Length).ToArray());
-            offset += entry.Examples.Length;
-            return route;
-        }).ToArray();
-        Volatile.Write(ref _index, new SemanticIndex(vectors[0].Length, routes));
+        var index = new SemanticIntentIndex(entries, vectors);
+        Volatile.Write(ref _index, index);
         logger.LogInformation("Clinic semantic routes ready with {Model}: {Routes} routes, {Examples} examples.",
-            options.Value.EmbeddingModel, routes.Length, examples.Length);
+            options.Value.EmbeddingModel, entries.Count, entries.Sum(entry => entry.Examples.Length));
         return true;
     }
 
@@ -53,9 +49,10 @@ public sealed class ClinicSemanticRouter(
         var index = Volatile.Read(ref _index);
         var text = KnowledgePrivacyMask.Mask(message).Trim();
         if (index is null || text.Length < 6 || text.Length > 500) return null;
-        var response = await embeddings.EmbedAsync([text], ct, QueryBudget);
-        return PatientEmergencySemanticGate.ValidVectors(response.Value, 1, index.Dimension)
-            ? Select(index.Routes, response.Value![0], role) : null;
+        var queries = SemanticIntentIndex.QueryTexts(text);
+        var response = await embeddings.EmbedAsync(queries, ct, QueryBudget);
+        return PatientEmergencySemanticGate.ValidVectors(response.Value, queries.Length, index.Dimension)
+            ? SemanticIntentIndex.Select(index.Rank(response.Value!, role)) : null;
     }
 
     internal static ClinicSemanticMatch Select(IReadOnlyList<EmbeddedRoute> routes, float[] query, AiActorRole role)
@@ -87,7 +84,6 @@ public sealed class ClinicSemanticRouter(
         return new(null, rank.BestScore, rank.DomainScore < domainFloor, false);
     }
 
-    private sealed record SemanticIndex(int Dimension, EmbeddedRoute[] Routes);
 }
 
 internal sealed record EmbeddedRoute(ClinicSemanticRoute Route, float[][] Vectors);

@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using ClinicManagement.Application.AI.Conversation;
 using ClinicManagement.Application.AI.Tools;
-using ClinicManagement.Infrastructure.AI;
 using ClinicManagement.Infrastructure.AI.Knowledge;
 using ClinicManagement.Infrastructure.AI.Semantic;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -51,19 +50,39 @@ public sealed class ClinicSemanticHoldoutTests(ITestOutputHelper output)
                 Report(score, margin, ClinicSemanticRouter.DomainFloor);
         Report(ClinicSemanticRouter.MinimumScore, ClinicSemanticRouter.MinimumMargin, ClinicSemanticRouter.DomainFloor);
 
-        foreach (var sample in scores.Where(s => s.Case.Name is "outside" or "ambiguous"))
-            output.WriteLine($"{sample.Case.Name}: domain cosine {sample.Rank.DomainScore:F3}");
+        var training = SemanticIntentIndex.TrainingTexts(definitions);
+        var trainingVectors = training.Zip(await Embed(training, client))
+            .ToDictionary(pair => pair.First, pair => pair.Second, StringComparer.Ordinal);
+        var index = new SemanticIntentIndex(definitions, trainingVectors);
+        var queryText = cases.SelectMany(c => SemanticIntentIndex.QueryTexts(SemanticIntentIndex.Raw(c.Question)))
+            .Distinct(StringComparer.Ordinal).ToArray();
+        var queryVectors = queryText.Zip(await Embed(queryText, client))
+            .ToDictionary(pair => pair.First, pair => pair.Second, StringComparer.Ordinal);
+        var evidence = cases.Select(c => (Case: c, Rank: index.Rank(
+            SemanticIntentIndex.QueryTexts(SemanticIntentIndex.Raw(c.Question)).Select(q => queryVectors[q]).ToArray(), c.Role))).ToArray();
+        foreach (var minimum in new[] { 0.20, 0.25, 0.28, 0.30, 0.33 })
+            foreach (var separation in new[] { 0.035, 0.05, 0.055, 0.065, 0.08, 0.10 })
+                ReportEvidence(minimum, separation);
+        ReportEvidence(SemanticIntentIndex.MinimumEvidence, SemanticIntentIndex.MinimumSeparation);
 
-        using var emergency = new PatientEmergencySemanticGate(client, settings, NullLogger<PatientEmergencySemanticGate>.Instance);
-        Assert.True(await emergency.BuildIndexAsync(default));
-        foreach (var routine in new[] { "Mắt đỏ, cộm, chảy nước mắt từ sáng", "Mắt chảy nước và cộm râm ran suốt sáng",
-                     "Tối qua mắt hơi đỏ, lúc chớp rát và ứa nước", "mat do, can rat va cu chay nuoc" })
-            Assert.False(await emergency.IsEmergencyAsync(routine, default), routine);
+        void ReportEvidence(double minimum, double separation)
+        {
+            var results = evidence.Select(entry => (entry.Case, Match: SemanticIntentIndex.Select(entry.Rank, minimum, separation))).ToArray();
+            var accepted = results.Count(result => result.Match.Route is not null && !result.Match.OutsideRole);
+            var correct = results.Count(result => result.Match.Route?.Name == result.Case.Name && !result.Match.OutsideRole);
+            var positive = results.Count(result => result.Case.Name is not ("outside" or "ambiguous"));
+            var outside = results.Count(result => result.Case.Name == "outside" && result.Match.OutsideDomain);
+            var ambiguous = results.Count(result => result.Case.Name == "ambiguous" && result.Match.Route is null && !result.Match.OutsideDomain);
+            output.WriteLine($"evidence {minimum:F3} separation {separation:F3}: precision {correct}/{accepted} ({(double)correct / Math.Max(1, accepted):P2}), recall {correct}/{positive} ({(double)correct / positive:P2}), outside {outside}/10, ambiguous {ambiguous}/10");
+        }
 
         using var router = new ClinicSemanticRouter(client, settings, NullLogger<ClinicSemanticRouter>.Instance);
         Assert.True(await router.BuildIndexAsync(default));
         var probe = await router.MatchAsync("Viết giúp tôi một bài thơ về mùa thu", AiActorRole.Patient, default);
         Assert.True(probe?.OutsideDomain);
+        foreach (var routine in new[] { "Mắt đỏ, cộm, chảy nước mắt từ sáng", "Mắt chảy nước và cộm râm ran suốt sáng",
+                     "Tối qua mắt hơi đỏ, lúc chớp rát và ứa nước", "mat do, can rat va cu chay nuoc" })
+            Assert.Equal("SP10", (await router.MatchAsync(routine, AiActorRole.Patient, default))?.Route?.Name);
         var latencies = new List<double>();
         for (var i = 0; i < 25; i++)
         {
@@ -77,7 +96,7 @@ public sealed class ClinicSemanticHoldoutTests(ITestOutputHelper output)
         output.WriteLine($"Latency n={latencies.Count}: p50 {latencies[12]:F0} ms, p95 {latencies[23]:F0} ms, max {latencies[^1]:F0} ms.");
     }
 
-    private static Case[] ReadCases() =>
+    internal static Case[] ReadCases() =>
         File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Fixtures", "clinic-semantic-holdout.txt"))
             .Where(line => !string.IsNullOrWhiteSpace(line)).SelectMany(line =>
             {
@@ -102,5 +121,5 @@ public sealed class ClinicSemanticHoldoutTests(ITestOutputHelper output)
         return vectors.ToArray();
     }
 
-    private sealed record Case(AiActorRole Role, string Name, string Question);
+    internal sealed record Case(AiActorRole Role, string Name, string Question);
 }

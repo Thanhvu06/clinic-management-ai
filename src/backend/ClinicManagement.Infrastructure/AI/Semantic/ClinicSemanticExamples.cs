@@ -16,8 +16,10 @@ internal static partial class ClinicSemanticExamples
     private static ClinicSemanticRoute Staff(AiActorRole role, string name, string samples)
     {
         var examples = samples.Split('|', StringSplitOptions.TrimEntries);
+        var extra = Additional(name);
         return new(role, name, [.. examples, .. examples.Select(AiTextNormalizer.NormalizeForComparison),
-            .. examples.Select(example => $"{example} giúp mình với nhé")], Restricted: !name.StartsWith("clinic.", StringComparison.Ordinal));
+            .. examples.Select(example => $"{example} giúp mình với nhé"), .. extra,
+            .. extra.Select(AiTextNormalizer.NormalizeForComparison)], Restricted: !name.StartsWith("clinic.", StringComparison.Ordinal));
     }
 
     private static ClinicSemanticRoute Route(AiActorRole role, string name, string examples) =>

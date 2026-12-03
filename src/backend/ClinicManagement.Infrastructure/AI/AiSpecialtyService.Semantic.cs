@@ -62,7 +62,7 @@ public partial class AiSpecialtyService
 
     private static bool HasClinicalVocabulary(string message) => KnowledgeQuestionPolicy.HasSymptoms(message) ||
         Regex.IsMatch(AiTextNormalizer.NormalizeForComparison(message),
-            @"\b(?:kham|benh|thuoc|trieu chung|bac si|y te|phong kham|dieu tri|xet nghiem|suc khoe|dau|met|sot|chong mat)\b");
+            @"\b(?:kham|benh|thuoc|trieu chung|bac si|y te|phong kham|dieu tri|xet nghiem|suc khoe|met|sot|chong mat|hoa don|lich hen)\b");
 
     private static AiChatResponseDto SemanticResponse(string outcome, string intent = AiChatIntentTypes.SpecialtyRecommendation) => new()
     {

@@ -18,11 +18,13 @@ namespace ClinicManagement.Infrastructure.Persistence.Migrations
                 nullable: true);
 
             migrationBuilder.Sql("""
-                UPDATE p
-                SET p.CreatedAtUtc = u.CreatedAt
-                FROM [Patients] p
-                INNER JOIN [AspNetUsers] u ON u.Id = p.UserId
-                WHERE u.CreatedAt > '0001-01-01';
+                EXEC(N'
+                    UPDATE p
+                    SET p.CreatedAtUtc = u.CreatedAt
+                    FROM [Patients] p
+                    INNER JOIN [AspNetUsers] u ON u.Id = p.UserId
+                    WHERE u.CreatedAt > ''0001-01-01'';
+                ');
                 """);
 
             migrationBuilder.CreateIndex(
