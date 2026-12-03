@@ -12,7 +12,7 @@ public static class AiPlannerPolicy
     {
         "doctor.list_cases_by_date", "doctor.period_stats", "doctor.find_patient_history", "doctor.summarize_open_case", "doctor.summarize_case_by_code",
         "reception.list_appointments_by_date", "reception.find_patient_appointments", "reception.list_available_slots",
-        "admin.compare_overview", "admin.compare_revenue", "admin.list_open_visits", "admin.revenue_by_department", "admin.analyze_no_shows",
+        "admin.compare_overview", "admin.count_appointments", "admin.compare_revenue", "admin.list_open_visits", "admin.revenue_by_department", "admin.analyze_no_shows",
         "admin.unanswered_questions", "admin.operational_suggestions",
         "reception.search_patients", "doctor.get_next_patient",
         "reception.get_pending_change_requests", "reception.get_unpaid_invoices", "technician.get_service_guidance",

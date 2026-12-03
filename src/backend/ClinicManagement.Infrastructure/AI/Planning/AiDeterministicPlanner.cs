@@ -187,6 +187,7 @@ public sealed class AiDeterministicPlanner : IAiDeterministicPlanner
             foreignAlias = true;
         }
 
+        if (StaffCopilotFollowUp.Plan(context, text) is { } followUp) return followUp;
         var staffLookup = StaffCopilotLookupRouting.Plan(context, text);
         if (staffLookup is not null)
             return foreignAlias && staffLookup.SubIntent == "StaffLookupUnsupported" ? SuggestionRejected() : staffLookup;

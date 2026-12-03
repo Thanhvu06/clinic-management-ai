@@ -75,15 +75,6 @@ public class LocationService : ILocationService
         };
     }
 
-    private string PublicOpeningHours(ClinicLocation location)
-    {
-        if (location.OpeningHours is not (ClinicOperatingHoursText.Standard or ClinicOperatingHoursText.TwentyFourSeven))
-            return location.OpeningHours;
-        var policy = _dbContext.OperatingHours;
-        if (policy.IsTwentyFourSeven) return policy.DisplayText;
-
-        var monday = new DateOnly(2026, 1, 5);
-        string Hours(DateOnly day) => string.Join(", ", policy.GetSeedShifts(day).Select(window => $"{window.Start:HH\\:mm}–{window.End:HH\\:mm}"));
-        return $"Thứ 2 – Thứ 6: {Hours(monday)} · Thứ 7: {Hours(monday.AddDays(5))} · Chủ nhật nghỉ";
-    }
+    private string PublicOpeningHours(ClinicLocation location) =>
+        Schedules.ClinicOpeningHoursText.For(location.OpeningHours, _dbContext.OperatingHours);
 }

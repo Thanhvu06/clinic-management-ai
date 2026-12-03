@@ -57,6 +57,8 @@ public static class AiUnansweredClassifier
     {
         var outcome = response.DialogueOutcome ?? "";
         if (outcome.StartsWith("Safety", StringComparison.Ordinal)) return null;
+        if (response.UnansweredReason == AiUnansweredReasons.MissingInfo) return AiUnansweredOutcomes.MissingInfo;
+        if (response.UnansweredReason == AiUnansweredReasons.OutOfScope) return AiUnansweredOutcomes.Unsupported;
         if (outcome is "ToolUnavailable" or "ProviderUnavailable" || response.AssistantStatus == "Offline")
             return AiUnansweredOutcomes.Error;
         if (outcome == "OutOfScopeMedicalRequest") return AiUnansweredOutcomes.Unsupported;

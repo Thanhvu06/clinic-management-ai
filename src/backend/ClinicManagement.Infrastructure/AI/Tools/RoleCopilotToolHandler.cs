@@ -466,7 +466,7 @@ public sealed partial class RoleCopilotToolHandler : IAiToolHandler
                 Description = x.Description,
                 Address = x.Address,
                 Phone = x.Phone,
-                OpeningHours = x.OpeningHours,
+                OpeningHours = Schedules.ClinicOpeningHoursText.For(x.OpeningHours, _db.OperatingHours),
                 Details = new Dictionary<string, string?> { ["code"] = x.Code, ["city"] = x.City }
             });
 

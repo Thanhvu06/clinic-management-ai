@@ -114,6 +114,7 @@ public sealed class EfAiConversationMemoryStore : IAiConversationMemoryStore
         ConfirmedEntities = request.ConfirmedEntities.Where(x => SafeEntityKeys.Contains(x.Key) && IsSafeKey(x.Key) && x.Value.Length <= 128)
             .Take(12).ToDictionary(x => x.Key, x => x.Value, StringComparer.Ordinal),
         CurrentResource = request.CurrentResource,
+        FollowUp = request.FollowUp,
         SanitizedSummary = $"role={request.Role};intent={Limit(request.Intent, 64) ?? "none"};state={(string.IsNullOrWhiteSpace(request.PendingClarification) ? "resolved" : "clarifying")}",
         Version = version,
         ExpiresAtUtc = expires

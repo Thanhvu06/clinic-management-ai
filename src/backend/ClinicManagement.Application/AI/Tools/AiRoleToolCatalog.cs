@@ -37,6 +37,8 @@ public static class AiRoleToolCatalog
             StaffLookupArguments(Arg("patient", AiToolArgumentType.String, required: true))),
         RoleToolWithSchema("reception.list_available_slots", "Tra giờ khám còn trống", AiActorRole.Receptionist, AiActorCapability.ReadReceptionWorkspace, StaffLookupArguments()),
         RoleToolWithSchema("admin.compare_overview", "Tổng hợp chỉ số và so sánh kỳ trước", AiActorRole.Admin, AiActorCapability.ReadAdminMetrics, StaffLookupArguments()),
+        RoleToolWithSchema("admin.count_appointments", "Đếm lịch hẹn theo kỳ (cả ngày tương lai), trạng thái và chuyên khoa", AiActorRole.Admin, AiActorCapability.ReadAdminMetrics,
+            StaffLookupArguments(Arg("rank", AiToolArgumentType.Boolean))),
         RoleToolWithSchema("admin.compare_revenue", "So sánh doanh thu và giao dịch giữa hai kỳ", AiActorRole.Admin, AiActorCapability.ReadAdminMetrics, StaffLookupArguments()),
         RoleToolWithSchema("admin.list_open_visits", "Đếm và liệt kê lượt khám đang mở theo kỳ", AiActorRole.Admin, AiActorCapability.ReadAdminMetrics, StaffLookupArguments()),
         RoleToolWithSchema("admin.revenue_by_department", "Tổng hợp doanh thu theo kỳ và khoa", AiActorRole.Admin, AiActorCapability.ReadAdminMetrics,

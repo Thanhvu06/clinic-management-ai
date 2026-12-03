@@ -38,21 +38,27 @@ public sealed partial class RoleCopilotToolHandler
                 "Tôi chưa xác định được kỳ thống kê. Hãy hỏi theo tuần này, tháng này, quý này hoặc một khoảng ngày cụ thể.");
         }
 
+        var comparison = StaffPeriodComparison.Build(current, previous, today);
+        (current, previous) = (comparison.Current, comparison.Previous);
         var now = await LoadDoctorPeriodStatsAsync(context, facilities, current, ct);
         var before = await LoadDoctorPeriodStatsAsync(context, facilities, previous, ct);
+        var note = StaffPeriodComparison.DataStartNote(await EarliestCareDateAsync(ct), previous);
         var summary = $"Tổng {NumberText(now.Total)} ca · Đã khám xong {NumberText(now.Done)} · Vắng mặt {NumberText(now.NoShow)} · " +
             $"Đã hủy {NumberText(now.Cancelled)} · Đang khám {NumberText(now.InProgress)}" +
             (now.Other > 0 ? $" · Chờ khám/khác {NumberText(now.Other)}" : "") + ". " +
             (now.AverageMinutes is { } minutes ? $"Thời gian khám trung bình {Minutes(minutes)}." : "Chưa đủ dữ liệu thời gian khám.") +
-            $" {NumberText(now.ReturningPatients)} bệnh nhân tái khám.";
-        var comparison = new StaffLookupTable($"So với kỳ trước ({Date(previous.From)} – {Date(previous.To)})",
+            $" {NumberText(now.ReturningPatients)} bệnh nhân tái khám." +
+            (comparison.IsPartial ? $" {comparison.CurrentLabel}, so với cùng số ngày kỳ trước." : "") + (note is null ? "" : $" {note}.");
+        var compared = new StaffLookupTable($"So với kỳ trước ({Date(previous.From)} – {Date(previous.To)})" +
+            (comparison.IsPartial ? " · cùng số ngày" : "") + (note is null ? "" : $" · {note}"),
             ["Chỉ số", "Kỳ này", "Kỳ trước", "Chênh lệch", "Thay đổi (%)"],
             [
                 CountRow("Tổng ca", now.Total, before.Total), CountRow("Đã khám xong", now.Done, before.Done),
                 CountRow("Vắng mặt", now.NoShow, before.NoShow), CountRow("Đã hủy", now.Cancelled, before.Cancelled),
                 CountRow("Đang khám", now.InProgress, before.InProgress), CountRow("Chờ khám/khác", now.Other, before.Other),
                 DurationRow(now.AverageMinutes, before.AverageMinutes),
-                CountRow("Bệnh nhân tái khám", now.ReturningPatients, before.ReturningPatients)
+                note is null ? CountRow("Bệnh nhân tái khám", now.ReturningPatients, before.ReturningPatients)
+                    : new(["Bệnh nhân tái khám", NumberText(now.ReturningPatients), NumberText(before.ReturningPatients), "—", "Không so sánh được"])
             ]);
         var diagnoses = new StaffLookupTable("Top 5 chẩn đoán", ["Chẩn đoán", "Số ca"],
             now.Diagnoses.Select(d => new StaffLookupRow([d.Name, NumberText(d.Count)])).ToArray());
@@ -60,7 +66,17 @@ public sealed partial class RoleCopilotToolHandler
             now.Medicines.Select(m => new StaffLookupRow([m.Name, NumberText(m.Prescriptions), NumberText(m.Quantity)])).ToArray());
         StaffLookupMetric Metric(string label, int value, int baseline) =>
             new(label, NumberText(value), $"Kỳ trước {NumberText(baseline)} · {Difference(value - baseline)}");
-        return StaffTable(current, summary, [comparison, diagnoses, medicines],
+        var tables = new List<StaffLookupTable> { compared, diagnoses, medicines };
+        if (comparison.IsPartial)
+        {
+            var full = await LoadDoctorPeriodStatsAsync(context, facilities, comparison.FullPrevious, ct);
+            tables.Insert(1, new($"Tham khảo: {comparison.FullPreviousLabel}", ["Chỉ số", "Cả kỳ trước"],
+            [
+                new(["Tổng ca", NumberText(full.Total)]), new(["Đã khám xong", NumberText(full.Done)]),
+                new(["Vắng mặt", NumberText(full.NoShow)]), new(["Đã hủy", NumberText(full.Cancelled)])
+            ]));
+        }
+        return StaffTable(current, summary, tables.ToArray(),
             metrics:
             [
                 Metric("Đã khám xong", now.Done, before.Done), Metric("Vắng mặt", now.NoShow, before.NoShow),

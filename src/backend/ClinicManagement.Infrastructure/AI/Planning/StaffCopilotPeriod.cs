@@ -20,6 +20,15 @@ public sealed record StaffCopilotPeriod(DateOnly From, DateOnly To, bool IsDefau
 
     public static string WithoutDates(string text) => DateTokens.Replace(Range.Replace(text, " "), " ");
 
+    /// <summary>The period words of a normalized question ("tuan nay", "tu 01/11 den 03/11/2026"), or null.</summary>
+    public static string? Phrase(string text)
+    {
+        var range = Range.Match(text);
+        if (range.Success) return range.Value;
+        var token = DateTokens.Match(text);
+        return token.Success ? token.Value : null;
+    }
+
     public static StaffCopilotPeriod? Parse(string input, DateOnly today, bool usePreviousYearForFutureMonth = false)
     {
         var text = AiTextNormalizer.NormalizeForComparison(input);

@@ -11,6 +11,7 @@ import { BookingActionChoices } from "./BookingActionChoices";
 import { ProviderStatus } from "./copilot/ProviderStatus";
 import { patientActionPreviewLabel } from "./copilot/patientActionConfirmation";
 import { patientSuggestions, isAdditionalCopy } from "./copilot/patientPresentation";
+import { patientAppointmentRowText } from "./copilot/patientAppointmentRows";
 import React, { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -76,7 +77,7 @@ const GroundedToolData: React.FC<{ result: AiToolExecutionResult }> = ({ result 
             ];
             break;
         case "appointments":
-            rows = asRecords(data.items).map(item => ({ key: String(item.id ?? item.appointmentId), text: `${String(item.appointmentCode ?? item.id ?? "Lịch hẹn")} · ${formatDateOnly(String(item.slotDate ?? item.appointmentDate ?? ""))}` }));
+            rows = asRecords(data.items).map(item => ({ key: String(item.id ?? item.appointmentId), text: patientAppointmentRowText(item) }));
             break;
         case "appointment_detail":
             rows = [{ key: "detail", text: `${String(data.appointmentCode ?? data.id ?? "Lịch hẹn")} · ${getAppointmentStatusLabel(String(data.status ?? ""))}` }];

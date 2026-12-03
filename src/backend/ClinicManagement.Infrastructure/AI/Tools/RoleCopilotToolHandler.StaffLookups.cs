@@ -101,6 +101,7 @@ public sealed partial class RoleCopilotToolHandler
             "reception.find_patient_appointments" => await FindReceptionAppointmentsAsync(facilities, period, request, root.GetProperty("patient").GetString()!, page, ct),
             "reception.list_available_slots" => await ListReceptionSlotsAsync(facilities, period, request, page, ct),
             "admin.compare_overview" => await CompareStaffOverviewAsync(period, ct),
+            "admin.count_appointments" => await CountAdminAppointmentsAsync(period, request, Flag(root, "rank"), ct),
             "admin.list_open_visits" => await ListOpenVisitsAsync(period, request, page, ct),
             "admin.revenue_by_department" => await GetStaffRevenueAsync(period, request, Flag(root, "byDepartment"), page, ct),
             "admin.analyze_no_shows" => await AnalyzeNoShowsAsync(period, request, page, ct),

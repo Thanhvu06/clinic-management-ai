@@ -25,11 +25,11 @@ public sealed partial class RoleCopilotToolHandler
     ];
 
     private async Task<AiToolExecutionResult> ListReceptionAppointmentsAsync(HashSet<long> facilities, StaffCopilotPeriod period,
-        string query, bool rank, bool countOnly, int page, CancellationToken ct)
+        string query, bool rank, bool countOnly, int page, CancellationToken ct, bool allFacilities = false)
     {
         var filters = await ResolveReceptionFiltersAsync(facilities, query, ct);
         if (filters.Error is not null) return StaffTable(period, filters.Error, []);
-        var appointments = ReceptionAppointments(facilities)
+        var appointments = (allFacilities ? _db.Appointments.AsNoTracking() : ReceptionAppointments(facilities))
             .Where(a => a.AppointmentDate >= period.From && a.AppointmentDate <= period.To);
         if (filters.Specialties.Length > 0) appointments = appointments.Where(a => filters.Specialties.Contains(a.SpecialtyId));
         if (filters.Doctors.Length > 0) appointments = appointments.Where(a => filters.Doctors.Contains(a.DoctorId));
@@ -51,7 +51,8 @@ public sealed partial class RoleCopilotToolHandler
             return StaffTable(period, $"Có {NumberText(total)} lịch chờ xác nhận.",
                 [await ReceptionAppointmentTableAsync(appointments, page, ct, pending: true)], query, NextStaffPage(page, total),
                 actions: [new("Mở trang xác nhận", "/reception/appointments")]);
-        var summary = $"Có {NumberText(total)} lịch hẹn.";
+        var statusText = statuses.Length == 1 ? " " + CopilotDisplayText.Localize(statuses[0].ToString())!.ToLower(Vietnamese) : "";
+        var summary = $"Có {NumberText(total)} lịch hẹn{statusText}.";
         if (rank)
         {
             var ranking = await appointments.GroupBy(a => a.Specialty.Name)
@@ -66,7 +67,7 @@ public sealed partial class RoleCopilotToolHandler
             return StaffTable(period, summary, [new("Xếp hạng theo chuyên khoa", ["Chuyên khoa", "Lịch hẹn"], rows)],
                 query, NextStaffPage(page, ranking.Count));
         }
-        if (countOnly) return StaffTable(period, summary, []);
+        if (countOnly) return await AppointmentCountAsync(period, summary, appointments, statuses.Length == 0, ct);
         return StaffTable(period, summary, [await ReceptionAppointmentTableAsync(appointments, page, ct)], query, NextStaffPage(page, total));
     }
 

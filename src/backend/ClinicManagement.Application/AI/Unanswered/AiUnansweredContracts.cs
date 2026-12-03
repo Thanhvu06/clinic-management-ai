@@ -7,15 +7,24 @@ public static class AiUnansweredOutcomes
     public const string Unclear = "Unclear";
     public const string Unsupported = "Unsupported";
     public const string Error = "Error";
-    public static readonly IReadOnlyList<string> All = [Unclear, Unsupported, Error];
+    public const string MissingInfo = "MissingInfo";
+    public static readonly IReadOnlyList<string> All = [Unclear, Unsupported, MissingInfo, Error];
 
     public static string Label(string outcome) => outcome switch
     {
         Unclear => "Không hiểu",
         Unsupported => "Không hỗ trợ",
         Error => "Lỗi",
+        MissingInfo => "Thiếu thông tin",
         _ => outcome
     };
+}
+
+/// <summary>Why a patient answer still counts as unanswered although a message was shown.</summary>
+public static class AiUnansweredReasons
+{
+    public const string OutOfScope = "OutOfScope";
+    public const string MissingInfo = "MissingInfo";
 }
 
 public static class AiUnansweredChannels
@@ -37,7 +46,7 @@ public sealed record AiUnansweredGroupDto(
 
 public sealed record AiUnansweredReportDto(
     DateOnly FromDate, DateOnly ToDate, int Total, int Unclear, int Unsupported, int Error,
-    IReadOnlyList<AiUnansweredGroupDto> Groups);
+    IReadOnlyList<AiUnansweredGroupDto> Groups, int MissingInfo = 0);
 
 public interface IAiUnansweredQuestionService
 {

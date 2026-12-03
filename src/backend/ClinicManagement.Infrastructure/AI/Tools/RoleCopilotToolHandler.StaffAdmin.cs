@@ -32,10 +32,13 @@ public sealed partial class RoleCopilotToolHandler
         var days = period.To.DayNumber - period.From.DayNumber + 1;
         if (period.From.DayNumber < days + 1)
             return StaffTable(period, "Không có khoảng ngày trước đó tương ứng với kỳ đã chọn.", []);
-        var previous = new StaffCopilotPeriod(period.From.AddDays(-days), period.From.AddDays(-1));
-        var current = await LoadOverviewAsync(period, ct);
+        var comparison = StaffPeriodComparison.Build(period, new StaffCopilotPeriod(period.From.AddDays(-days), period.From.AddDays(-1)), _clock.VietnamToday);
+        var previous = comparison.Previous;
+        var current = await LoadOverviewAsync(comparison.Current, ct);
         var baseline = await LoadOverviewAsync(previous, ct);
-        var compared = new StaffLookupTable($"So với kỳ trước ({Date(previous.From)} – {Date(previous.To)})",
+        var note = StaffPeriodComparison.DataStartNote(await EarliestCareDateAsync(ct), previous);
+        var compared = new StaffLookupTable($"So với kỳ trước ({Date(previous.From)} – {Date(previous.To)})" +
+            (comparison.IsPartial ? $" · {comparison.CurrentLabel.ToLower(Vietnamese)}, cùng số ngày" : "") + (note is null ? "" : $" · {note}"),
             ["Chỉ số", "Kỳ này", "Kỳ trước", "Thay đổi"],
             [
                 OverviewRow("Lịch hẹn", current.Appointments, baseline.Appointments),
@@ -44,26 +47,76 @@ public sealed partial class RoleCopilotToolHandler
                 OverviewRow("Lịch hẹn đã hủy", current.Cancelled, baseline.Cancelled),
                 OverviewRow("Lịch hẹn vắng mặt", current.NoShows, baseline.NoShows)
             ]);
+        var tables = new List<StaffLookupTable> { compared };
+        if (comparison.IsPartial)
+        {
+            var full = await LoadOverviewAsync(comparison.FullPrevious, ct);
+            tables.Add(new($"Tham khảo: {comparison.FullPreviousLabel}", ["Chỉ số", "Cả kỳ trước"],
+            [
+                new(["Lịch hẹn", NumberText(full.Appointments)]), new(["Lượt khám", NumberText(full.Visits)]),
+                new(["Doanh thu", Money(full.Revenue)]), new(["Lịch hẹn đã hủy", NumberText(full.Cancelled)]),
+                new(["Lịch hẹn vắng mặt", NumberText(full.NoShows)])
+            ]));
+        }
         return StaffTable(period,
-            $"{NumberText(current.Appointments)} lịch hẹn · {NumberText(current.Visits)} lượt khám · {Money(current.Revenue)} doanh thu · {NumberText(current.Cancelled)} lịch hủy · {NumberText(current.NoShows)} lịch vắng mặt.",
-            [compared]);
+            (comparison.IsPartial ? $"{comparison.CurrentLabel}: " : "") +
+            $"{NumberText(current.Appointments)} lịch hẹn · {NumberText(current.Visits)} lượt khám · {Money(current.Revenue)} doanh thu · {NumberText(current.Cancelled)} lịch hủy · {NumberText(current.NoShows)} lịch vắng mặt." +
+            (note is null ? "" : $" {note}."),
+            tables.ToArray());
     }
 
     private async Task<AiToolExecutionResult> CompareStaffRevenueAsync(string query, CancellationToken ct)
     {
         var terms = Regex.Split(query, @"\b(?:so voi|voi)\b", RegexOptions.CultureInvariant);
         var today = _clock.VietnamToday;
-        if (terms.Length != 2 || StaffCopilotPeriod.Parse(terms[0], today, usePreviousYearForFutureMonth: true) is not { IsDefault: false } current ||
-            StaffCopilotPeriod.Parse(terms[1], today, usePreviousYearForFutureMonth: true) is not { IsDefault: false } previous)
+        if (terms.Length != 2 || StaffCopilotPeriod.Parse(terms[0], today, usePreviousYearForFutureMonth: true) is not { IsDefault: false } requested)
+            return AiToolExecutionResult.Failed("STAFF_DATE_UNRECOGNIZED", "Hãy cho biết hai kỳ cần so sánh doanh thu.");
+        var requestedPrevious = Regex.IsMatch(terms[1], @"^\s*ky truoc\s*$", RegexOptions.CultureInvariant)
+            ? PreviousPeriod(requested)
+            : StaffCopilotPeriod.Parse(terms[1], today, usePreviousYearForFutureMonth: true) is { IsDefault: false } named ? named : null;
+        if (requestedPrevious is null)
             return AiToolExecutionResult.Failed("STAFF_DATE_UNRECOGNIZED", "Hãy cho biết hai kỳ cần so sánh doanh thu.");
 
+        var comparison = StaffPeriodComparison.Build(requested, requestedPrevious, today);
+        var (current, previous) = (comparison.Current, comparison.Previous);
         var amounts = await StaffPayments(current).Select(p => p.Amount).ToListAsync(ct);
         var baseline = await StaffPayments(previous).Select(p => p.Amount).ToListAsync(ct);
         var total = amounts.Sum();
-        return StaffTable(current, $"Doanh thu {Money(total)} từ {NumberText(amounts.Count)} giao dịch thành công.",
-            [new("So sánh doanh thu", ["Chỉ số", current.Label, previous.Label, "Chênh lệch", "Thay đổi (%)"],
-                [RevenueComparisonRow("Doanh thu", total, baseline.Sum(), money: true),
-                    RevenueComparisonRow("Giao dịch", amounts.Count, baseline.Count, money: false)])]);
+        var note = StaffPeriodComparison.DataStartNote(await EarliestPaymentDateAsync(ct), previous);
+        string[] columns = ["Chỉ số", comparison.IsPartial ? $"{comparison.CurrentLabel} ({current.Label})" : comparison.CurrentLabel,
+            comparison.PreviousLabel, "Chênh lệch", "Thay đổi (%)"];
+        StaffLookupRow[] rows = [RevenueComparisonRow("Doanh thu", total, baseline.Sum(), money: true),
+            RevenueComparisonRow("Giao dịch", amounts.Count, baseline.Count, money: false)];
+        var summary = $"Doanh thu {Money(total)} từ {NumberText(amounts.Count)} giao dịch thành công.";
+        if (comparison.IsPartial)
+        {
+            var full = await StaffPayments(comparison.FullPrevious).Select(p => p.Amount).ToListAsync(ct);
+            summary = $"{comparison.CurrentLabel}: doanh thu {Money(total)} từ {NumberText(amounts.Count)} giao dịch thành công, " +
+                $"{ChangeText(total, baseline.Sum())} so với cùng số ngày kỳ trước ({Date(previous.From)} – {Date(previous.To)}: {Money(baseline.Sum())}). " +
+                $"Tham khảo cả kỳ trước ({Date(comparison.FullPrevious.From)} – {Date(comparison.FullPrevious.To)}): {Money(full.Sum())} từ {NumberText(full.Count)} giao dịch.";
+            columns = [.. columns, $"Tham khảo: cả kỳ trước ({comparison.FullPrevious.Label})"];
+            rows = [rows[0] with { Cells = [.. rows[0].Cells, Money(full.Sum())] }, rows[1] with { Cells = [.. rows[1].Cells, NumberText(full.Count)] }];
+        }
+        var tables = new[] { new StaffLookupTable("So sánh doanh thu", columns, rows) };
+        if (note is not null) summary += $" {note}.";
+        return StaffTable(current, summary, tables);
+    }
+
+    private static string ChangeText(decimal value, decimal baseline) =>
+        baseline == 0 ? (value == 0 ? "không đổi" : "kỳ so sánh bằng 0") :
+        value >= baseline ? $"tăng {Percent(100 * (value - baseline) / baseline)}" : $"giảm {Percent(100 * (baseline - value) / baseline)}";
+
+    private async Task<DateOnly?> EarliestCareDateAsync(CancellationToken ct)
+    {
+        var appointment = await _db.Appointments.AsNoTracking().MinAsync(a => (DateOnly?)a.AppointmentDate, ct);
+        var visit = await _db.PatientVisits.AsNoTracking().MinAsync(v => (DateOnly?)v.VisitDate, ct);
+        return appointment is null ? visit : visit is null ? appointment : appointment < visit ? appointment : visit;
+    }
+
+    private async Task<DateOnly?> EarliestPaymentDateAsync(CancellationToken ct)
+    {
+        var first = await _db.Payments.AsNoTracking().Where(p => p.Status == PaymentStatus.Succeeded).MinAsync(p => (DateTime?)p.ReceivedAtUtc, ct);
+        return first is { } utc ? DateOnly.FromDateTime(_clock.ConvertUtcToVietnam(utc)) : null;
     }
 
     private static StaffLookupRow RevenueComparisonRow(string label, decimal value, decimal baseline, bool money)

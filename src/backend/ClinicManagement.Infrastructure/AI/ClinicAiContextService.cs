@@ -107,7 +107,8 @@ public class ClinicAiContextService : IClinicAiContextService
                 DiaChi = string.IsNullOrWhiteSpace(primaryFacility.City) ? primaryFacility.Address : $"{primaryFacility.Address}, {primaryFacility.City}",
                 HotlineTiepDon = string.IsNullOrWhiteSpace(primaryFacility.Phone) ? "Chưa cấu hình" : primaryFacility.Phone,
                 Email = primaryFacility.Email ?? "Chưa cấu hình",
-                GioLamViec = _dbContext.OperatingHours.DisplayText
+                GioLamViec = _dbContext.OperatingHours.DisplayText,
+                CaLamViec = Schedules.ClinicOpeningHoursText.Shifts(_dbContext.OperatingHours)
             }
             : null;
 
@@ -115,7 +116,7 @@ public class ClinicAiContextService : IClinicAiContextService
         {
             ThongTinCoSo = facilityInfo,
             HuongDanCoSo = facilityInfo != null
-                ? $"Phòng khám: {facilityInfo.TenPhongKham}. Địa chỉ: {facilityInfo.DiaChi}. Hotline tiếp đón: {facilityInfo.HotlineTiepDon}. Giờ làm việc: {facilityInfo.GioLamViec}."
+                ? $"Phòng khám: {facilityInfo.TenPhongKham}. Địa chỉ: {facilityInfo.DiaChi}. Hotline tiếp đón: {facilityInfo.HotlineTiepDon}. Giờ làm việc: {facilityInfo.GioLamViec}. Ca làm việc (có nghỉ trưa): {facilityInfo.CaLamViec}."
                 : "Thông tin liên hệ cơ sở và hotline lễ tân hiện chưa được cấu hình trong hệ thống. Nếu người dùng hỏi, trả lời trung thực là hệ thống chưa có cấu hình liên hệ.",
             Specialties = clinicData
         };
