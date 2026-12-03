@@ -13,6 +13,9 @@ const tuesday = new Date(today + 'T01:00:00Z');
 tuesday.setUTCDate(tuesday.getUTCDate() - (tuesday.getUTCDay() + 5) % 7);
 if (tuesday.getUTCDate() === 1) tuesday.setUTCDate(tuesday.getUTCDate() - 7);
 process.env.SURVEY_NOW = tuesday.toISOString();
+process.env.SURVEY_WEB_PORT ??= '5175';
+process.env.SURVEY_API_PORT ??= '5260';
+const web = 'http://127.0.0.1:' + process.env.SURVEY_WEB_PORT;
 const evidence = resolve(process.env.SURVEY_EVIDENCE ?? resolve(tmpdir(), 'cliniccare-survey-results'));
 
 export default defineConfig({
@@ -25,7 +28,7 @@ export default defineConfig({
     timeout: 90000,
     expect: { timeout: 9000 },
     use: {
-        baseURL: 'http://127.0.0.1:5175',
+        baseURL: web,
         timezoneId: 'Asia/Ho_Chi_Minh',
         viewport: { width: 1440, height: 900 },
         trace: 'retain-on-failure',
@@ -43,10 +46,10 @@ export default defineConfig({
             gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 }
         },
         {
-            command: 'node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5175 --strictPort',
+            command: 'node node_modules/vite/bin/vite.js --host 127.0.0.1 --port ' + process.env.SURVEY_WEB_PORT + ' --strictPort',
             cwd: frontend,
-            env: { VITE_API_BASE_URL: 'http://127.0.0.1:5260' },
-            url: 'http://127.0.0.1:5175',
+            env: { VITE_API_BASE_URL: 'http://127.0.0.1:' + process.env.SURVEY_API_PORT },
+            url: web,
             timeout: 90000,
             reuseExistingServer: false
         }

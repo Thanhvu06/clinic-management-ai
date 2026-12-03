@@ -339,6 +339,19 @@ jobs:
   e2e:
     name: E2E Browser Acceptance
     runs-on: ubuntu-latest
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: "Your_password123!"
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'Your_password123!' -C -Q 'SELECT 1'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -401,6 +414,15 @@ jobs:
           mkdir -p "$RUNNER_TEMP/e2e-results"
           npm run e2e 2>&1 | tee "$RUNNER_TEMP/e2e-results/browser-acceptance.log"
 
+      - name: Build survey journey host
+        run: dotnet build tests/e2e/survey/host --configuration Release
+
+      - name: Run survey journeys
+        env:
+          SURVEY_SQL_SERVER: "Server=localhost,1433;User Id=sa;Password=Your_password123!;TrustServerCertificate=True;Connect Timeout=30;"
+          SURVEY_EVIDENCE: ${{ runner.temp }}/survey-results
+        run: node tests/e2e/survey/run.mjs
+
       - name: Upload E2E logs and results on failure
         if: failure()
         uses: actions/upload-artifact@v4
@@ -408,3 +430,12 @@ jobs:
           name: e2e-browser-acceptance-failure
           path: ${{ runner.temp }}/e2e-results/*.log
           if-no-files-found: ignore
+
+      - name: Upload survey traces and screenshots on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-survey-failure
+          path: ${{ runner.temp }}/survey-results
+          if-no-files-found: ignore
+          retention-days: 7
