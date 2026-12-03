@@ -200,6 +200,17 @@
 - Entity / bảng chính: ApplicationUser / AspNetUsers; Facility / Facilities; Department / Departments; Room / Rooms; StaffFacilityAssignment / StaffFacilityAssignments; SystemAuditLog / SystemAuditLogs.
 - Test chính: [AdminTests.cs](../src/backend/ClinicManagement.IntegrationTests/AdminTests.cs), [OrganizationHierarchyTests.cs](../src/backend/ClinicManagement.IntegrationTests/OrganizationHierarchyTests.cs), [AuditAuthorizationTests.cs](../src/backend/ClinicManagement.IntegrationTests/AuditAuthorizationTests.cs).
 
+## Trợ lý nhân viên: thống kê, câu chưa trả lời được, gợi ý vận hành
+
+- Vai trò: Doctor xem thống kê của chính mình; Admin xem câu chưa trả lời được và gợi ý vận hành.
+- Trang frontend: [AdminAiUnanswered.tsx](../src/frontend/src/pages/admin/AdminAiUnanswered.tsx); thẻ trả lời trong [StaffLookupCard.tsx](../src/frontend/src/components/copilot/StaffLookupCard.tsx).
+- API frontend: [aiUnansweredApi.ts](../src/frontend/src/api/aiUnansweredApi.ts), [aiCopilotApi.ts](../src/frontend/src/api/aiCopilotApi.ts).
+- Controller: [AdminAiUnansweredController.cs](../src/backend/ClinicManagement.Api/Controllers/AI/AdminAiUnansweredController.cs), [AiRoleCopilotController.cs](../src/backend/ClinicManagement.Api/Controllers/AI/AiRoleCopilotController.cs), [AiSpecialtyController.cs](../src/backend/ClinicManagement.Api/Controllers/AI/AiSpecialtyController.cs).
+- Endpoint chính: `GET /api/v1/admin/ai-unanswered`; `GET /api/v1/admin/ai-unanswered/export`; công cụ `doctor.period_stats`, `admin.unanswered_questions`, `admin.operational_suggestions` qua `POST /api/v1/ai/copilot/chat`.
+- Service/policy: [AiUnansweredQuestionService.cs](../src/backend/ClinicManagement.Infrastructure/AI/Unanswered/AiUnansweredQuestionService.cs), [AiQuestionMasker.cs](../src/backend/ClinicManagement.Infrastructure/AI/Unanswered/AiQuestionMasker.cs), [RoleCopilotToolHandler.DoctorPeriodStats.cs](../src/backend/ClinicManagement.Infrastructure/AI/Tools/RoleCopilotToolHandler.DoctorPeriodStats.cs), [RoleCopilotToolHandler.AdminInsights.cs](../src/backend/ClinicManagement.Infrastructure/AI/Tools/RoleCopilotToolHandler.AdminInsights.cs).
+- Entity / bảng chính: AiUnansweredQuestion / AiUnansweredQuestions (tự xóa sau 90 ngày).
+- Test chính: [DoctorPeriodStatsTests.cs](../src/backend/ClinicManagement.IntegrationTests/DoctorPeriodStatsTests.cs), [AiUnansweredQuestionTests.cs](../src/backend/ClinicManagement.IntegrationTests/AiUnansweredQuestionTests.cs), [OperationalSuggestionsTests.cs](../src/backend/ClinicManagement.IntegrationTests/OperationalSuggestionsTests.cs).
+
 ## Xử lý hết hạn nghiệp vụ
 
 - Worker và các quy tắc: [Expiry](../src/backend/ClinicManagement.Infrastructure/Expiry).

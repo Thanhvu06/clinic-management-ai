@@ -47,6 +47,7 @@ import { AdminWorkSchedules } from './pages/admin/AdminWorkSchedules';
 import { AdminHealthPackages } from './pages/admin/AdminHealthPackages';
 import { AdminMedicines } from './pages/admin/AdminMedicines';
 import { AdminAuditLogs } from './pages/admin/AdminAuditLogs';
+import { AdminAiUnanswered } from './pages/admin/AdminAiUnanswered';
 import { AdminBilling } from './pages/admin/AdminBilling';
 import { AdminFacilities } from './pages/admin/AdminFacilities';
 import { PharmacyDashboard } from './pages/pharmacy/PharmacyDashboard';
@@ -163,6 +164,7 @@ function App() {
                                         <Route path="/admin/leaves" element={<AdminLeaves />} />
                                         <Route path="/admin/work-schedules" element={<AdminWorkSchedules />} />
                                         <Route path="/admin/audit-logs" element={<AdminAuditLogs />} />
+                                        <Route path="/admin/ai-unanswered" element={<AdminAiUnanswered />} />
                                     </Route>
                                     
                                     {/* Pharmacist Routes */}

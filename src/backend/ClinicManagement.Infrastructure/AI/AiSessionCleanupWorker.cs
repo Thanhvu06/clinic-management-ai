@@ -77,6 +77,7 @@ public sealed class AiSessionCleanupWorker : BackgroundService
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var now = clock.UtcNow;
         var completedRetentionCutoff = now.AddHours(-24);
+        await Unanswered.AiUnansweredReport.PurgeAsync(db, now, cancellationToken);
         await db.AiPendingToolActions
             .Where(x => x.ExpiresAtUtc <= now &&
                         (x.State == AiPendingToolActionState.PendingConfirmation ||

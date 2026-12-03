@@ -199,6 +199,7 @@ builder.Services.AddDataProtection()
     .SetApplicationName("ClinicCareAI")
     .PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath));
 builder.Services.AddScoped<ClinicManagement.Application.AI.Interfaces.IAiRoleCopilotService, ClinicManagement.Infrastructure.AI.RoleAwareCopilotOrchestrator>();
+builder.Services.AddScoped<ClinicManagement.Application.AI.Unanswered.IAiUnansweredQuestionService, ClinicManagement.Infrastructure.AI.Unanswered.AiUnansweredQuestionService>();
 builder.Services.AddScoped<ClinicManagement.Application.AI.Interfaces.IClinicAiContextService, ClinicManagement.Infrastructure.AI.ClinicAiContextService>();
 builder.Services.AddScoped<ClinicManagement.Application.AI.Tools.IAiSafetyGuard, ClinicManagement.Infrastructure.AI.AiSafetyGuard>();
 ClinicManagement.Infrastructure.AI.RoleIntentRuntimeRegistration.AddRoleIntentRuntime(builder.Services, builder.Configuration);

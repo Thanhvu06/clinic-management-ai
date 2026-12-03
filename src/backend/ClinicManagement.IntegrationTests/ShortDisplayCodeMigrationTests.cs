@@ -50,7 +50,7 @@ public sealed class ShortDisplayCodeMigrationTests
 
             var migrations = db.Database.GetMigrations().ToArray();
             var migrator = db.GetService<IMigrator>();
-            await migrator.MigrateAsync(migrations[^2]);
+            await migrator.MigrateAsync(migrations[Array.FindIndex(migrations, m => m.EndsWith("_AddShortDisplayCodes", StringComparison.Ordinal)) - 1]);
             var script = migrator.GenerateScript(options: MigrationsSqlGenerationOptions.Idempotent);
             await db.Database.OpenConnectionAsync();
             try
