@@ -140,6 +140,7 @@ public static partial class SurveyDatasetSeed
             db.PatientVisits.Add(visit);
             await db.SaveChangesAsync(ct);
             booking.VisitId = visit.Id;
+            booking.QueueNumber = queue;
             if (db.ChangeTracker.Entries().Count() > 300) db.ChangeTracker.Clear();
         }
         foreach (var ((departmentId, date), last) in queues)

@@ -26,6 +26,8 @@ internal sealed class SurveyBooking
     public DateTime? CancelledAtUtc { get; set; }
     public bool Dispensed { get; set; }
     public long ChangeRequestId { get; set; }
+    public int QueueNumber { get; set; }
+    public long InvoiceId { get; set; }
     public bool IsHistory { get; init; }
     public bool IsSpecial { get; init; }
     public bool Ordered { get; set; }

@@ -193,16 +193,19 @@ public static partial class SurveyDatasetSeed
 
         var changeable = state.Bookings.Where(b => b.Status == AppointmentStatus.Confirmed && !b.IsSpecial && b.Patient.UserId != null
                 && b.Slot.SlotDate >= state.Today.AddDays(2))
-            .OrderBy(_ => state.Rng.Next()).Take(3).ToList();
-        for (var i = 0; i < changeable.Count; i++)
+            .OrderBy(_ => state.Rng.Next()).ToList();
+        AppointmentSlot? TargetFor(SurveyBooking booking) => upcoming.FirstOrDefault(s => s.DoctorId == booking.Slot.DoctorId
+            && !state.BookedSlots.Contains(s.Id) && s.SlotDate != booking.Slot.SlotDate && s.SlotDate > state.Today
+            && !state.PatientDays.Contains((booking.Patient.Id, s.SlotDate)));
+        var reschedule = changeable.FirstOrDefault(b => TargetFor(b) != null);
+        var cancellations = changeable.Where(b => b != reschedule).Take(reschedule == null ? 3 : 2).ToList();
+        foreach (var booking in cancellations.Prepend(reschedule).OfType<SurveyBooking>())
         {
-            var booking = changeable[i];
             booking.ChangeAtUtc = Max(booking.ConfirmedAtUtc!.Value.AddMinutes(30), state.Utc(state.NowVn.AddHours(-state.Rng.Next(2, 20))));
-            if (i == 0 && upcoming.FirstOrDefault(s => s.DoctorId == booking.Slot.DoctorId && !state.BookedSlots.Contains(s.Id)
-                    && s.SlotDate > booking.Slot.SlotDate && !state.PatientDays.Contains((booking.Patient.Id, s.SlotDate))) is { } target)
+            if (booking == reschedule)
             {
                 booking.Change = AppointmentChangeRequestType.Reschedule;
-                booking.RequestedSlot = target;
+                booking.RequestedSlot = TargetFor(booking);
                 booking.Status = AppointmentStatus.PendingReschedule;
             }
             else
