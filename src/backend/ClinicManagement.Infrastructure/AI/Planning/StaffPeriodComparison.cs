@@ -20,9 +20,15 @@ internal sealed record StaffPeriodComparison(
 
     public string FullPreviousLabel => $"Cả kỳ trước ({Full(FullPrevious.From)} – {Full(FullPrevious.To)})";
 
-    public static StaffPeriodComparison Build(StaffCopilotPeriod current, StaffCopilotPeriod previous, DateOnly today)
+    public static StaffPeriodComparison Build(StaffCopilotPeriod current, StaffCopilotPeriod previous, DateOnly today, string? currentPhrase = null)
     {
-        var unit = UnitOf(current);
+        var unit = currentPhrase switch
+        {
+            "quy nay" => PeriodUnit.Quarter,
+            "thang nay" => PeriodUnit.Month,
+            "tuan nay" => PeriodUnit.Week,
+            _ => UnitOf(current)
+        };
         if (unit is null || today < current.From || today >= NaturalEnd(current.From, unit.Value))
             return new(current, previous, previous, null);
         var elapsed = today.DayNumber - current.From.DayNumber + 1;

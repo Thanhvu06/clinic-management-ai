@@ -57,6 +57,7 @@ public partial class AiSpecialtyService
         }
         else response.Message = $"Vui lòng đăng nhập để xem {read.Label} của chính mình.";
         response.Reply = response.Message;
+        response.SessionId = request.SessionId;
         await PreserveExistingDraftAsync(request, response, ct);
         return WithDraftVersionSync(response, version);
     }

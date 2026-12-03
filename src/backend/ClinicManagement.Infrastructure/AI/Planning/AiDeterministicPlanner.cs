@@ -456,6 +456,8 @@ public sealed class AiDeterministicPlanner : IAiDeterministicPlanner
         {
             var prefix = text[..match.Index].TrimEnd();
             if (match.Value == "thuc hien" && Regex.IsMatch(prefix, @"\b(?:cho|chua|can)\s*$")) continue;
+            if (match.Value.StartsWith("dat ", StringComparison.Ordinal) && Regex.IsMatch(prefix, @"\b(?:ai|benh nhan nao|nguoi benh nao)\s*$") &&
+                StaffCopilotLookupRouting.AsksForUnarrivedAppointments(text)) continue;
             if (Regex.IsMatch(prefix, @"(?:\bkhong\s+phai|\bkhong)\s*$", RegexOptions.CultureInvariant))
                 continue;
             return true;

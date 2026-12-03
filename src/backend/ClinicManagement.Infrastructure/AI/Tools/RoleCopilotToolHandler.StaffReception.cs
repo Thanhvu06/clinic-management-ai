@@ -42,17 +42,21 @@ public sealed partial class RoleCopilotToolHandler
             "toi" => appointments.Where(a => a.StartTime >= evening),
             _ => appointments
         };
+        var unarrived = StaffCopilotLookupRouting.AsksForUnarrivedAppointments(query);
+        if (unarrived) appointments = appointments.Where(a => a.Status == AppointmentStatus.Confirmed && a.PatientVisit == null);
         var statuses = StaffAppointmentStatuses.Where(s => s.Phrases.Any(p => ContainsPhrase(query, p))).Select(s => s.State).ToArray();
         if (statuses.Length > 0) appointments = appointments.Where(a => statuses.Contains(a.Status));
         else if (Regex.IsMatch(query, @"\btrang thai\b"))
             return StaffTable(period, "Hãy chọn trạng thái như chờ xác nhận, đã xác nhận, đã tiếp nhận, đã hủy hoặc vắng mặt.", []);
         var total = await appointments.CountAsync(ct);
         if (statuses is [AppointmentStatus.Pending])
-            return StaffTable(period, $"Có {NumberText(total)} lịch chờ xác nhận.",
+            return StaffTable(period, total == 0 ? "Không có lịch chờ xác nhận." : $"Có {NumberText(total)} lịch chờ xác nhận.",
                 [await ReceptionAppointmentTableAsync(appointments, page, ct, pending: true)], query, NextStaffPage(page, total),
                 actions: [new("Mở trang xác nhận", "/reception/appointments")]);
         var statusText = statuses.Length == 1 ? " " + CopilotDisplayText.Localize(statuses[0].ToString())!.ToLower(Vietnamese) : "";
-        var summary = $"Có {NumberText(total)} lịch hẹn{statusText}.";
+        var summary = unarrived
+            ? total == 0 ? "Không có lịch đã xác nhận nào chưa tiếp nhận." : $"Có {NumberText(total)} lịch đã xác nhận chưa tiếp nhận."
+            : total == 0 ? $"Không có lịch hẹn{statusText}." : $"Có {NumberText(total)} lịch hẹn{statusText}.";
         if (rank)
         {
             var ranking = await appointments.GroupBy(a => a.Specialty.Name)
@@ -68,7 +72,7 @@ public sealed partial class RoleCopilotToolHandler
                 query, NextStaffPage(page, ranking.Count));
         }
         if (countOnly) return await AppointmentCountAsync(period, summary, appointments, statuses.Length == 0, ct);
-        return StaffTable(period, summary, [await ReceptionAppointmentTableAsync(appointments, page, ct)], query, NextStaffPage(page, total));
+        return StaffTable(period, summary, [await ReceptionAppointmentTableAsync(appointments, page, ct, markOverdue: unarrived)], query, NextStaffPage(page, total));
     }
 
     private async Task<AiToolExecutionResult> FindReceptionAppointmentsAsync(HashSet<long> facilities, StaffCopilotPeriod period,
@@ -92,9 +96,10 @@ public sealed partial class RoleCopilotToolHandler
             title: period.IsDefault ? $"Tất cả lịch hẹn của {match.Name}" : null);
     }
 
-    private async Task<StaffLookupTable> ReceptionAppointmentTableAsync(IQueryable<Appointment> appointments, int page, CancellationToken ct, bool pending = false)
+    private async Task<StaffLookupTable> ReceptionAppointmentTableAsync(IQueryable<Appointment> appointments, int page, CancellationToken ct, bool pending = false, bool markOverdue = false)
     {
-        var today = _clock.VietnamToday;
+        var now = _clock.VietnamNow;
+        var today = DateOnly.FromDateTime(now);
         var items = await appointments.OrderByDescending(a => pending && a.AppointmentDate == today)
             .ThenBy(a => a.AppointmentDate).ThenBy(a => a.StartTime).ThenBy(a => a.Id)
             .Skip(StaffOffset(page)).Take(StaffPageSize)
@@ -110,7 +115,9 @@ public sealed partial class RoleCopilotToolHandler
             items.Select(a => new StaffLookupRow(
                 [IsoDate(a.AppointmentDate), Time(a.StartTime), a.Code, a.Name, a.Department, a.Doctor ?? "—", a.Reason ?? "—",
                     pending && a.AppointmentDate == today ? $"Chờ xác nhận · tự hủy lúc {Time(a.StartTime)}" :
-                        CopilotDisplayText.Localize(a.Status.ToString())!], ReceptionAppointmentActions(a.Id, a.Status, a.AppointmentDate, a.ChangeRequestId))).ToArray());
+                        markOverdue && a.AppointmentDate.ToDateTime(a.StartTime) < now ? "Đã xác nhận · Quá giờ hẹn" :
+                        CopilotDisplayText.Localize(a.Status.ToString())!], ReceptionAppointmentActions(a.Id, a.Status, a.AppointmentDate, a.ChangeRequestId))
+                { Reference = a.Code }).ToArray());
     }
 
     private StaffLookupAction[] ReceptionAppointmentActions(long id, AppointmentStatus status, DateOnly day, long? changeRequestId)

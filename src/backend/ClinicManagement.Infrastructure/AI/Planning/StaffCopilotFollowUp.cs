@@ -1,4 +1,6 @@
 using System.Text.Json;
+using ClinicManagement.Application.AI.DTOs;
+using ClinicManagement.Infrastructure.AI.Tools;
 using System.Text.RegularExpressions;
 using ClinicManagement.Application.AI.Planning;
 using ClinicManagement.Application.AI.Tools;
@@ -10,13 +12,16 @@ namespace ClinicManagement.Infrastructure.AI.Planning;
 /// rewritten into a full question from the last answered lookup and routed again, so they get
 /// exactly the tool, role check and arguments a typed question would.
 /// </summary>
-internal static class StaffCopilotFollowUp
+internal static partial class StaffCopilotFollowUp
 {
     private static readonly HashSet<string> TrackedTools = new(StringComparer.Ordinal)
     {
         "admin.compare_revenue", "admin.revenue_by_department", "admin.compare_overview", "admin.count_appointments",
         "admin.analyze_no_shows", "admin.list_open_visits", "admin.unanswered_questions", "admin.operational_suggestions",
-        "reception.list_appointments_by_date", "reception.list_available_slots", "doctor.period_stats", "doctor.list_cases_by_date"
+        "reception.list_appointments_by_date", "reception.find_patient_appointments", "reception.list_available_slots",
+        "doctor.period_stats", "doctor.list_cases_by_date", "doctor.get_my_appointments_today", "doctor.get_my_queue",
+        "reception.get_today_appointments", "reception.get_upcoming_appointments",
+        "admin.list_leaves_by_date", "admin.department_occupancy", "admin.count_new_patients"
     };
     private static readonly HashSet<string> RevenueTools = new(StringComparer.Ordinal)
     {
@@ -35,9 +40,11 @@ internal static class StaffCopilotFollowUp
 
     public static AiPlannerDecision? Plan(AiCopilotPlanningContext context, string text)
     {
-        if (!StaffCopilotLookupRouting.Applies(context.Role) || context.Memory?.FollowUp is not { Query: { Length: > 0 } query } state ||
+        if (!StaffCopilotLookupRouting.Applies(context.Role) || context.Memory?.FollowUp is not { } state ||
             state.Turns >= AiFollowUpState.MaxTurns || !TrackedTools.Contains(state.Topic))
             return null;
+        if (PlanRowReference(context.Role, state, text) is { } reference) return reference;
+        if (state.Query is not { Length: > 0 } query) return null;
 
         string? rewritten = null;
         if (DepartmentQuestion.IsMatch(text) && !OtherTopic.IsMatch(text))
@@ -67,14 +74,15 @@ internal static class StaffCopilotFollowUp
         if (results.Count > 0)
         {
             var call = decision.ToolCalls.Count == 1 ? decision.ToolCalls[0] : null;
-            return call is not null && TrackedTools.Contains(call.Name) && results.All(r => r.Status == "completed") &&
-                call.Arguments.ValueKind == JsonValueKind.Object && call.Arguments.TryGetProperty("query", out var query) &&
-                query.GetString() is { Length: > 0 and <= 500 } text
-                ? new AiFollowUpState { Topic = call.Name, Query = text }
-                : null;
+            if (call is null || !TrackedTools.Contains(call.Name) || results.Any(r => r.Status != "completed")) return null;
+            var text = call.Arguments.ValueKind == JsonValueKind.Object && call.Arguments.TryGetProperty("query", out var query) &&
+                query.ValueKind == JsonValueKind.String && query.GetString() is { Length: > 0 and <= 500 } value ? value : null;
+            var references = RowReferences(role, results);
+            return text is null && references.Length == 0 ? null :
+                new AiFollowUpState { Topic = call.Name, Query = text, Codes = references };
         }
         return previous is null || previous.Turns + 1 >= AiFollowUpState.MaxTurns ? null
-            : new AiFollowUpState { Topic = previous.Topic, Query = previous.Query, Turns = previous.Turns + 1 };
+            : new AiFollowUpState { Topic = previous.Topic, Query = previous.Query, Codes = previous.Codes, Turns = previous.Turns + 1 };
     }
 
     private static bool IsOnlyPeriod(string text)

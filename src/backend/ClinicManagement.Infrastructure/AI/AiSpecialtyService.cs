@@ -58,7 +58,8 @@ public partial class AiSpecialtyService : IAiSpecialtyService
         IAiToolExecutor? toolExecutor = null,
         IAiConversationPipeline? conversationPipeline = null,
         IAiProviderHealth? providerHealth = null,
-        ClinicManagement.Application.AI.Knowledge.IClinicKnowledgeAnswerer? knowledgeAnswerer = null, Microsoft.Extensions.Options.IOptions<ClinicManagement.Application.Common.Expiry.ExpiryRulesOptions>? expiryOptions = null, Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.Identity.IdentityOptions>? identityOptions = null)
+        ClinicManagement.Application.AI.Knowledge.IClinicKnowledgeAnswerer? knowledgeAnswerer = null, Microsoft.Extensions.Options.IOptions<ClinicManagement.Application.Common.Expiry.ExpiryRulesOptions>? expiryOptions = null, Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.Identity.IdentityOptions>? identityOptions = null,
+        Semantic.ClinicSemanticRouter? semanticRouter = null)
     {
         _dbContext = dbContext;
         _aiProvider = aiProvider;
@@ -76,6 +77,7 @@ public partial class AiSpecialtyService : IAiSpecialtyService
         _toolExecutor = toolExecutor;
         _conversationPipeline = conversationPipeline;
         _providerHealth = providerHealth;
+        _semanticRouter = semanticRouter;
         (_knowledgeAnswerer, _expiryOptions, _identityOptions) = (knowledgeAnswerer, expiryOptions, identityOptions);
     }
 
@@ -290,6 +292,9 @@ public partial class AiSpecialtyService : IAiSpecialtyService
 
         if (await ResolveKnowledgeAsync(request, cleanMessage, resolvedIntent, localClassification, passiveDraftVersion, cancellationToken) is { } knowledgeResponse)
             return knowledgeResponse;
+
+        if (await ResolvePatientIntentFallbackAsync(request, cleanMessage, localClassification, resolvedIntent, passiveDraftVersion, cancellationToken) is { } semantic)
+            return semantic;
 
         // 3.1 Unclear or Out-of-Scope: Politeness Guardian (Prevents dropping into Degraded or polluting Reason)
         if (SymptomSpecialtyRules.RequiresClarification(!localClassification.IsClear || resolvedIntent == AiChatIntentTypes.UnclearOrOutOfScope, cleanMessage))
@@ -1024,28 +1029,6 @@ public partial class AiSpecialtyService : IAiSpecialtyService
             return hasSubstantiveChanges ? requestDraftVersion.Value + 1 : requestDraftVersion.Value;
         }
         return 1;
-    }
-
-    private static AiChatResponseDto WithDraftVersionSync(AiChatResponseDto response, int nextVersion)
-    {
-        if (response.BookingDraft != null)
-        {
-            response.BookingDraft.Version = nextVersion;
-        }
-
-        foreach (var action in response.Actions)
-        {
-            if (AiActionTypes.IsBookingAction(action.Type))
-            {
-                action.DraftVersion = nextVersion;
-                if (action.Payload != null)
-                {
-                    action.Payload.DraftVersion = nextVersion;
-                }
-            }
-        }
-
-        return response;
     }
 
     private static AiBookingDraftDto BuildSearchDraft(

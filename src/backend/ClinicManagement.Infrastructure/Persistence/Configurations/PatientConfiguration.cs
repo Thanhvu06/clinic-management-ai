@@ -47,6 +47,8 @@ public class PatientConfiguration : IEntityTypeConfiguration<Patient>
         builder.Property(p => p.Gender)
             .HasConversion<string>();
 
+        builder.HasIndex(p => p.CreatedAtUtc);
+
         builder.Property(p => p.DateOfBirth)
             .HasColumnType("date");
     }

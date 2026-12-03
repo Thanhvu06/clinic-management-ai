@@ -13,7 +13,11 @@ using Microsoft.EntityFrameworkCore;
 namespace ClinicManagement.Infrastructure.AI.Tools;
 
 internal sealed record StaffLookupAction(string Label, string Route);
-internal sealed record StaffLookupRow(string[] Cells, StaffLookupAction[]? Actions = null);
+internal sealed record StaffLookupRow(string[] Cells, StaffLookupAction[]? Actions = null)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal string? Reference { get; init; }
+}
 internal sealed record StaffLookupTable(string? Title, string[] Columns, IReadOnlyList<StaffLookupRow> Rows);
 internal sealed record StaffLookupChoice(string Name, string Detail, string? Query = null);
 internal sealed record StaffLookupCard(
@@ -85,6 +89,10 @@ public sealed partial class RoleCopilotToolHandler
             return await SummarizeDoctorCaseByCodeAsync(context, facilities, DisplayCodeSearch.Canonical(request), ct);
         if (name == "admin.compare_revenue")
             return await CompareStaffRevenueAsync(request, ct);
+        if (name == "doctor.case_reason")
+            return await GetDoctorCaseReasonAsync(context, facilities, request, ct);
+        if (name == "doctor.patient_allergies")
+            return await GetDoctorPatientAllergiesAsync(context, facilities, root.GetProperty("patient").GetString()!, ct);
         if (name == "doctor.period_stats")
             return await GetDoctorPeriodStatsAsync(context, facilities, request, ct);
         var period = StaffCopilotPeriod.Parse(request, _clock.VietnamToday,
@@ -100,6 +108,9 @@ public sealed partial class RoleCopilotToolHandler
             "reception.list_appointments_by_date" => await ListReceptionAppointmentsAsync(facilities, period, request, Flag(root, "rank"), Flag(root, "countOnly"), page, ct),
             "reception.find_patient_appointments" => await FindReceptionAppointmentsAsync(facilities, period, request, root.GetProperty("patient").GetString()!, page, ct),
             "reception.list_available_slots" => await ListReceptionSlotsAsync(facilities, period, request, page, ct),
+            "admin.list_leaves_by_date" => await ListAdminLeavesAsync(period, request, page, ct),
+            "admin.department_occupancy" => await RankDepartmentOccupancyAsync(period, request, page, ct),
+            "admin.count_new_patients" => await CountNewPatientsAsync(period, request, ct),
             "admin.compare_overview" => await CompareStaffOverviewAsync(period, ct),
             "admin.count_appointments" => await CountAdminAppointmentsAsync(period, request, Flag(root, "rank"), ct),
             "admin.list_open_visits" => await ListOpenVisitsAsync(period, request, page, ct),

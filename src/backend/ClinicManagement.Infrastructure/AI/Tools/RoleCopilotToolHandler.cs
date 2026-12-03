@@ -787,7 +787,7 @@ public sealed partial class RoleCopilotToolHandler : IAiToolHandler
             .OrderBy(a => a.AppointmentDate).ThenBy(a => a.StartTime).ThenBy(a => a.Id).Take(100)
             .Select(a => new { a.Id, AppointmentCode = (a.ShortCode ?? a.AppointmentCode), a.AppointmentDate, a.StartTime, a.EndTime, status = a.Status.ToString(), patientName = a.Patient.FullName, doctorName = _db.Users.Where(u => u.Id == a.Doctor.UserId).Select(u => u.FullName).FirstOrDefault() ?? "Bác sĩ", specialtyId = a.SpecialtyId })
             .ToListAsync(cancellationToken);
-        return Completed(appointments, "reception_appointments", $"Có {appointments.Count} lịch hẹn từ ngày mai đến hết 7 ngày tới.");
+        return Completed(appointments, "reception_appointments", appointments.Count == 0 ? "Không có lịch hẹn từ ngày mai đến hết 7 ngày tới." : $"Có {appointments.Count} lịch hẹn từ ngày mai đến hết 7 ngày tới.");
     }
 
     private async Task<AiToolExecutionResult> GetReceptionQueueAsync(AiToolExecutionContext context, CancellationToken cancellationToken)
@@ -973,7 +973,7 @@ public sealed partial class RoleCopilotToolHandler : IAiToolHandler
             .OrderBy(i => i.CreatedAtUtc).ThenBy(i => i.Id).Take(50)
             .Select(i => new { InvoiceCode = (i.ShortCode ?? i.InvoiceCode), patientName = i.Patient.FullName, i.TotalAmount, status = i.Status.ToString(), i.CreatedAtUtc })
             .ToListAsync(cancellationToken);
-        return Completed(items, "reception_pending_payments", $"Có {items.Count} hóa đơn chưa thanh toán trong phạm vi cơ sở.");
+        return Completed(items, "reception_pending_payments", items.Count == 0 ? "Không còn hóa đơn nào chưa thanh toán trong phạm vi cơ sở." : $"Có {items.Count} hóa đơn chưa thanh toán trong phạm vi cơ sở.");
     }
 
     private async Task<AiToolExecutionResult> GetDoctorAppointmentsTodayAsync(AiToolExecutionContext context, CancellationToken cancellationToken)
@@ -988,7 +988,7 @@ public sealed partial class RoleCopilotToolHandler : IAiToolHandler
             .OrderBy(a => a.StartTime).ThenBy(a => a.Id).Take(100)
             .Select(a => new { AppointmentCode = (a.ShortCode ?? a.AppointmentCode), a.StartTime, a.EndTime, status = a.Status.ToString(), patientName = a.Patient.FullName, a.Reason })
             .ToListAsync(cancellationToken);
-        return Completed(items, "doctor_appointments_today", $"Có {items.Count} lịch hẹn hôm nay của bạn chưa hủy hoặc hoàn tất.");
+        return Completed(items, "doctor_appointments_today", items.Count == 0 ? "Hôm nay bạn không có lịch hẹn còn hiệu lực." : $"Có {items.Count} lịch hẹn hôm nay của bạn chưa hủy hoặc hoàn tất.");
     }
 
     private async Task<AiToolExecutionResult> GetAiHealthAsync(AiToolExecutionContext context, CancellationToken cancellationToken)

@@ -125,6 +125,7 @@ public class AuthenticationService : IAuthenticationService
             var patient = new Patient
             {
                 UserId = user.Id,
+                CreatedAtUtc = user.CreatedAt,
                 MedicalRecordNumber = mrn,
                 FullName = user.FullName,
                 PhoneNumber = user.PhoneNumber,

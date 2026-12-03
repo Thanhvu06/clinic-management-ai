@@ -94,7 +94,7 @@ export function isFilteredPatientRead(text: string): boolean {
         /\b(?:lich hen|lich kham|lich) sap toi\b/.test(normalized)) return true;
     return !!intent && intent !== 'booking' && intent !== 'appointments' && (
         /\b\d{1,2}\/\d{1,2}\/\d{4}\b/.test(text) ||
-        /\b(?:hom nay|hom qua|thang (?:nay|truoc|\d{1,2})|gan nhat|moi nhat|(?:chua|da|cho) thanh toan)\b/.test(normalized) ||
+        /\b(?:hom nay|hom qua|thang (?:nay|truoc|\d{1,2})|(?:gan|moi) (?:day )?nhat|(?:chua|da|cho) thanh toan)\b/.test(normalized) ||
         intent === 'results' && (
             /\b(?:sieu am|x quang|cong thuc mau|xet nghiem mau tong quat|duong huyet|dien tim|men gan|chuc nang gan|chuc nang than)\b/.test(normalized) ||
             /\bket qua (?:xet nghiem|can lam sang) \S/.test(normalized.replace(/\b(?:cua toi|cua minh|nhe|nha|a)\b/g, '').trim())

@@ -167,6 +167,7 @@ public partial class PatientVisitService
                 var mrn = await _mrnGenerator.GenerateNextMrnAsync(cancellationToken);
                 patient = new Patient
                 {
+                    CreatedAtUtc = _dateTimeProvider.UtcNow,
                     UserId = null,
                     FullName = newProfile.FullName.Trim(),
                     PhoneNumber = string.IsNullOrWhiteSpace(newProfile.PhoneNumber) ? (newProfile.EmergencyContact?.PhoneNumber.Trim() ?? string.Empty) : newProfile.PhoneNumber.Trim(),

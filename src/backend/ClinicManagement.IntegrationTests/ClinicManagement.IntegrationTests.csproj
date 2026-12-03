@@ -33,4 +33,8 @@
     <ProjectReference Include="..\..\tools\ClinicManagement.AI.RagEval\ClinicManagement.AI.RagEval.csproj" Aliases="RagEval" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="Fixtures/clinic-semantic-holdout.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

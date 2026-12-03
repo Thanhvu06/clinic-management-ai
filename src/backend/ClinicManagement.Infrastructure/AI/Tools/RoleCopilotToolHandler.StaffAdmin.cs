@@ -71,13 +71,19 @@ public sealed partial class RoleCopilotToolHandler
         var today = _clock.VietnamToday;
         if (terms.Length != 2 || StaffCopilotPeriod.Parse(terms[0], today, usePreviousYearForFutureMonth: true) is not { IsDefault: false } requested)
             return AiToolExecutionResult.Failed("STAFF_DATE_UNRECOGNIZED", "Hãy cho biết hai kỳ cần so sánh doanh thu.");
-        var requestedPrevious = Regex.IsMatch(terms[1], @"^\s*ky truoc\s*$", RegexOptions.CultureInvariant)
-            ? PreviousPeriod(requested)
+        var phrase = StaffCopilotPeriod.Phrase(terms[0]);
+        var requestedPrevious = Regex.IsMatch(terms[1], @"\bky truoc\b", RegexOptions.CultureInvariant)
+            ? phrase switch
+            {
+                "quy nay" => StaffCopilotPeriod.Parse("quy truoc", today),
+                "thang nay" => StaffCopilotPeriod.Parse("thang truoc", today),
+                _ => PreviousPeriod(requested)
+            }
             : StaffCopilotPeriod.Parse(terms[1], today, usePreviousYearForFutureMonth: true) is { IsDefault: false } named ? named : null;
         if (requestedPrevious is null)
             return AiToolExecutionResult.Failed("STAFF_DATE_UNRECOGNIZED", "Hãy cho biết hai kỳ cần so sánh doanh thu.");
 
-        var comparison = StaffPeriodComparison.Build(requested, requestedPrevious, today);
+        var comparison = StaffPeriodComparison.Build(requested, requestedPrevious, today, phrase);
         var (current, previous) = (comparison.Current, comparison.Previous);
         var amounts = await StaffPayments(current).Select(p => p.Amount).ToListAsync(ct);
         var baseline = await StaffPayments(previous).Select(p => p.Amount).ToListAsync(ct);
@@ -151,7 +157,7 @@ public sealed partial class RoleCopilotToolHandler
                 v.Status == VisitStatus.InConsultation && overdue >= TimeSpan.Zero ?
                     $"{NumberText((int)overdue.TotalHours)} giờ {overdue.Minutes} phút" : "—"]);
         }).ToArray();
-        return StaffTable(period, $"Có {NumberText(total)} lượt khám đang mở.",
+        return StaffTable(period, total == 0 ? "Không có lượt khám đang mở." : $"Có {NumberText(total)} lượt khám đang mở.",
             [new("Lượt khám đang mở", ["Mã lượt khám", "Bệnh nhân", "Bác sĩ", "Mở từ", "Quá giờ"], rows)],
             query, NextStaffPage(page, total));
     }

@@ -29,7 +29,14 @@ public partial class AiSpecialtyService
         if (!filters.Active && !invalidDate && !upcoming)
             return await TryResolveLocalPatientReadAsync(request, message, version, ct);
 
+        return await RunPatientReadAsync(request, read, upcoming ? """{"status":"Upcoming"}""" : filters.ArgumentsJson(), invalidDate, version, ct);
+    }
+
+    private async Task<AiChatResponseDto> RunPatientReadAsync(AiChatRequestDto request, PatientRead read, string arguments,
+        bool invalidDate, int version, CancellationToken ct)
+    {
         var response = PatientOperationResponse(read.Intent, read.Action, read.Route, read.Label);
+        response.SessionId = request.SessionId;
         if (invalidDate)
             response.Message = "Khoảng ngày không hợp lệ. Bạn hãy nhập ngày theo định dạng dd/MM/yyyy.";
         else if (!_currentUserService.UserId.HasValue || _toolExecutor is null)
@@ -39,7 +46,7 @@ public partial class AiSpecialtyService
             var result = await _toolExecutor.ExecuteAsync(new AiToolInvocation
             {
                 ToolName = read.Tool, ToolVersion = "1.0", SessionId = request.SessionId,
-                ArgumentsJson = upcoming ? """{"status":"Upcoming"}""" : filters.ArgumentsJson()
+                ArgumentsJson = arguments
             }, ct);
             response.ToolResults.Add(result);
             response.Message = result.DisplayText ?? result.Error?.Message ?? response.Message;
@@ -52,6 +59,9 @@ public partial class AiSpecialtyService
 
     private static PatientRead? ClassifyFilteredRead(string text)
     {
+        if (Regex.IsMatch(text, @"\b(?:don thuoc|toa thuoc)\b") &&
+            Regex.IsMatch(text, @"\b(?:gan|moi) (?:day )?nhat\b"))
+            return new("patient.get_my_prescriptions", AiActionTypes.ViewPrescriptions, SafeRoutes.Prescriptions, "đơn thuốc", AiChatIntentTypes.PrescriptionLookup);
         if (Regex.IsMatch(text, @"\b(?:dat lich|muon kham|dau|sot|kho tho|gia|bao nhieu|cach)\b")) return null;
         if (Regex.IsMatch(text, @"\b(?:hoa don|bien lai|vien phi)\b"))
             return new("patient.get_my_bills", AiActionTypes.ViewBills, SafeRoutes.Invoices, "hóa đơn", AiChatIntentTypes.ViewAppointments);

@@ -60,6 +60,9 @@ public sealed partial class RoleCopilotToolHandler
                 note is null ? CountRow("Bệnh nhân tái khám", now.ReturningPatients, before.ReturningPatients)
                     : new(["Bệnh nhân tái khám", NumberText(now.ReturningPatients), NumberText(before.ReturningPatients), "—", "Không so sánh được"])
             ]);
+        if (Regex.IsMatch(query, @"\b(?:chan doan|nhom benh)\b"))
+            summary += now.Diagnoses.Length == 0 ? " Chưa ghi nhận chẩn đoán trong kỳ." :
+                $" Chẩn đoán thường gặp: {string.Join(", ", now.Diagnoses.Select(d => $"{d.Name} ({NumberText(d.Count)} ca)"))}.";
         var diagnoses = new StaffLookupTable("Top 5 chẩn đoán", ["Chẩn đoán", "Số ca"],
             now.Diagnoses.Select(d => new StaffLookupRow([d.Name, NumberText(d.Count)])).ToArray());
         var medicines = new StaffLookupTable("Top 5 thuốc đã kê", ["Thuốc", "Số đơn", "Tổng số lượng"],

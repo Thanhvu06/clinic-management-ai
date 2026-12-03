@@ -34,7 +34,7 @@ internal sealed record PatientReadFilters(
             var codes = DiagnosticServiceAliases.Resolve(text);
             var category = Regex.Match(text, @"\b(?:sieu am|x[\s-]+quang)\b");
             var serviceText = Regex.Replace(text, $@"\b(?:(?:tu|den)\s+)?(?:ngay\s+)?(?:{DatePattern})\b", " ");
-            serviceText = Regex.Replace(serviceText, @"\b(?:xem|tra cuu|ket qua|can lam sang|cua toi|cua minh|gan nhat|moi nhat|nhe|nha|a)\b", " ").Trim();
+            serviceText = Regex.Replace(serviceText, @"\b(?:xem|tra cuu|ket qua|can lam sang|cua toi|cua minh|(?:gan|moi) (?:day )?nhat|nhe|nha|a)\b", " ").Trim();
             serviceText = Regex.Replace(serviceText, @"\s+", " ").Trim(' ', '.', '?', '!', ',');
             const string testPrefix = "xet nghiem ";
             if (serviceText.StartsWith(testPrefix, StringComparison.Ordinal) &&
@@ -43,7 +43,7 @@ internal sealed record PatientReadFilters(
             service = category.Success && serviceText == category.Value ? category.Value
                 : serviceText is "" or "xet nghiem" ? null : serviceText;
         }
-        return new(start.From, end.To, Regex.IsMatch(text, @"\b(?:gan nhat|moi nhat)\b"), status, service);
+        return new(start.From, end.To, Regex.IsMatch(text, @"\b(?:gan|moi) (?:day )?nhat\b"), status, service);
     }
 
     private static (DateOnly? From, DateOnly? To) ParsePeriod(string value, DateOnly today)
@@ -86,7 +86,9 @@ internal sealed record PatientReadFilters(
             (null, { } to) => $" đến {to:dd/MM/yyyy}",
             _ => ""
         };
-        var prefix = count == 0 && dates.Length > 0 ? "Không có" : $"Có {count}";
+        if (count == 0 && Status == "Unpaid" && dates.Length == 0)
+            return "Bạn không còn hóa đơn nào chưa thanh toán.";
+        var prefix = count == 0 ? "Không có" : $"Có {count}";
         return $"{prefix} {label}{payment}{service}{dates}{latest}.";
     }
 

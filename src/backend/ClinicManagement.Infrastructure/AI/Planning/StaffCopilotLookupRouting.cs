@@ -10,6 +10,10 @@ namespace ClinicManagement.Infrastructure.AI.Planning;
 
 internal static class StaffCopilotLookupRouting
 {
+    internal static bool AsksForUnarrivedAppointments(string text) =>
+        Regex.IsMatch(text, @"\b(?:chua (?:den|toi|tiep nhan|check[- ]?in)|chua thay den)\b") &&
+        Regex.IsMatch(text, @"\b(?:hen|lich|dat|ai|benh nhan|nguoi benh|khach)\b");
+
     public static bool Applies(AiActorRole role) => role is AiActorRole.Doctor or AiActorRole.Receptionist or AiActorRole.Admin;
 
     public static AiPlannerDecision? Plan(AiCopilotPlanningContext context, string text)
@@ -26,6 +30,14 @@ internal static class StaffCopilotLookupRouting
 
         if (context.Role == AiActorRole.Doctor)
         {
+            var allergy = Regex.Match(text.TrimEnd(' ', '.', '!', '?'),
+                @"\b(?:benh nhan|nguoi benh)\s+(?<name>.+?)\s+(?:co (?:bi )?|bi |tung |da )?(?:di ung|tien su di ung)\b");
+            if (!allergy.Success)
+                allergy = Regex.Match(text.TrimEnd(' ', '.', '!', '?'),
+                    @"\b(?:di ung|tien su di ung)\b.*\b(?:benh nhan|nguoi benh)\s+(?<name>.+)$");
+            if (allergy.Success)
+                return Read("doctor.patient_allergies", AiChatIntentTypes.PatientSummary,
+                    new { query = text, patient = allergy.Groups["name"].Value });
             var caseCode = Regex.Match(text, @"\b(?:lk|lh|bn)\s*\d+\b", RegexOptions.CultureInvariant);
             if (caseCode.Success && Has(@"\b(?:tom tat|tom luoc|tong hop)\b"))
                 return Read("doctor.summarize_case_by_code", AiChatIntentTypes.PatientSummary,
@@ -52,7 +64,7 @@ internal static class StaffCopilotLookupRouting
                 !StaffCopilotPeriod.HasDate(text.Replace("hom nay", "", StringComparison.Ordinal)))
                 return null;
             if (schedule || Has(@"\b(?:kham (?:nhung )?(?:ai|benh nhan nao|nguoi benh nao)|kham bao nhieu|bao nhieu (?:ca|luot|benh nhan)|danh sach (?:benh nhan|nguoi benh|ca kham|luot kham))\b") ||
-                dated && Has(@"\b(?:kham ai|ca kham|luot kham|hang doi)\b") ||
+                dated && Has(@"\b(?:kham ai|ca kham|luot kham|hang doi|co (?:nhung |nhieu )?(?:benh nhan|nguoi benh) nao)\b") ||
                 dated && StaffCopilotPeriod.WithoutDates(text).Trim(' ', '?', '.', '!').Length == 0)
                 return Read("doctor.list_cases_by_date", AiChatIntentTypes.QueueLookup, new { query = text, countOnly = Has(@"\b(?:bao nhieu|so luong|dem)\b") });
             return null;
@@ -60,6 +72,9 @@ internal static class StaffCopilotLookupRouting
 
         if (context.Role == AiActorRole.Receptionist)
         {
+            if (AsksForUnarrivedAppointments(text) && dated)
+                return Read("reception.list_appointments_by_date", AiChatIntentTypes.ViewAppointments,
+                    new { query = text, countOnly = Has(@"\b(?:bao nhieu|so luong|dem)\b") });
             if (Has(@"\b(?:hom nay|trong ngay|sang nay)\b") && !Has(@"\b(?:khoa|bac si|benh nhan|nguoi benh|dong nhat|bao nhieu|trang thai|xac nhan|vang mat|tiep nhan|da huy|hoan tat|gio)\b") &&
                 !StaffCopilotPeriod.HasDate(Regex.Replace(text, @"\b(?:hom nay|trong ngay|sang nay)\b", "")))
                 return null;
@@ -82,6 +97,14 @@ internal static class StaffCopilotLookupRouting
         }
 
         if (Has(@"\b(?:xoa|sua|cap nhat|chinh sua|vo hieu hoa)\b")) return null;
+        if (dated && Has(@"\b(?:nghi phep|don xin nghi|don nghi|bac si nao nghi|ai nghi)\b"))
+            return Read("admin.list_leaves_by_date", AiChatIntentTypes.AdminMetrics, new { query = text });
+        if (Has(@"\b(?:benh nhan moi|nguoi benh moi|ho so benh nhan moi|ho so moi)\b"))
+            return Read("admin.count_new_patients", AiChatIntentTypes.AdminMetrics, new { query = text });
+        if (dated && Has(@"\b(?:chuyen )?khoa\b") &&
+            (Has(@"\b(?:lap day|lap slot|lap khung gio|kin lich)\b") ||
+             !schedule && Has(@"\b(?:dong nhat|nhieu lich nhat|nhieu hen nhat|xep hang)\b")))
+            return Read("admin.department_occupancy", AiChatIntentTypes.AdminMetrics, new { query = text });
         if (Has(@"\b(?:bot|tro ly|chatbot|chat bot|copilot)\b") &&
             Has(@"\b(?:(?:khong|chua) (?:tra loi|hieu|ho tro)|tra loi (?:khong|chua) duoc|bi loi)\b"))
             return Read("admin.unanswered_questions", AiChatIntentTypes.AdminMetrics, new { query = text });
@@ -113,7 +136,7 @@ internal static class StaffCopilotLookupRouting
     {
         bool Has(string pattern) => Regex.IsMatch(text, pattern, RegexOptions.CultureInvariant);
         if (Has(@"\b(?:benh nhan|nguoi benh|luot) (?:tiep theo|ke tiep)\b")) return false;
-        return Has(@"\b(?:thong ke|so voi|so sanh|thoi gian kham trung binh|tai kham|chan doan (?:nhieu|pho bien|hay gap)|thuoc (?:da ke|ke nhieu|hay ke))\b") ||
+        return Has(@"\b(?:thong ke|so voi|so sanh|thoi gian kham trung binh|tai kham|(?:hay|thuong) chan doan|chan doan (?:nhieu|pho bien|hay gap)|chan doan\b.{0,45}\b(?:nhieu nhat|thuong gap)|thuoc (?:da ke|ke nhieu|hay ke))\b") ||
             Has(@"\b(?:thang|quy) (?:nay|truoc)\b|\bthang \d{1,2}(?:/\d{4})?\b") &&
             Has(@"\b(?:kham (?:duoc )?bao nhieu|bao nhieu (?:ca|luot|benh nhan))\b");
     }
