@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using ClinicManagement.Application.AI.Suggestions;
 using ClinicManagement.Application.AI.Tools;
+using ClinicManagement.Application.AI.Unanswered;
 
 namespace ClinicManagement.Api.Controllers.AI;
 
@@ -16,8 +17,13 @@ namespace ClinicManagement.Api.Controllers.AI;
 public sealed class AiRoleCopilotController : ControllerBase
 {
     private readonly IAiRoleCopilotService _service;
+    private readonly IAiUnansweredQuestionService _unanswered;
 
-    public AiRoleCopilotController(IAiRoleCopilotService service) => _service = service;
+    public AiRoleCopilotController(IAiRoleCopilotService service, IAiUnansweredQuestionService unanswered)
+    {
+        _service = service;
+        _unanswered = unanswered;
+    }
 
     [HttpGet("catalog")]
     public IActionResult Catalog() => Ok(ApiResponse<object>.Ok(new
@@ -32,7 +38,21 @@ public sealed class AiRoleCopilotController : ControllerBase
     {
         if (!ModelState.IsValid)
             return BadRequest(new ApiErrorResponse { ErrorCode = "INVALID_AI_REQUEST", Message = "Nội dung copilot không hợp lệ." });
-        var result = await _service.ChatAsync(request, cancellationToken);
+        AiCopilotResponseDto result;
+        try
+        {
+            result = await _service.ChatAsync(request, cancellationToken);
+        }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            var role = Enum.GetValues<AiActorRole>().FirstOrDefault(role => User.IsInRole(role.ToString()));
+            await _unanswered.RecordErrorAsync(role == AiActorRole.Patient ? AiUnansweredChannels.PatientChat : AiUnansweredChannels.StaffCopilot,
+                role.ToString(), request.Message, CancellationToken.None);
+            throw;
+        }
+        // Server-owned suggestion buttons are not questions the user typed.
+        if (string.IsNullOrWhiteSpace(request.SuggestionCode) || request.IsTypedInput)
+            await _unanswered.RecordStaffTurnAsync(request.Message, result, cancellationToken);
         return Ok(ApiResponse<AiCopilotResponseDto>.Ok(result));
     }
 

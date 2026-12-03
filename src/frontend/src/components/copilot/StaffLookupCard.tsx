@@ -1,7 +1,7 @@
 import { Button } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { sendRoleCopilotMessage } from '../../api/aiCopilotApi';
-import { DataTable, InlineError, type DataTableColumn } from '../common';
+import { DataTable, InlineError, MetricStrip, type DataTableColumn } from '../common';
 import { getApiErrorMessage } from '../../utils/apiError';
 import { formatDateOnly } from '../../utils/formatters';
 import styles from './StaffLookupCard.module.css';
@@ -10,6 +10,7 @@ type Action = { label: string; route: string };
 type ResultRow = { cells: string[]; actions?: Action[] | null };
 type ResultTable = { title?: string; columns: string[]; rows: ResultRow[] };
 type Choice = { name: string; detail: string; query?: string };
+type Metric = { label: string; value: string; hint?: string | null };
 type LookupData = {
     summary: string;
     tables: ResultTable[];
@@ -18,6 +19,7 @@ type LookupData = {
     actions?: Action[];
     suggestions?: string[];
     choices?: Choice[];
+    metrics?: Metric[] | null;
 };
 
 function lookupData(value: unknown): LookupData | null {
@@ -26,7 +28,7 @@ function lookupData(value: unknown): LookupData | null {
     return typeof data.summary === 'string' && Array.isArray(data.tables) ? data as LookupData : null;
 }
 
-const localAction = /^(?:\/doctor\/(?:visits|appointments)\/\d+\/examination(?:\?tab=(?:encounter|history|diagnostics))?|\/reception(?:\/appointments(?:\?appointmentId=\d+)?|\/change-requests\?requestId=\d+)?|\/admin\/billing\?fromDate=\d{4}-\d{2}-\d{2}&toDate=\d{4}-\d{2}-\d{2})$/;
+const localAction = /^(?:\/doctor\/(?:visits|appointments)\/\d+\/examination(?:\?tab=(?:encounter|history|diagnostics))?|\/reception(?:\/appointments(?:\?appointmentId=\d+)?|\/change-requests\?requestId=\d+)?|\/admin\/(?:billing|ai-unanswered)\?fromDate=\d{4}-\d{2}-\d{2}&toDate=\d{4}-\d{2}-\d{2})$/;
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
 
 function LookupActions({ actions }: { actions?: Action[] | null }) {
@@ -92,6 +94,8 @@ export function StaffLookupCard({ data, onChoose, summaryAlreadyVisible = false 
 
     return <div className={styles.card}>
         {!summaryAlreadyVisible && <strong>{initial.summary}</strong>}
+        {!!initial.metrics?.length && <MetricStrip ariaLabel="Số liệu chính" className={styles.metrics}
+            items={initial.metrics.map(metric => ({ label: metric.label, value: metric.value, hint: metric.hint ?? undefined }))} />}
         {[initial, ...pages].map((page, pageIndex) => <div className={styles.results} key={pageIndex}>
             {page.tables.filter(table => pageIndex === 0 || table.rows.length > 0).map((table, index) =>
                 <LookupTable key={table.title ?? index} table={table} />)}

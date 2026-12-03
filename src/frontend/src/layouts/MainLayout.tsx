@@ -8,7 +8,7 @@ import {
     LayoutDashboard, CalendarDays, CalendarCheck,
     History, Users, Stethoscope,
     ShieldPlus, LogOut, Menu as MenuIcon, X, ShieldAlert, Pill, Package, Calendar,
-    Receipt, TrendingUp, FlaskConical, Building2, UserPlus, Timer
+    Receipt, TrendingUp, FlaskConical, Building2, UserPlus, Timer, MessageSquareWarning
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { NotificationBell } from '../components/common/NotificationBell';
@@ -54,6 +54,7 @@ const NAV_BY_ROLE: Record<string, NavEntry[]> = {
         { to: '/admin/work-schedules', icon: CalendarCheck, label: 'Lịch trực & khung giờ' },
         { to: '/admin/leaves', icon: CalendarDays, label: 'Duyệt nghỉ phép' },
         { to: '/admin/audit-logs', icon: History, label: 'Nhật ký hệ thống' },
+        { to: '/admin/ai-unanswered', icon: MessageSquareWarning, label: 'Câu hỏi chưa trả lời được' },
     ],
     Pharmacist: [
         { to: '/pharmacy', icon: LayoutDashboard, label: 'Bàn làm việc' },

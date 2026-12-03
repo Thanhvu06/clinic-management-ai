@@ -2,6 +2,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using ClinicManagement.Application.AI.DTOs;
 using ClinicManagement.Application.AI.Interfaces;
+using ClinicManagement.Application.AI.Unanswered;
 using ClinicManagement.Application.Common.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,10 +14,12 @@ namespace ClinicManagement.Api.Controllers.AI;
 public class AiSpecialtyController : ControllerBase
 {
     private readonly IAiSpecialtyService _aiSpecialtyService;
+    private readonly IAiUnansweredQuestionService _unanswered;
 
-    public AiSpecialtyController(IAiSpecialtyService aiSpecialtyService)
+    public AiSpecialtyController(IAiSpecialtyService aiSpecialtyService, IAiUnansweredQuestionService unanswered)
     {
         _aiSpecialtyService = aiSpecialtyService;
+        _unanswered = unanswered;
     }
 
     [HttpPost("specialty-suggestions")]
@@ -53,7 +56,17 @@ public class AiSpecialtyController : ControllerBase
             return Ok(ApiResponse<AiChatResponseDto>.Ok(new AiChatResponseDto { Reply = "Dữ liệu không hợp lệ." }));
         }
 
-        var result = await _aiSpecialtyService.ChatAsync(request, cancellationToken);
+        AiChatResponseDto result;
+        try
+        {
+            result = await _aiSpecialtyService.ChatAsync(request, cancellationToken);
+        }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            await _unanswered.RecordErrorAsync(AiUnansweredChannels.PatientChat, "Patient", request.Message, CancellationToken.None);
+            throw;
+        }
+        await _unanswered.RecordPatientTurnAsync(request.Message, result, cancellationToken);
 
         return Ok(ApiResponse<AiChatResponseDto>.Ok(result, "Xử lý thành công."));
     }
