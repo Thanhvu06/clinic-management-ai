@@ -41,7 +41,7 @@ export async function login(page, actor, route) {
 }
 
 export async function withPage(browser, action) {
-    const context = await browser.newContext({ baseURL: 'http://127.0.0.1:5175', timezoneId: 'Asia/Ho_Chi_Minh' });
+    const context = await browser.newContext({ baseURL: 'http://127.0.0.1:' + process.env.SURVEY_WEB_PORT, timezoneId: 'Asia/Ho_Chi_Minh' });
     const page = await context.newPage();
     try {
         return await action(page);

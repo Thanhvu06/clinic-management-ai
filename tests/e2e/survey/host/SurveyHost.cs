@@ -40,7 +40,7 @@ internal sealed class SurveyHost(DateTime utcNow) : WebApplicationFactory<global
             ?? throw new InvalidOperationException("Set SURVEY_NOW via Playwright."), CultureInfo.InvariantCulture,
             DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal);
         await using var host = new SurveyHost(now);
-        host.UseKestrel(options => options.Listen(IPAddress.Loopback, 5260));
+        host.UseKestrel(options => options.Listen(IPAddress.Loopback, Port("SURVEY_API_PORT", 5260)));
         using var client = host.CreateClient();
         await using (var scope = host.Services.CreateAsyncScope())
         {
@@ -55,6 +55,9 @@ internal sealed class SurveyHost(DateTime utcNow) : WebApplicationFactory<global
         await host.Services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping.WaitAsync();
     }
 
+    private static int Port(string name, int fallback) =>
+        int.TryParse(Environment.GetEnvironmentVariable(name), out var port) ? port : fallback;
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
@@ -63,7 +66,7 @@ internal sealed class SurveyHost(DateTime utcNow) : WebApplicationFactory<global
         builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
             new Dictionary<string, string?>
             {
-                ["AllowedOrigins:0"] = "http://127.0.0.1:5175",
+                ["AllowedOrigins:0"] = "http://127.0.0.1:" + Port("SURVEY_WEB_PORT", 5175),
                 ["AiProvider:IsEnabled"] = "false",
                 ["Rag:IsEnabled"] = "false"
             }));
