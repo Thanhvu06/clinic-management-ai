@@ -129,6 +129,9 @@ public sealed class SurveyDatasetSeedTests
         var monthNoShows = await db.Appointments.AsNoTracking().Where(a => a.Status == AppointmentStatus.NoShow && a.AppointmentDate >= monthStart)
             .GroupBy(a => a.SpecialtyId).Select(g => g.Count()).OrderByDescending(c => c).ToListAsync();
         Assert.True(monthNoShows.Count >= 2 && monthNoShows[0] > monthNoShows[1], "Tháng này cần một khoa vắng mặt nhiều nhất rõ ràng");
+        var monthPast = await db.Appointments.AsNoTracking().Where(a => a.AppointmentDate >= monthStart && a.AppointmentDate < today)
+            .Select(a => a.Status).ToListAsync();
+        Assert.InRange(monthPast.Count(s => s == AppointmentStatus.NoShow) / (double)monthPast.Count, 0.05, 0.15);
 
         var completedWithoutRecord = await db.Appointments.CountAsync(a => a.Status == AppointmentStatus.Completed &&
             (a.PatientVisit == null || a.PatientVisit.VisitSummary == null || a.PatientVisit.VitalSigns == null ||

@@ -115,10 +115,10 @@ public static partial class SurveyDatasetSeed
         // The current month can be only a few days old, so it gets its share first with one clearly leading department.
         var monthStart = new DateOnly(state.Today.Year, state.Today.Month, 1);
         var month = random.Where(b => b.Slot.SlotDate >= monthStart).ToList();
-        var monthTarget = Math.Min(noShowTarget, Math.Max(4, (int)Math.Round(month.Count * 0.12)));
+        var monthTarget = Math.Min(noShowTarget, Math.Max(month.Count >= 15 ? 2 : 0, (int)Math.Round(month.Count * 0.11)));
         var leader = month.Where(Eligible).GroupBy(b => b.Specialty.SpecialtyCode).Where(g => g.Count() >= 2)
             .OrderByDescending(g => SurveyCatalog.NoShowWeight[g.Key]).FirstOrDefault();
-        for (var marked = 0; leader != null && marked < 3 && monthTarget > 0 && leader.FirstOrDefault(Eligible) is { } next; marked++, monthTarget--)
+        for (var marked = 0; leader != null && marked < (monthTarget > 3 ? 3 : 2) && monthTarget > 0 && leader.FirstOrDefault(Eligible) is { } next; marked++, monthTarget--)
             MarkNoShow(next);
         var monthSpecialties = new HashSet<string>(leader is null ? [] : [leader.Key]);
         while (monthTarget-- > 0 && month.Where(b => Eligible(b) && !monthSpecialties.Contains(b.Specialty.SpecialtyCode)).ToList() is { Count: > 0 } others)
@@ -126,7 +126,8 @@ public static partial class SurveyDatasetSeed
             PickWeighted(others);
             monthSpecialties.UnionWith(month.Where(b => b.Status == AppointmentStatus.NoShow).Select(b => b.Specialty.SpecialtyCode));
         }
-        while (noShowTarget > 0 && random.Where(Eligible).ToList() is { Count: > 0 } candidates)
+        // The month already has its share; the rest of the quota goes to earlier weeks only.
+        while (noShowTarget > 0 && random.Where(b => b.Slot.SlotDate < monthStart && Eligible(b)).ToList() is { Count: > 0 } candidates)
             PickWeighted(candidates);
         foreach (var booking in random.Where(b => b.Status == AppointmentStatus.Completed).Take(cancelTarget))
             booking.Status = AppointmentStatus.Cancelled;
