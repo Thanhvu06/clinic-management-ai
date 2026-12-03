@@ -18,7 +18,8 @@ internal sealed record StaffLookupTable(string? Title, string[] Columns, IReadOn
 internal sealed record StaffLookupChoice(string Name, string Detail, string? Query = null);
 internal sealed record StaffLookupCard(
     string Summary, StaffLookupTable[] Tables, string? Query = null, int? NextPage = null,
-    StaffLookupAction[]? Actions = null, string[]? Suggestions = null, StaffLookupChoice[]? Choices = null);
+    StaffLookupAction[]? Actions = null, string[]? Suggestions = null, StaffLookupChoice[]? Choices = null,
+    StaffLookupMetric[]? Metrics = null);
 
 public sealed partial class RoleCopilotToolHandler
 {
@@ -84,6 +85,8 @@ public sealed partial class RoleCopilotToolHandler
             return await SummarizeDoctorCaseByCodeAsync(context, facilities, DisplayCodeSearch.Canonical(request), ct);
         if (name == "admin.compare_revenue")
             return await CompareStaffRevenueAsync(request, ct);
+        if (name == "doctor.period_stats")
+            return await GetDoctorPeriodStatsAsync(context, facilities, request, ct);
         var period = StaffCopilotPeriod.Parse(request, _clock.VietnamToday,
             usePreviousYearForFutureMonth: name == "admin.revenue_by_department");
         if (period is null)
@@ -101,9 +104,14 @@ public sealed partial class RoleCopilotToolHandler
             "admin.list_open_visits" => await ListOpenVisitsAsync(period, request, page, ct),
             "admin.revenue_by_department" => await GetStaffRevenueAsync(period, request, Flag(root, "byDepartment"), page, ct),
             "admin.analyze_no_shows" => await AnalyzeNoShowsAsync(period, request, page, ct),
+            "admin.unanswered_questions" => await ListUnansweredQuestionsAsync(WeekWhenDefault(period), ct),
+            "admin.operational_suggestions" => await GetOperationalSuggestionsAsync(WeekWhenDefault(period), ct),
             _ => StaffLookupUnknown()
         };
     }
+
+    private StaffCopilotPeriod WeekWhenDefault(StaffCopilotPeriod period) =>
+        period.IsDefault ? StaffCopilotPeriod.Parse("tuan nay", _clock.VietnamToday)! : period;
 
     private static AiToolExecutionResult StaffLookupUnknown() =>
         AiToolExecutionResult.Failed("UNKNOWN_TOOL", "Trợ lý chưa hỗ trợ tra cứu này.");
@@ -112,10 +120,10 @@ public sealed partial class RoleCopilotToolHandler
 
     private AiToolExecutionResult StaffTable(StaffCopilotPeriod period, string summary, StaffLookupTable[] tables,
         string? query = null, int? nextPage = null, StaffLookupAction[]? actions = null, string[]? suggestions = null,
-        StaffLookupChoice[]? choices = null, string? title = null)
+        StaffLookupChoice[]? choices = null, string? title = null, StaffLookupMetric[]? metrics = null)
     {
         var message = $"{title ?? period.Label}\n{summary}";
-        return Completed(new StaffLookupCard(summary, tables, nextPage.HasValue ? query : null, nextPage, actions, suggestions, choices),
+        return Completed(new StaffLookupCard(summary, tables, nextPage.HasValue ? query : null, nextPage, actions, suggestions, choices, metrics),
             "staff_lookup", message);
     }
 

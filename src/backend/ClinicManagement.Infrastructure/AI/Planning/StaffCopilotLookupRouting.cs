@@ -43,6 +43,8 @@ internal static class StaffCopilotLookupRouting
                 @"\b(?:tim|tra cuu|tom tat(?: ho so)?)\s+(?:(?:benh nhan|nguoi benh)\s+|(?=bn\s*\d))(?<name>.+)$");
             if (patient.Success && !Has(@"\b(?:tiep theo|hien tai|dang mo|dang kham|cho kham)\b"))
                 return Read("doctor.find_patient_history", AiChatIntentTypes.PatientSummary, new { query = text, patient = patient.Groups["name"].Value });
+            if (IsDoctorPeriodStats(text))
+                return Read("doctor.period_stats", AiChatIntentTypes.QueueLookup, new { query = text });
             if (Has(@"\b(?:lich lam viec|lich truc|ca truc|nghi phep)\b") ||
                 Has(@"^(?:hom nay toi kham ai|danh sach benh nhan hom nay)[?!.]*$") ||
                 Has(@"\b(?:benh nhan|nguoi benh|luot)\b") && Has(@"\b(?:cho kham|cho den luot|tiep theo|ke tiep)\b") &&
@@ -79,6 +81,11 @@ internal static class StaffCopilotLookupRouting
         }
 
         if (Has(@"\b(?:xoa|sua|cap nhat|chinh sua|vo hieu hoa)\b")) return null;
+        if (Has(@"\b(?:bot|tro ly|chatbot|chat bot|copilot)\b") &&
+            Has(@"\b(?:(?:khong|chua) (?:tra loi|hieu|ho tro)|tra loi (?:khong|chua) duoc|bi loi)\b"))
+            return Read("admin.unanswered_questions", AiChatIntentTypes.AdminMetrics, new { query = text });
+        if (Has(@"\b(?:can cai thien|cai thien gi|cai thien (?:van hanh|tuan|thang|hom)|goi y van hanh|van de van hanh|diem nghen)\b"))
+            return Read("admin.operational_suggestions", AiChatIntentTypes.AdminMetrics, new { query = text });
         if (Has(@"\b(?:luot|ca) kham\b") && Has(@"\bdang mo\b"))
             return Read("admin.list_open_visits", AiChatIntentTypes.AdminMetrics, new { query = text });
         if (Has(@"\b(?:vang mat|bo hen|no[ -]?show)\b") &&
@@ -96,6 +103,15 @@ internal static class StaffCopilotLookupRouting
             return Read("admin.compare_overview", AiChatIntentTypes.AdminMetrics, new { query = text });
         }
         return null;
+    }
+
+    private static bool IsDoctorPeriodStats(string text)
+    {
+        bool Has(string pattern) => Regex.IsMatch(text, pattern, RegexOptions.CultureInvariant);
+        if (Has(@"\b(?:benh nhan|nguoi benh|luot) (?:tiep theo|ke tiep)\b")) return false;
+        return Has(@"\b(?:thong ke|so voi|so sanh|thoi gian kham trung binh|tai kham|chan doan (?:nhieu|pho bien|hay gap)|thuoc (?:da ke|ke nhieu|hay ke))\b") ||
+            Has(@"\b(?:thang|quy) (?:nay|truoc)\b|\bthang \d{1,2}(?:/\d{4})?\b") &&
+            Has(@"\b(?:kham (?:duoc )?bao nhieu|bao nhieu (?:ca|luot|benh nhan))\b");
     }
 
     private static bool UsesExistingRevenuePeriod(string text)
