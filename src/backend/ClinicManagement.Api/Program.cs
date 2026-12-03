@@ -26,7 +26,8 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 
 var resetDemo = args.Contains("--reset-demo", StringComparer.Ordinal);
-var builder = WebApplication.CreateBuilder(args.Where(arg => arg != "--reset-demo").ToArray());
+var createSurveyDb = args.Contains(SurveyDatabaseCommand.Argument, StringComparer.Ordinal);
+var builder = WebApplication.CreateBuilder(args.Where(arg => arg != "--reset-demo" && arg != SurveyDatabaseCommand.Argument).ToArray());
 var aiRateLimitOptions = builder.Configuration
     .GetSection(AiRateLimitOptions.SectionName)
     .Get<AiRateLimitOptions>() ?? new AiRateLimitOptions();
@@ -41,6 +42,20 @@ var connectionString = builder.Configuration.GetConnectionString("ClinicManageme
 if (resetDemo)
 {
     try { DemoResetCommand.Validate(builder.Environment.EnvironmentName, connectionString); }
+    catch (InvalidOperationException error)
+    {
+        Console.Error.WriteLine(error.Message);
+        Environment.ExitCode = 1;
+        return;
+    }
+}
+if (createSurveyDb)
+{
+    try
+    {
+        SurveyDatabaseCommand.Validate(builder.Environment.EnvironmentName,
+            builder.Configuration.GetValue<bool>(ClinicManagement.Infrastructure.Persistence.Survey.SurveyDatasetSeed.ConfigurationKey), connectionString);
+    }
     catch (InvalidOperationException error)
     {
         Console.Error.WriteLine(error.Message);
@@ -353,6 +368,16 @@ var app = builder.Build();
 if (resetDemo)
 {
     await DemoResetCommand.RunAsync(app, connectionString);
+    return;
+}
+if (createSurveyDb)
+{
+    try { await SurveyDatabaseCommand.RunAsync(app, connectionString); }
+    catch (InvalidOperationException error)
+    {
+        Console.Error.WriteLine(error.Message);
+        Environment.ExitCode = 1;
+    }
     return;
 }
 // Validate configuration before database work or accepting any requests.

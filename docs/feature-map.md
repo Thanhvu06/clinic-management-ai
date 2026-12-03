@@ -209,6 +209,13 @@
 - Test: [ExpiryRuleTests.cs](../src/backend/ClinicManagement.IntegrationTests/ExpiryRuleTests.cs), [ExpiryApiTests.cs](../src/backend/ClinicManagement.IntegrationTests/ExpiryApiTests.cs), [ExpiryWorkerTests.cs](../src/backend/ClinicManagement.IntegrationTests/ExpiryWorkerTests.cs), [expiryRules.test.tsx](../src/frontend/src/test/expiryRules.test.tsx).
 - Mốc, trạng thái và cách vận hành: [Quy tắc hết hạn](expiry-rules.md).
 
+## Dữ liệu khảo sát người dùng (DB QA khảo sát)
+
+- Seed: [Survey](../src/backend/ClinicManagement.Infrastructure/Persistence/Survey); lệnh `--create-survey-db`: [SurveyDatabaseCommand.cs](../src/backend/ClinicManagement.Api/SurveyDatabaseCommand.cs).
+- Cấu hình: cờ `DemoSeed:SurveyDataset` (chỉ Development).
+- Test: [SurveyDatasetSeedTests.cs](../src/backend/ClinicManagement.IntegrationTests/SurveyDatasetSeedTests.cs).
+- Cách tạo lại DB: [Reset demo và DB khảo sát](demo-reset.md).
+
 ## Trợ lý AI đặt lịch
 
 **Vùng cấm, cần mở khóa.**
