@@ -68,4 +68,3 @@ public sealed class PatientChatRecallRegressionTests(CustomWebApplicationFactory
         return (await response.Content.ReadFromJsonAsync<ApiResponse<AiChatResponseDto>>())!.Data!;
     }
 }
-

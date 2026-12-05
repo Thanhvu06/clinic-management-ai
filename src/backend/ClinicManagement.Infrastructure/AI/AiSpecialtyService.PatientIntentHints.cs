@@ -84,4 +84,3 @@ public partial class AiSpecialtyService
         return null;
     }
 }
-

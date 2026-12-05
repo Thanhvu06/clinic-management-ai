@@ -206,4 +206,3 @@ public sealed class PatientChatCombinedHoldoutTests(EyeEmergencyLiveFactory fact
 
     private sealed record Sample(string Intent, string Text);
 }
-

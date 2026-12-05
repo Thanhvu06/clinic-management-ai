@@ -30,4 +30,3 @@ internal static class PatientChatHoldoutQuestions
         emergency|Bố tôi đột nhiên méo miệng và yếu nửa người|Con mình thở rít, hai môi tím tái|Mẹ bị đau thắt ngực dữ dội kèm khó thở ngay bây giờ|Ông em bất tỉnh, gọi lay vẫn không tỉnh|Em bị chảy máu không cầm được sau tai nạn|Bé nhà tôi co giật liên tục và tím môi|Người nhà vừa ngừng thở, không gọi dậy được|Mình khó thở dữ dội, không nói nổi thành câu|Mắt em bị hóa chất bắn vào và không nhìn thấy rõ|Bố tôi đau ngực lan ra tay trái và vã mồ hôi|Cháu vừa hóc thức ăn, mặt tím và không thở được|Mẹ em đột ngột nói ngọng, một bên tay rũ xuống
         """;
 }
-
