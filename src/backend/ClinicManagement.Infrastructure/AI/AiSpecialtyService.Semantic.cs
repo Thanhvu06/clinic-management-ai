@@ -21,9 +21,17 @@ public partial class AiSpecialtyService
         if (!AcceptsFollowUp(request) || !string.IsNullOrWhiteSpace(request.DraftId) ||
             NoShowPolicyAnswer.IsLockQuestion(message)) return null;
         var text = AiTextNormalizer.NormalizeForComparison(message);
-        if (_semanticRouter is null || classification.IsClear && intent != AiChatIntentTypes.UnclearOrOutOfScope ||
+        if (IsFreshKnowledgeQuestion(request) && !classification.IsCorrection &&
+            await ResolvePatientIntentHintsAsync(request, message, text, version, ct) is { } hinted)
+            return hinted;
+
+        var unclear = !classification.IsClear || intent == AiChatIntentTypes.UnclearOrOutOfScope;
+        var availableToRecover = IsFreshKnowledgeQuestion(request) && !classification.IsCorrection &&
+            intent is AiChatIntentTypes.StartBooking or AiChatIntentTypes.ProvideReason;
+        if (_semanticRouter is null || !unclear && !availableToRecover ||
             SymptomSpecialtyRules.HasSymptom(message) || SymptomSpecialtyRules.HasNamedSpecialty(message)) return null;
         var match = await _semanticRouter.MatchAsync(message, AiActorRole.Patient, ct);
+        if (!unclear && match is not { OutsideRole: false, OutsideDomain: false, Route: not null }) return null;
         if (match?.OutsideRole == true)
         {
             var response = SemanticResponse("SemanticRoleDenied", AiChatIntentTypes.UnclearOrOutOfScope);
@@ -40,24 +48,30 @@ public partial class AiSpecialtyService
 
         var route = match?.Route?.Name;
         if (route?.StartsWith("SP", StringComparison.Ordinal) == true)
-            return await ResolveSemanticSpecialtyAsync(route, version, ct);
+            return CareDescription.IsMatch(text) ? await ResolveSemanticSpecialtyAsync(route, version, ct) : null;
         var record = PatientRecordTopics.FirstOrDefault(topic => topic.Read.Tool == route).Read;
         if (record is not null)
-        {
-            var filters = PatientReadFilters.FromText(text, record.Tool, _dateTimeProvider.VietnamToday, out var invalidDate);
-            return await RunPatientReadAsync(request, record, filters.ArgumentsJson(), invalidDate, version, ct);
-        }
+            return await ResolveSemanticPatientReadAsync(request, record, text, version, ct);
 
         return route switch
         {
             "patient.get_my_appointments" => await HandleViewAppointmentsAsync(request, version, ct),
             "clinic.pricing" => await HandlePricingInquiryAsync(request, message, version, ct),
             "clinic.information" => await HandleFacilityInquiryAsync(request, message, version, ct),
-            "patient.reschedule" => await ResolveAppointmentChangeAsync(request, text, "reschedule", version, ct),
-            "patient.cancel" => await ResolveAppointmentChangeAsync(request, text, "cancel", version, ct),
+            "patient.reschedule" when !NegativeAppointment.IsMatch(text) =>
+                await ResolveAppointmentChangeAsync(request, text, "reschedule", version, ct),
+            "patient.cancel" when !NegativeAppointment.IsMatch(text) =>
+                await ResolveAppointmentCancelAsync(request, ReadAppointmentCancelTarget(message), version, ct),
             "patient.book" => SemanticBooking(version),
             _ => null
         };
+    }
+
+    private Task<AiChatResponseDto> ResolveSemanticPatientReadAsync(AiChatRequestDto request, PatientRead read,
+        string text, int version, CancellationToken ct)
+    {
+        var filters = PatientReadFilters.FromText(text, read.Tool, _dateTimeProvider.VietnamToday, out var invalidDate);
+        return RunPatientReadAsync(request, read, filters.ArgumentsJson(), invalidDate, version, ct);
     }
 
     private static bool HasClinicalVocabulary(string message) => KnowledgeQuestionPolicy.HasSymptoms(message) ||
