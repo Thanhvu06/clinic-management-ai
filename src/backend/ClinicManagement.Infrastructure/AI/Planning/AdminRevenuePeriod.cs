@@ -48,9 +48,9 @@ internal static class AdminRevenuePeriod
             period = $"last_{count}_days";
         }
         else if (text.Contains("hom qua")) period = "yesterday";
-        else if (text.Contains("tuan nay")) period = "this_week";
-        else if (text.Contains("thang truoc")) period = "last_month";
-        else if (text.Contains("thang nay")) period = "this_month";
+        else if (text.Contains("tuan nay") || text.Contains("tuan hien tai")) period = "this_week";
+        else if (text.Contains("thang truoc") || text.Contains("thang vua roi")) period = "last_month";
+        else if (text.Contains("thang nay") || text.Contains("thang hien tai")) period = "this_month";
         return true;
     }
 
