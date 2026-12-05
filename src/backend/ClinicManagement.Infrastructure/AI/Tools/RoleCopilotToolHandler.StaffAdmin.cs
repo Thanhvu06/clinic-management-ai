@@ -213,7 +213,10 @@ public sealed partial class RoleCopilotToolHandler
             p.Amount,
             Department = p.Invoice.PatientVisit != null ? p.Invoice.PatientVisit.Department.Name :
                 p.Invoice.Appointment != null && p.Invoice.Appointment.PatientVisit != null ? p.Invoice.Appointment.PatientVisit.Department.Name :
-                p.Invoice.Appointment != null ? p.Invoice.Appointment.Specialty.Name : "Chưa xác định khoa"
+                p.Invoice.Appointment != null ? p.Invoice.Appointment.Specialty.Name :
+                p.Invoice.HealthPackageRegistration != null ? p.Invoice.HealthPackageRegistration.PatientVisits
+                    .OrderBy(v => v.CheckedInAtUtc).ThenBy(v => v.Id).Select(v => v.Department.Name).FirstOrDefault() ?? "Chưa xác định khoa" :
+                "Chưa xác định khoa"
         }).ToListAsync(ct);
         var breakdown = payments.GroupBy(p => p.Department).Select(g => new { Name = g.Key, Total = g.Sum(p => p.Amount), Count = g.Count() })
             .OrderByDescending(g => g.Total).ThenBy(g => g.Name).ToArray();
