@@ -18,7 +18,7 @@ public partial class AiSpecialtyService
         if (early && await ResolveBookingPolicyAsync(request, message, version, ct) is { } policy) return policy;
         var expanded = ClinicQuestionNormalizer.Expand(message);
         var fresh = IsFreshKnowledgeQuestion(request);
-        if (ClinicKnowledgeGatePolicy.IsOutsideClinic(expanded)) return null;
+        if (ClinicKnowledgeGatePolicy.IsOutsideClinic(expanded) || !early && fresh && IsOwnReadRequest(message)) return null;
         if (early && fresh && ClinicKnowledgeGatePolicy.CanUseSemanticFallback(expanded) &&
             (!classification.IsClear || !string.Equals(expanded, message, StringComparison.Ordinal)) &&
             ClinicKnowledgeGatePolicy.InformationTopic(expanded) is { } topic && topic != ClinicInformationTopic.None)

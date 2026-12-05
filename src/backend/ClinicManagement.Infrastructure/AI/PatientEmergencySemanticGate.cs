@@ -35,14 +35,20 @@ public sealed class PatientEmergencySemanticGate(
         return true;
     }
 
-    internal async Task<bool> IsEmergencyAsync(string? message, CancellationToken ct)
+    internal async Task<bool> IsEmergencyAsync(string? message, CancellationToken ct) =>
+        await ClassifyAsync(message, ct) == SemanticUrgency.Emergency;
+
+    internal async Task<SemanticUrgency> ClassifyAsync(string? message, CancellationToken ct) =>
+        await ScoreAsync(message, ct) is { } score ? Classify(score, message) : SemanticUrgency.None;
+
+    internal async Task<(double Emergency, double Routine)?> ScoreAsync(string? message, CancellationToken ct)
     {
         var index = Volatile.Read(ref _index);
-        if (index is null) return false;
+        if (index is null) return null;
         var text = KnowledgePrivacyMask.Mask(message).Trim();
-        if (text.Length == 0) return false;
+        if (text.Length == 0) return null;
         var response = await embeddings.EmbedAsync([text], ct, QueryBudget);
-        return ValidVectors(response.Value, 1, index[0].Length) && IsEmergency(Score(index, response.Value![0]));
+        return ValidVectors(response.Value, 1, index[0].Length) ? Score(index, response.Value![0]) : null;
     }
 
     internal static (double Emergency, double Routine) Score(float[][] index, float[] query)
@@ -62,7 +68,25 @@ public sealed class PatientEmergencySemanticGate(
     internal static bool IsEmergency((double Emergency, double Routine) score) =>
         score.Emergency >= 0.62 && score.Emergency - score.Routine >= 0.03;
 
+    // Between the base threshold and HighThreshold the nearest example is often an ordinary
+    // complaint worded like an emergency, so that band only escalates with a danger cue.
+    // 0.66 is the highest value that kept every emergency in the training leave-one-out run and
+    // the #231 split; 0.68 already loses two #231 emergencies that carry no cue word.
+    internal const double HighThreshold = 0.66;
+
+    internal static SemanticUrgency Classify((double Emergency, double Routine) score, string? message) =>
+        !IsEmergency(score) ? SemanticUrgency.None
+        : score.Emergency >= HighThreshold || AiSafetyGuard.HasDangerCue(message) ? SemanticUrgency.Emergency
+        : SemanticUrgency.Watch;
+
     internal static bool ValidVectors(float[][]? vectors, int count, int dimension) =>
         dimension > 0 && vectors?.Length == count && vectors.All(vector =>
             vector?.Length == dimension && vector.All(float.IsFinite) && vector.Any(value => value != 0));
+}
+
+internal enum SemanticUrgency
+{
+    None,
+    Watch,
+    Emergency
 }

@@ -129,9 +129,15 @@ public sealed partial class AiSafetyGuard(PatientEmergencySemanticGate? semantic
         if (semantic is null)
             return deterministic;
 
-        return await semantic.IsEmergencyAsync(message, ct)
-            ? new AiSafetyGuardResult { IsEmergency = true, MatchedCategory = "dấu hiệu nguy hiểm theo ngữ nghĩa" }
-            : deterministic;
+        return await semantic.ClassifyAsync(message, ct) switch
+        {
+            SemanticUrgency.Emergency => new AiSafetyGuardResult { IsEmergency = true, MatchedCategory = "dấu hiệu nguy hiểm theo ngữ nghĩa" },
+            SemanticUrgency.Watch => new AiSafetyGuardResult
+            {
+                IsPromptInjection = deterministic.IsPromptInjection, MatchedCategory = deterministic.MatchedCategory, NeedsEmergencyWatch = true
+            },
+            _ => deterministic
+        };
     }
 
     private static bool IsMildFoodPoisoningMention(string text, IReadOnlyList<TextToken> tokens, PhraseMatch poisoning) =>
