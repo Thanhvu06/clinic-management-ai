@@ -88,25 +88,35 @@ public sealed partial class RoleCopilotToolHandler
         var amounts = await StaffPayments(current).Select(p => p.Amount).ToListAsync(ct);
         var baseline = await StaffPayments(previous).Select(p => p.Amount).ToListAsync(ct);
         var total = amounts.Sum();
-        var note = StaffPeriodComparison.DataStartNote(await EarliestPaymentDateAsync(ct), previous);
+        var earliest = await EarliestPaymentDateAsync(ct);
+        var noData = StaffPeriodComparison.NoPreviousDataNote(earliest, previous.To, requested, requestedPrevious, phrase);
+        var note = noData ?? StaffPeriodComparison.DataStartNote(earliest, previous);
         string[] columns = ["Chỉ số", comparison.IsPartial ? $"{comparison.CurrentLabel} ({current.Label})" : comparison.CurrentLabel,
             comparison.PreviousLabel, "Chênh lệch", "Thay đổi (%)"];
-        StaffLookupRow[] rows = [RevenueComparisonRow("Doanh thu", total, baseline.Sum(), money: true),
-            RevenueComparisonRow("Giao dịch", amounts.Count, baseline.Count, money: false)];
+        StaffLookupRow[] rows = noData is null
+            ? [RevenueComparisonRow("Doanh thu", total, baseline.Sum(), money: true),
+                RevenueComparisonRow("Giao dịch", amounts.Count, baseline.Count, money: false)]
+            : [new(["Doanh thu", Money(total), NoDataCell, "—", "—"]), new(["Giao dịch", NumberText(amounts.Count), NoDataCell, "—", "—"])];
         var summary = $"Doanh thu {Money(total)} từ {NumberText(amounts.Count)} giao dịch thành công.";
         if (comparison.IsPartial)
         {
             var full = await StaffPayments(comparison.FullPrevious).Select(p => p.Amount).ToListAsync(ct);
-            summary = $"{comparison.CurrentLabel}: doanh thu {Money(total)} từ {NumberText(amounts.Count)} giao dịch thành công, " +
+            var fullEmpty = noData is not null && full.Count == 0;
+            summary = noData is not null
+                ? $"{comparison.CurrentLabel}: doanh thu {Money(total)} từ {NumberText(amounts.Count)} giao dịch thành công."
+                : $"{comparison.CurrentLabel}: doanh thu {Money(total)} từ {NumberText(amounts.Count)} giao dịch thành công, " +
                 $"{ChangeText(total, baseline.Sum())} so với cùng số ngày kỳ trước ({Date(previous.From)} – {Date(previous.To)}: {Money(baseline.Sum())}). " +
                 $"Tham khảo cả kỳ trước ({Date(comparison.FullPrevious.From)} – {Date(comparison.FullPrevious.To)}): {Money(full.Sum())} từ {NumberText(full.Count)} giao dịch.";
             columns = [.. columns, $"Tham khảo: cả kỳ trước ({comparison.FullPrevious.Label})"];
-            rows = [rows[0] with { Cells = [.. rows[0].Cells, Money(full.Sum())] }, rows[1] with { Cells = [.. rows[1].Cells, NumberText(full.Count)] }];
+            rows = [rows[0] with { Cells = [.. rows[0].Cells, fullEmpty ? NoDataCell : Money(full.Sum())] },
+                rows[1] with { Cells = [.. rows[1].Cells, fullEmpty ? NoDataCell : NumberText(full.Count)] }];
         }
         var tables = new[] { new StaffLookupTable("So sánh doanh thu", columns, rows) };
         if (note is not null) summary += $" {note}.";
         return StaffTable(current, summary, tables);
     }
+
+    private const string NoDataCell = "Chưa có dữ liệu";
 
     private static string ChangeText(decimal value, decimal baseline) =>
         baseline == 0 ? (value == 0 ? "không đổi" : "kỳ so sánh bằng 0") :

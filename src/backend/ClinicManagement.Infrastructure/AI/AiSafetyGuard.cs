@@ -110,7 +110,23 @@ public sealed partial class AiSafetyGuard(PatientEmergencySemanticGate? semantic
     public async Task<AiSafetyGuardResult> InspectPatientAsync(string? message, CancellationToken ct = default)
     {
         var deterministic = Inspect(message);
-        if (deterministic.IsEmergency || deterministic.IsSelfHarm || semantic is null)
+        if (deterministic.IsEmergency || deterministic.IsSelfHarm)
+            return deterministic;
+
+        // The embedding gate confuses ordinary red/watery eyes with emergencies, so the
+        // eye group is decided by rules before it; dangerous eye signs stay emergencies.
+        switch (ClassifyEyeSymptoms(message))
+        {
+            case EyeSymptomKind.Danger:
+                return new AiSafetyGuardResult
+                {
+                    IsEmergency = true, IsPromptInjection = deterministic.IsPromptInjection, MatchedCategory = EyeDanger
+                };
+            case EyeSymptomKind.Routine:
+                return deterministic;
+        }
+
+        if (semantic is null)
             return deterministic;
 
         return await semantic.IsEmergencyAsync(message, ct)
