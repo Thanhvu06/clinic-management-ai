@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Alert, Button, Card, Form, Input, InputNumber, Modal, Tabs, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Form, InputNumber, Modal, Tabs, Tag, Typography } from 'antd';
+import { DateField } from '../../components/common/DateField';
 import { DollarSign, Edit, RefreshCw, CheckCircle, Clock, XCircle } from 'lucide-react';
 import { billingApi } from '../../api/billingApi';
 import { diagnosticApi } from '../../api/diagnosticApi';
@@ -124,8 +125,8 @@ export const AdminBilling: React.FC = () => {
     const modalProps = (busy: boolean) => ({ footer: null, mask: { closable: !busy }, closable: !busy, keyboard: !busy, destroyOnHidden: true });
     const revenueContent = <div className={styles.tabContent}>
         <form className={styles.filterForm} onSubmit={event => { event.preventDefault(); void fetchRevenueReport(fromDate, toDate); }}>
-            <label className={styles.dateField} htmlFor="revenueFrom"><span className={styles.dateLabel}>Từ ngày</span><Input id="revenueFrom" type="date" className={styles.dateInput} value={fromDate} onChange={event => { setFromDate(event.target.value); setRangeError(''); }} /></label>
-            <label className={styles.dateField} htmlFor="revenueTo"><span className={styles.dateLabel}>Đến ngày</span><Input id="revenueTo" type="date" className={styles.dateInput} value={toDate} onChange={event => { setToDate(event.target.value); setRangeError(''); }} /></label>
+            <label className={styles.dateField} htmlFor="revenueFrom"><span className={styles.dateLabel}>Từ ngày</span><DateField id="revenueFrom" aria-label="Từ ngày" className={styles.dateInput} value={fromDate} onChange={value => { setFromDate(value); setRangeError(''); }} /></label>
+            <label className={styles.dateField} htmlFor="revenueTo"><span className={styles.dateLabel}>Đến ngày</span><DateField id="revenueTo" aria-label="Đến ngày" className={styles.dateInput} value={toDate} onChange={value => { setToDate(value); setRangeError(''); }} /></label>
             <Button htmlType="submit">Xem báo cáo</Button>
             <Button icon={<RefreshCw size={14} />} onClick={() => { const range = recentRange(); setFromDate(range.from); setToDate(range.to); void fetchRevenueReport(range.from, range.to); }}>30 ngày gần nhất</Button>
         </form>

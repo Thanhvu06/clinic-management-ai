@@ -5,6 +5,7 @@ import { PatientAppointments } from '../pages/patient/PatientAppointments';
 import { ReceptionChangeRequests } from '../pages/reception/ReceptionChangeRequests';
 import { DialogProvider } from '../contexts/DialogContext';
 import axiosClient from '../api/axiosClient';
+import { enterDate } from './dateFieldInput';
 
 vi.mock('../api/axiosClient', () => ({
     default: {
@@ -258,9 +259,9 @@ describe('Appointment Change Request UI Workflows', () => {
             });
 
             // Find target date input and select a Sunday (2026-09-13 is Sunday)
-            const dateInput = container.querySelector('input[type="date"]') as HTMLInputElement;
+            const dateInput = container.querySelector('#reschedule-date') as HTMLInputElement;
             expect(dateInput).not.toBeNull();
-            fireEvent.change(dateInput, { target: { value: '2026-09-13' } });
+            enterDate(dateInput, '2026-09-13');
 
             await waitFor(() => {
                 expect(screen.queryByText('Phòng khám không làm việc vào Chủ nhật. Vui lòng chọn ngày khác (Thứ 2 - Thứ 7).')).not.toBeInTheDocument();

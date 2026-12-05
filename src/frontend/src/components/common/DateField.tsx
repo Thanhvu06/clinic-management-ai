@@ -13,9 +13,11 @@ type DateFieldProps = Omit<InputProps, 'value' | 'onChange' | 'type' | 'min' | '
     onChange?: (value: string) => void;
     min?: string;
     max?: string;
+    // Pages that validate the range themselves get the typed date so their own message shows; the calendar still blocks it.
+    allowOutOfRange?: boolean;
 };
 
-export function DateField({value = '', onChange, min, max, status, ...props}: DateFieldProps) {
+export function DateField({value = '', onChange, min, max, allowOutOfRange = false, status, ...props}: DateFieldProps) {
     const [draft, setDraft] = useState<{text: string; forValue: string; invalid: boolean} | null>(null);
     const [panel, setPanel] = useState<Dayjs | null>(null);
     const editing = draft?.forValue === value ? draft : null;
@@ -29,7 +31,7 @@ export function DateField({value = '', onChange, min, max, status, ...props}: Da
         const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text);
         const iso = match ? `${match[3]}-${match[2]}-${match[1]}` : '';
         const date = dayjs(iso);
-        const invalid = Boolean(text && (!iso || date.format(isoFormat) !== iso || disabledDate(date)));
+        const invalid = Boolean(text && (!iso || date.format(isoFormat) !== iso || (!allowOutOfRange && disabledDate(date))));
         setDraft(invalid ? {text, forValue: '', invalid: true} : null);
         const nextValue = invalid ? '' : iso;
         if (nextValue !== value) onChange?.(nextValue);

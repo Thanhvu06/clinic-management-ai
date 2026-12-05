@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { BookAppointment } from '../pages/patient/BookAppointment';
 import { ChatProvider } from '../contexts/ChatContext';
 import { getNextWorkingDateString } from '../utils/doctorNameHelper';
+import { enterDate, toDisplayDate } from './dateFieldInput';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), showAlert: vi.fn() }));
 vi.mock('../api/axiosClient', () => ({ default: { get: mocks.get } }));
@@ -53,7 +54,7 @@ it('uses today in Vietnam when the server returns a bookable slot for today', as
     mockSlots([available('2026-11-29', '08:00'), available(today, '16:30')]);
     const date = await chooseDoctor();
     expect(await screen.findByRole('button', { name: '16:30' })).toHaveAttribute('aria-pressed', 'false');
-    expect(date).toHaveValue(today);
+    expect(date).toHaveValue(toDisplayDate(today));
     expect(screen.queryByRole('button', { name: '08:00' })).not.toBeInTheDocument();
     expect(mocks.get).toHaveBeenCalledWith('/doctors/2/available-slots?fromDate=2026-11-27&toDate=2026-12-28&specialtyId=1');
 });
@@ -62,15 +63,15 @@ it('skips multiple empty days and shows the earliest returned day', async () => 
     mockSlots([available('2026-12-03', '08:00'), available('2026-12-01', '17:00')]);
     const date = await chooseDoctor();
     expect(await screen.findByRole('button', { name: '17:00' })).toBeInTheDocument();
-    expect(date).toHaveValue('2026-12-01');
+    expect(date).toHaveValue('01/12/2026');
 });
 
 it('keeps the previous default and the date picker when the whole range is empty', async () => {
     mockSlots([]);
     const date = await chooseDoctor();
     expect(await screen.findByText(/Bác sĩ chưa có lịch trống/)).toBeInTheDocument();
-    expect(date).toHaveValue(getNextWorkingDateString());
-    fireEvent.change(date, { target: { value: '2026-12-05' } });
+    expect(date).toHaveValue(toDisplayDate(getNextWorkingDateString()));
+    enterDate(date, '2026-12-05');
     expect(await screen.findByText(/Bác sĩ chưa có lịch trống ngày 05\/12\/2026/)).toBeInTheDocument();
 });
 
@@ -79,9 +80,9 @@ it('keeps a manual date when the earlier availability request finishes afterward
     const range = new Promise<Slot[]>(resolve => { finishRange = resolve; });
     mockSlots([available('2026-12-05', '17:00')], range);
     const date = await chooseDoctor();
-    fireEvent.change(date, { target: { value: '2026-12-05' } });
+    enterDate(date, '2026-12-05');
     expect(await screen.findByRole('button', { name: '17:00' })).toBeInTheDocument();
     await act(async () => { finishRange([available(today, '16:30')]); });
-    expect(date).toHaveValue('2026-12-05');
+    expect(date).toHaveValue('05/12/2026');
     expect(screen.queryByRole('button', { name: '16:30' })).not.toBeInTheDocument();
 });

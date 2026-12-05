@@ -7,6 +7,7 @@ import { doctorApi } from '../api/doctorApi';
 import { PackageRegistration } from '../pages/patient/PackageRegistration';
 import { DoctorAppointmentDetail } from '../pages/doctor/DoctorAppointmentDetail';
 import type { PatientClinicalContextDto } from '../types';
+import { enterDate } from './dateFieldInput';
 
 vi.mock('../api/axiosClient', () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 vi.mock('../api/doctorApi', () => ({ doctorApi: { getPatientClinicalContext: vi.fn(), getAppointmentHistory: vi.fn() } }));
@@ -36,7 +37,7 @@ describe('Package phone rule', () => {
     it.each(['09012345678', '0201234567', '0|12345678'])('blocks invalid phone %s before confirmation or submission', async phone => {
         mount(<PackageRegistration />, '/patient/health-packages/1/register', '/patient/health-packages/:id/register');
         fireEvent.click(await screen.findByRole('button', { name: 'Tiếp tục bước 2' }));
-        fireEvent.change(screen.getByLabelText('Ngày khám mong muốn'), { target: { value: '2026-10-20' } });
+        enterDate(screen.getByLabelText('Ngày khám mong muốn'), '2026-10-20');
         fireEvent.change(screen.getByLabelText('Số điện thoại liên hệ'), { target: { value: phone } });
         fireEvent.click(screen.getByRole('button', { name: 'Xem lại thông tin' }));
         expect(await screen.findByText('Số điện thoại không hợp lệ (10 chữ số, bắt đầu bằng 03/05/07/08/09).')).toBeInTheDocument();
@@ -46,7 +47,7 @@ describe('Package phone rule', () => {
     it.each(['03 1234 5678', '0512345678', '0712345678', '0812345678', '0912345678'])('accepts valid prefix and existing whitespace handling for %s', async phone => {
         mount(<PackageRegistration />, '/patient/health-packages/1/register', '/patient/health-packages/:id/register');
         fireEvent.click(await screen.findByRole('button', { name: 'Tiếp tục bước 2' }));
-        fireEvent.change(screen.getByLabelText('Ngày khám mong muốn'), { target: { value: '2026-10-20' } });
+        enterDate(screen.getByLabelText('Ngày khám mong muốn'), '2026-10-20');
         fireEvent.change(screen.getByLabelText('Số điện thoại liên hệ'), { target: { value: phone } });
         fireEvent.click(screen.getByRole('button', { name: 'Xem lại thông tin' }));
         expect(await screen.findByRole('heading', { name: 'Xác nhận thông tin đăng ký' })).toBeInTheDocument();

@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BookAppointment } from '../pages/patient/BookAppointment';
 import { ChatProvider } from '../contexts/ChatContext';
+import { enterDate } from './dateFieldInput';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), alert: vi.fn() }));
 vi.mock('../api/axiosClient', () => ({ default: { get: mocks.get, post: mocks.post } }));
@@ -36,7 +37,7 @@ describe('Booking reason and eligibility regressions', () => {
             fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Chọn bác sĩ/ }));
             fireEvent.click(await screen.findByRole('button', { name: /Nguyễn Minh/ }));
             fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Chọn giờ khám/ }));
-            fireEvent.change(screen.getByLabelText('Chọn ngày khám'), { target: { value: slot.slotDate } });
+            enterDate(screen.getByLabelText('Chọn ngày khám'), slot.slotDate);
             fireEvent.click(await screen.findByRole('button', { name: '08:00' }));
         }
         const reason = await screen.findByLabelText(/Triệu chứng hoặc lý do thăm khám/);

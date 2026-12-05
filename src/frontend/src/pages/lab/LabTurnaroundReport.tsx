@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Input, Select, Typography } from 'antd';
+import { Button, Select, Typography } from 'antd';
+import { DateField } from '../../components/common/DateField';
 import { CheckCircle2, ClipboardList, Clock, RefreshCw, Timer } from 'lucide-react';
 import { diagnosticApi } from '../../api/diagnosticApi';
 import { DataTable, EmptyState, FilterBar, InlineError, LoadingState, PageHeader, StatCard } from '../../components/common';
@@ -118,11 +119,11 @@ export const LabTurnaroundReport = ({ readOnly = false }: { readOnly?: boolean }
         <FilterBar>
             <label className={styles.field}>
                 <span className={styles.fieldLabel}>Từ ngày</span>
-                <Input type="date" className={styles.dateInput} value={draftFrom} max={draftTo || undefined} onChange={event => setDraftFrom(event.target.value)} />
+                <DateField aria-label="Từ ngày" className={styles.dateInput} value={draftFrom} max={draftTo || undefined} allowOutOfRange onChange={setDraftFrom} />
             </label>
             <label className={styles.field}>
                 <span className={styles.fieldLabel}>Đến ngày</span>
-                <Input type="date" className={styles.dateInput} value={draftTo} min={draftFrom || undefined} onChange={event => setDraftTo(event.target.value)} />
+                <DateField aria-label="Đến ngày" className={styles.dateInput} value={draftTo} min={draftFrom || undefined} allowOutOfRange onChange={setDraftTo} />
             </label>
             <div className={styles.field}>
                 <span className={styles.fieldLabel} id="lab-tat-category-label">Loại dịch vụ</span>

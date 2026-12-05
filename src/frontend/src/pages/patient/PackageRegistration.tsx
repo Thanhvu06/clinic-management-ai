@@ -9,6 +9,7 @@ import { PageHeader } from '../../components/common/PageHeader';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { LoadingState } from '../../components/common/LoadingState';
 import { InlineError } from '../../components/common/InlineError';
+import { DateField } from '../../components/common/DateField';
 import styles from './PackageRegistration.module.css';
 
 interface HealthPackage {
@@ -145,7 +146,7 @@ export const PackageRegistration: React.FC = () => {
             <h2 className={styles.stepTitle}>Thông tin liên hệ & Thời gian mong muốn</h2>
             <Form layout="vertical">
                 <Form.Item label="Ngày khám mong muốn" htmlFor="preferredDate" required validateStatus={fieldErrors.preferredDate ? 'error' : undefined} help={fieldErrors.preferredDate || undefined} extra="Chọn ngày khám từ ngày mai trở đi.">
-                    <Input type="date" id="preferredDate" min={tomorrowStr} value={preferredDate} onChange={event => { setPreferredDate(event.target.value); setFieldErrors(prev => ({ ...prev, preferredDate: '' })); }} />
+                    <DateField id="preferredDate" min={tomorrowStr} allowOutOfRange value={preferredDate} onChange={value => { setPreferredDate(value); setFieldErrors(prev => ({ ...prev, preferredDate: '' })); }} />
                 </Form.Item>
                 <Form.Item label="Số điện thoại liên hệ" htmlFor="contactPhone" required validateStatus={fieldErrors.contactPhone ? 'error' : undefined} help={fieldErrors.contactPhone || undefined} extra="Số điện thoại dùng để nhân viên lễ tân gọi điện xác nhận và gửi tin nhắn hướng dẫn.">
                     <Input type="tel" id="contactPhone" placeholder="0901234567" value={contactPhone} onChange={event => { setContactPhone(event.target.value); setFieldErrors(prev => ({ ...prev, contactPhone: '' })); }} />

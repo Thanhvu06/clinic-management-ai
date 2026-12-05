@@ -7,6 +7,7 @@ import { PatientAppointments } from '../pages/patient/PatientAppointments';
 import { PatientRevisit } from '../pages/patient/PatientRevisit';
 import { BookAppointment } from '../pages/patient/BookAppointment';
 import { ChatProvider } from '../contexts/ChatContext';
+import { isCalendarDayDisabled, openCalendar } from './dateFieldInput';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), schedule: vi.fn(), dialog: { showAlert: vi.fn(), showConfirm: vi.fn(), showToast: vi.fn() } }));
 vi.mock('../api/axiosClient', () => ({ default: { get: mocks.get } }));
@@ -46,13 +47,17 @@ it('D1 booking date minimum is the local day', async () => {
     fireEvent.click(screen.getByText('Lan'));
     fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Chọn giờ khám/ }));
     await act(async () => {});
-    expect(document.querySelector('#slotDate')).toHaveAttribute('min', '2026-10-05');
+    const bookingCalendar = await openCalendar(screen.getByLabelText('Chọn ngày khám'));
+    expect(isCalendarDayDisabled(bookingCalendar, '2026-10-04')).toBe(true);
+    expect(isCalendarDayDisabled(bookingCalendar, '2026-10-05')).toBe(false);
 });
 it('D1 reschedule minimum is the next local day', async () => {
     await act(async () => mount(<PatientAppointments />));
     fireEvent.click(screen.getByRole('button', { name: /Đổi lịch/ }));
     await act(async () => {});
-    expect(document.querySelector('input[type="date"]')).toHaveAttribute('min', '2026-10-06');
+    const rescheduleCalendar = await openCalendar(screen.getByLabelText('Chọn ngày khám mới'));
+    expect(isCalendarDayDisabled(rescheduleCalendar, '2026-10-05')).toBe(true);
+    expect(isCalendarDayDisabled(rescheduleCalendar, '2026-10-06')).toBe(false);
 });
 it('D2 appointment card displays dd/MM/yyyy', async () => {
     await act(async () => mount(<PatientAppointments />));

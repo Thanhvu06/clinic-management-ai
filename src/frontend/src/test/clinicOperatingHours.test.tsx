@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { BookAppointment } from '../pages/patient/BookAppointment';
 import { PatientAppointments } from '../pages/patient/PatientAppointments';
 import { ChatProvider } from '../contexts/ChatContext';
+import { enterDate, toDisplayDate } from './dateFieldInput';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), showAlert: vi.fn() }));
 vi.mock('../api/axiosClient', () => ({ default: { get: mocks.get, post: mocks.post } }));
@@ -32,16 +33,16 @@ it('keeps a Sunday URL and shows the late slot returned by the operating policy'
     fireEvent.click(await screen.findByRole('button', { name: /Nguyễn Minh/ }));
     fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Chọn giờ khám/ }));
     expect(await screen.findByRole('button', { name: '23:00' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Chọn ngày khám')).toHaveValue(sunday);
+    expect(screen.getByLabelText('Chọn ngày khám')).toHaveValue(toDisplayDate(sunday));
     expect(mocks.showAlert).not.toHaveBeenCalled();
 });
 
 it('requests Sunday reschedule slots from the server', async () => {
     mount(<PatientAppointments />);
     fireEvent.click(await screen.findByRole('button', { name: /Đổi lịch/ }));
-    const date = document.querySelector('input[type="date"]');
+    const date = document.querySelector('#reschedule-date');
     expect(date).not.toBeNull();
-    fireEvent.change(date!, { target: { value: sunday } });
+    enterDate(date!, sunday);
     await waitFor(() => expect(mocks.get.mock.calls.some(([url]) => String(url).includes(`fromDate=${sunday}`))).toBe(true));
     expect(await screen.findByText(/23:00/)).toBeInTheDocument();
 });
