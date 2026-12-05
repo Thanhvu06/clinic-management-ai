@@ -15,10 +15,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import axiosClient from "../../api/axiosClient";
 import styles from "./BookAppointment.module.css";
 import type { ApiResponse } from "../../types";
-import { 
-    User, Clock, Stethoscope,
-    ArrowRight, ArrowLeft, Calendar
-} from "lucide-react";
+import { User, Clock, Stethoscope, ArrowRight, ArrowLeft, Calendar } from "lucide-react";
 import {
     useChatContext,
     readPersistedBookingAttempt,
