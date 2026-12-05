@@ -63,7 +63,7 @@ public static class SymptomSpecialtyRules
             "vảy nến", "lang ben", "hắc lào", "gàu", "nứt nẻ"),
         new("SP05", "tai ... nghe tiếng ve", "tiếng ve ... tai", "tai ... bị ù", "mũi ... tắc một bên", "cuống họng ... đau", "giọng ... khàn",
             "khó nghe", "ngoáy tai", "trong tai", "tai ... chảy", "rát họng", "amidan", "mất giọng", "khàn tiếng", "hắt hơi",
-            "sổ mũi", "chảy mũi", "viêm mũi", "ngủ ngáy", "ngáy to", "hạch ... tai"),
+            "chảy mũi", "viêm mũi", "ngủ ngáy", "ngáy to", "hạch ... tai"),
         new("SP06", "tim ... hụt ... nhịp", "tim ... nện mạnh", "tim ... đập dồn", "mạch lúc nhanh lúc chậm",
             "áp lực máu", "huyết áp ... cao", "huyết áp ... thấp", "huyết áp ... lên xuống", "cao huyết áp", "điện tim",
             "nhịp tim", "nhịp ... không đều", "phù ... chân", "nhồi máu", "kiểm tra tim", "tim đập chậm", "mạch chậm"),
