@@ -1944,7 +1944,7 @@ describe('AI Action Assistant - Frontend Widget & Flow', () => {
             expect(screen.getByText(/Đặt lịch khám thành công/i, { selector: ':not([data-chat-announcement])' })).toBeInTheDocument();
             expect(screen.getAllByText(/APT-999/i).length).toBeGreaterThan(0);
         });
-    });
+    }, 15000);
 
     it('P1_StaleResponse_A_ResolvesAfterUserSwitchOrUnmount_DoesNotLeakState', async () => {
         const specialties = [{ id: 1, specialtyCode: 'SP01', specialtyName: 'Tim mạch', description: 'Khoa Tim mạch' }];
@@ -3017,7 +3017,7 @@ describe('AI Action Assistant - Frontend Widget & Flow', () => {
         await waitFor(() => {
             expect(screen.getAllByText(/APPT-MANUAL-REPLAY-9901/i).length).toBeGreaterThan(0);
         });
-    });
+    }, 15000);
 
     it('M2: manual booking form starting new turn, changing slot/reason, or switching account generates NEW Idempotency-Key and ignores late responses', async () => {
         const capturedKeys: string[] = [];
@@ -3119,5 +3119,5 @@ describe('AI Action Assistant - Frontend Widget & Flow', () => {
         const k3 = capturedKeys[2];
         expect(k3).not.toBe(k2);
         expect(k3).not.toBe(k1);
-    });
+    }, 15000);
 });

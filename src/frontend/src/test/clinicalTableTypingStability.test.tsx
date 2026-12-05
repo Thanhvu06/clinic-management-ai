@@ -33,7 +33,7 @@ it('isolates the prescription table from notes while keeping row editing and qua
         </>;
     }
     const error = vi.spyOn(console, 'error');
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(<ConfigProvider><Form /></ConfigProvider>);
     const renders = tableRender.mock.calls.length;
     const text = 'Hướng dẫn dùng thuốc theo chỉ định. '.repeat(6).slice(0, 150);
@@ -68,7 +68,7 @@ it('does not rerender clinical history and result tables for notes, but displays
             <button onClick={() => setRows([{ ...rows[0], result: { ...rows[0].result!, values: [{ ...values[0], value: 13, flag: 'High' }] } }])}>Tải kết quả mới</button>
         </>;
     }
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(<ConfigProvider><Form /></ConfigProvider>);
     const renders = tableRender.mock.calls.length;
     const text = 'Nhận xét lâm sàng và ghi chú duyệt. '.repeat(6).slice(0, 150);

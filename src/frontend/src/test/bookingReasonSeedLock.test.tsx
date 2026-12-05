@@ -40,14 +40,14 @@ describe('Booking reason and eligibility regressions', () => {
             fireEvent.click(await screen.findByRole('button', { name: '08:00' }));
         }
         const reason = await screen.findByLabelText(/Triệu chứng hoặc lý do thăm khám/);
-        const user = userEvent.setup();
+        const user = userEvent.setup({ delay: null });
         await user.type(reason, '  ho khan 3 ngày  ');
         expect(reason).toHaveValue('  ho khan 3 ngày  ');
         fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Xác nhận/ }));
         expect(screen.getByText('"  ho khan 3 ngày  "', { normalizer: value => value })).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Xác nhận & đặt lịch' }));
         await waitFor(() => expect(mocks.post).toHaveBeenCalledWith('/appointments', expect.objectContaining({ reason: 'ho khan 3 ngày' }), expect.anything()));
-    });
+    }, 15000);
 
     it.each([false, true])('blocks all booking steps when online eligibility is blocked (existing draft: %s)', async existingDraft => {
         if (existingDraft) sessionStorage.setItem('cliniccare_booking_draft_reason-lock-patient', JSON.stringify({

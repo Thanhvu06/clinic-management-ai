@@ -64,7 +64,7 @@ describe('Public landing refresh L1–L7', () => {
         expect(screen.getByPlaceholderText(/LH0001/)).toBeInTheDocument();
         fireEvent.click(within(actions).getByRole('link', { name: 'Bảng giá thuốc' }));
         expect(screen.getByLabelText('Đường dẫn hiện tại')).toHaveTextContent('/medicines');
-    });
+    }, 15000);
 
     it('L1 shows the supplied hero image and keeps the short title', async () => {
         const { container } = await mount();

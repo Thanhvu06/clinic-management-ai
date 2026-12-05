@@ -1,4 +1,4 @@
-import { appointment, button, confirmed, date, expect, login, remember, state, test } from './fixture.mjs';
+import { acknowledge, appointment, assertLoaded, button, confirmed, date, expect, login, remember, state, test } from './fixture.mjs';
 
 export async function requestChange(page) {
     const day = date(3);
@@ -11,12 +11,15 @@ export async function requestChange(page) {
         await button(card, 'Đổi lịch').click();
         const dialog = page.getByRole('dialog', { name: /Đổi lịch khám/ });
         await expect(dialog).toBeVisible();
-        await dialog.getByLabel('Chọn ngày khám mới').fill(day);
+        await assertLoaded(page, response => response.url().includes('/available-slots') && response.url().includes('fromDate=' + day),
+            () => dialog.getByLabel('Chọn ngày khám mới').fill(day));
         await expect(dialog.getByLabel('Chọn ngày khám mới')).toHaveValue(day);
         await expect(button(dialog, time)).toBeVisible();
         await button(dialog, time).click();
         await dialog.getByLabel('Lý do đổi lịch').fill(reason);
-        await button(dialog, 'Gửi yêu cầu dời lịch').click();
+        await assertLoaded(page, response => response.request().method() === 'POST' && response.url().includes('/reschedule-requests'),
+            () => button(dialog, 'Gửi yêu cầu dời lịch').click());
+        await acknowledge(page, 'Đã gửi yêu cầu dời lịch khám thành công!');
     });
     await test.step('Yêu cầu hiện ở trạng thái chờ lễ tân', async () => {
         await expect(card).toContainText(/đổi lịch chờ lễ tân duyệt/i);

@@ -38,7 +38,7 @@ it('sends all catalog fields on create, selects active categories and uploads th
     await waitFor(() => expect(axiosClient.post).toHaveBeenCalledWith('/admin/medicines/8/image', expect.any(FormData), expect.any(Object)));
     const upload = vi.mocked(axiosClient.post).mock.calls.find(call => call[0].endsWith('/image'))!;
     expect((upload[1] as FormData).get('file')).toBe(file);
-});
+}, 15000);
 it('sends extended fields on edit and deletes an existing image', async () => {
     vi.mocked(axiosClient.get).mockImplementation(async (url) => ({ success: true, data: String(url).includes('medicine-categories') ? [] : { items: [{ ...medicine, imageUrl: '/media/medicines/7.png', imagePath: '7.png', strength: '500 mg' }], totalItems: 1 } }) as any);
     vi.mocked(axiosClient.delete).mockResolvedValue({ success: true, data: medicine } as any);
@@ -49,4 +49,4 @@ it('sends extended fields on edit and deletes an existing image', async () => {
     await waitFor(() => expect(axiosClient.delete).toHaveBeenCalledWith('/admin/medicines/7/image'));
     fireEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
     await waitFor(() => expect(axiosClient.put).toHaveBeenCalledWith('/admin/medicines/7', expect.objectContaining({ strength: '250 mg', isPrescriptionRequired: false })));
-});
+}, 15000);

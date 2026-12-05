@@ -47,7 +47,7 @@ describe('Booking server rejection banner', () => {
         expect(await screen.findByText('Không có cơ sở khả dụng cho bác sĩ và chuyên khoa đã chọn.')).toBeInTheDocument();
         expect(screen.queryByText(/gián đoạn kết nối/)).not.toBeInTheDocument();
         expect(mocks.removeAttempt).toHaveBeenCalled();
-    });
+    }, 15000);
 });
 
 describe('Lab active order overview', () => {

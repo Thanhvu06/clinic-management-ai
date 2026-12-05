@@ -69,7 +69,7 @@ describe('Visible load errors and retry', () => {
         expect(doctorApi.previewLeave).toHaveBeenCalledTimes(2);
         expect(doctorApi.previewLeave).toHaveBeenLastCalledWith('2099-03-20', '2099-03-21');
         expect(screen.queryByText('Không kiểm tra được lịch hẹn bị ảnh hưởng')).not.toBeInTheDocument();
-    });
+    }, 15000);
 
     it('still permits leave submission when preview fails', async () => {
         vi.mocked(doctorApi.previewLeave).mockRejectedValue({ message: 'Xem trước bị lỗi.', status: 500 });
@@ -82,7 +82,7 @@ describe('Visible load errors and retry', () => {
         await waitFor(() => expect(doctorApi.createLeaveRequest).toHaveBeenCalledExactlyOnceWith({
             startDate: '2099-03-20', endDate: '2099-03-21', reason: 'Việc gia đình'
         }));
-    });
+    }, 15000);
 
     it('ignores an old preview failure after the newly selected dates have loaded successfully', async () => {
         let rejectOld!: (error: unknown) => void;

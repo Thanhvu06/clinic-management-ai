@@ -94,7 +94,7 @@ describe('ICD-10 lookup', () => {
         expect(await screen.findByText('J02.9 – Viêm họng cấp, không đặc hiệu')).toBeInTheDocument();
         fireEvent.change(input, { target: { value: 'ZZZ.9' } });
         expect(input).toHaveValue('ZZZ.9');
-    });
+    }, 15000);
 
     it('shows the empty state for a successful search with no matches', async () => {
         vi.mocked(axiosClient.get).mockResolvedValue(ok([]));

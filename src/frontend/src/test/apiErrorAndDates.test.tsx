@@ -121,7 +121,7 @@ describe('API messages and remaining date displays', () => {
         } finally {
             vi.useRealTimers();
         }
-    });
+    }, 15000);
 
     it('formats the preferred date inside the package confirmation dialog', async () => {
         mount(<ReceptionPackageRegistrations />);

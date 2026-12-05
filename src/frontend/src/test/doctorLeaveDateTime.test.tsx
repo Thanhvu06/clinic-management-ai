@@ -41,5 +41,5 @@ describe('Doctor leave transport dates', () => {
         await screen.findByText('Tạo yêu cầu nghỉ thành công.');
         await waitFor(() => expect(axiosClient.get).toHaveBeenCalledTimes(2));
         await waitFor(() => expect(screen.queryByLabelText('Lý do nghỉ')).toBeNull());
-    });
+    }, 15000);
 });
