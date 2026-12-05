@@ -1,21 +1,71 @@
-import { DatePicker, type DatePickerProps } from 'antd';
-import viVN from 'antd/es/date-picker/locale/vi_VN';
+import { Button, Calendar, Input, Popover, type InputProps } from 'antd';
+import viVN from 'antd/es/calendar/locale/vi_VN';
 import dayjs, { type Dayjs } from 'dayjs';
 import 'dayjs/locale/vi';
+import { useState } from 'react';
+import { CalendarDays } from 'lucide-react';
+import styles from './DateField.module.css';
 
 const isoFormat = 'YYYY-MM-DD';
 
-type DateFieldProps = Omit<DatePickerProps<Dayjs, false>, 'value' | 'onChange' | 'minDate' | 'maxDate' | 'format' | 'locale' | 'multiple'> & {
+type DateFieldProps = Omit<InputProps, 'value' | 'onChange' | 'type' | 'min' | 'max' | 'suffix'> & {
     value?: string;
     onChange?: (value: string) => void;
     min?: string;
     max?: string;
 };
 
-export function DateField({value, onChange, min, max, ...props}: DateFieldProps) {
-    return <DatePicker {...props} multiple={false} format="DD/MM/YYYY" locale={viVN} placeholder="dd/MM/yyyy"
-        value={value ? dayjs(value, isoFormat) : null}
-        minDate={min ? dayjs(min, isoFormat) : undefined}
-        maxDate={max ? dayjs(max, isoFormat) : undefined}
-        onChange={date => onChange?.(date?.format(isoFormat) ?? '')} />;
+export function DateField({value = '', onChange, min, max, status, ...props}: DateFieldProps) {
+    const [draft, setDraft] = useState<{text: string; forValue: string; invalid: boolean} | null>(null);
+    const [panel, setPanel] = useState<Dayjs | null>(null);
+    const editing = draft?.forValue === value ? draft : null;
+    const disabledDate = (date: Dayjs) => {
+        const iso = date.format(isoFormat);
+        return Boolean((min && iso < min) || (max && iso > max));
+    };
+    const commit = () => {
+        if (!editing) return;
+        const text = editing.text.trim();
+        const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text);
+        const iso = match ? `${match[3]}-${match[2]}-${match[1]}` : '';
+        const date = dayjs(iso);
+        const invalid = Boolean(text && (!iso || date.format(isoFormat) !== iso || disabledDate(date)));
+        setDraft(invalid ? {text, forValue: '', invalid: true} : null);
+        const nextValue = invalid ? '' : iso;
+        if (nextValue !== value) onChange?.(nextValue);
+    };
+
+    return <Input {...props} placeholder="dd/MM/yyyy"
+        value={editing?.text ?? (value ? dayjs(value).format('DD/MM/YYYY') : '')}
+        status={editing?.invalid ? 'error' : status}
+        aria-invalid={editing?.invalid || props['aria-invalid']}
+        onChange={event => setDraft({text: event.target.value, forValue: value, invalid: false})}
+        onBlur={event => { commit(); props.onBlur?.(event); }}
+        onKeyDown={event => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                commit();
+            }
+            if (event.key === 'Escape') setPanel(null);
+            props.onKeyDown?.(event);
+        }}
+        suffix={<Popover trigger="click" placement="bottomRight" open={panel !== null}
+            onOpenChange={open => setPanel(open ? dayjs(value || undefined) : null)}
+            content={panel && <div role="dialog" aria-label="Chọn ngày" className={styles.calendar} onKeyDown={event => {
+                if (event.key === 'Escape') setPanel(null);
+            }}>
+                <Calendar fullscreen={false} locale={viVN} value={panel} disabledDate={disabledDate}
+                    onSelect={(date, info) => {
+                        if (info.source !== 'date') {
+                            setPanel(date);
+                            return;
+                        }
+                        setDraft(null);
+                        setPanel(null);
+                        onChange?.(date.format(isoFormat));
+                    }} />
+            </div>}>
+            <Button type="text" size="small" aria-label="Mở lịch" aria-haspopup="dialog" aria-expanded={panel !== null} disabled={props.disabled}
+                icon={<CalendarDays size={16} />} />
+        </Popover>} />;
 }
