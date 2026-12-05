@@ -44,6 +44,10 @@ public sealed class PatientChatCombinedHoldoutTests(EyeEmergencyLiveFactory fact
         var questions = cases.Select(item => AiTextNormalizer.NormalizeForComparison(item.Text)).ToArray();
         Assert.Equal(questions.Length, questions.Distinct(StringComparer.Ordinal).Count());
         Assert.DoesNotContain(questions, examples.Contains);
+        var businessIntents = routes.Where(route => route.Name != ClinicInformation).Select(route => route.Name)
+            .Concat(["clinic.hours", "clinic.address", FollowUp]);
+        Assert.Equal(businessIntents.Order(), cases.Where(item => !Controls.Contains(item.Intent))
+            .Select(item => item.Intent).Distinct().Order());
         Assert.True(cases.Count(item => Controls.Contains(item.Intent)) >= 40);
         foreach (var group in cases.Where(item => !Controls.Contains(item.Intent)).GroupBy(item => item.Intent))
             Assert.True(group.Count() >= (IsSpecialty(group.Key) ? 8 : 15), group.Key);
