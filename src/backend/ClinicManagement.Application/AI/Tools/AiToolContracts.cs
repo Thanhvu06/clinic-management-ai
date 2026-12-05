@@ -246,6 +246,7 @@ public sealed class AiSafetyGuardResult
     public bool IsSelfHarm { get; init; }
     public bool IsPromptInjection { get; init; }
     public string? MatchedCategory { get; init; }
+    public bool NeedsEmergencyWatch { get; init; }
 }
 
 public interface IAiSafetyGuard

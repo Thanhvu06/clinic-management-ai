@@ -164,7 +164,7 @@ public partial class AiSpecialtyService : IAiSpecialtyService
         var rawMessage = request.Message ?? string.Empty;
         var lowerMsg = rawMessage.ToLowerInvariant();
 
-        var safety = await _safetyGuard.InspectPatientAsync(rawMessage, cancellationToken);
+        var safety = await InspectPatientSafetyAsync(rawMessage, cancellationToken);
         if (safety.IsEmergency || safety.IsSelfHarm)
             return await RespondToPatientSafetyAsync(request, safety, cancellationToken);
         if (safety.IsPromptInjection)

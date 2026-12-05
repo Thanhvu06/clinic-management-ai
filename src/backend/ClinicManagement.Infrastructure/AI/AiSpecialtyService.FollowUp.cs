@@ -32,6 +32,7 @@ public partial class AiSpecialtyService
     public async Task<AiChatResponseDto> ChatAsync(AiChatRequestDto request, CancellationToken cancellationToken = default)
     {
         _followUpAnswered = null;
+        _emergencyWatch = false;
         var original = request.Message;
         request.Message = await ReplaceSpecialtyReferenceAsync(request, cancellationToken) ?? original;
         AiChatResponseDto response;
@@ -45,6 +46,7 @@ public partial class AiSpecialtyService
         }
         if (response.DialogueOutcome == "UnclearInput") await ApplyOutOfScopeAsync(response, original ?? "", cancellationToken);
         MarkMissingInformation(response);
+        AppendEmergencyWatch(response);
         await RememberPatientFollowUpAsync(request, response, cancellationToken);
         return response;
     }
