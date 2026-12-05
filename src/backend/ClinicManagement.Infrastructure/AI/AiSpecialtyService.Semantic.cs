@@ -21,13 +21,14 @@ public partial class AiSpecialtyService
         if (!AcceptsFollowUp(request) || !string.IsNullOrWhiteSpace(request.DraftId) ||
             NoShowPolicyAnswer.IsLockQuestion(message)) return null;
         var text = AiTextNormalizer.NormalizeForComparison(message);
-        if (IsFreshKnowledgeQuestion(request) && !classification.IsCorrection &&
-            await ResolvePatientIntentHintsAsync(request, message, text, version, ct) is { } hinted)
+        var freshWithoutDoctor = IsFreshKnowledgeQuestion(request) && !classification.IsCorrection &&
+            !PatientChatDoctorName.LooksLikeName(classification.ExtractedDoctorName) &&
+            !PatientChatDoctorName.LooksLikeName(PatientChatDoctorName.ExtractCandidate(message));
+        if (freshWithoutDoctor && await ResolvePatientIntentHintsAsync(request, message, text, version, ct) is { } hinted)
             return hinted;
 
         var unclear = !classification.IsClear || intent == AiChatIntentTypes.UnclearOrOutOfScope;
-        var availableToRecover = IsFreshKnowledgeQuestion(request) && !classification.IsCorrection &&
-            intent is AiChatIntentTypes.StartBooking or AiChatIntentTypes.ProvideReason;
+        var availableToRecover = freshWithoutDoctor && intent is AiChatIntentTypes.StartBooking or AiChatIntentTypes.ProvideReason;
         if (_semanticRouter is null || !unclear && !availableToRecover ||
             SymptomSpecialtyRules.HasSymptom(message) || SymptomSpecialtyRules.HasNamedSpecialty(message)) return null;
         var match = await _semanticRouter.MatchAsync(message, AiActorRole.Patient, ct);
