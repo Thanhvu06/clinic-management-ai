@@ -13,7 +13,7 @@ public sealed record StaffCopilotPeriod(DateOnly From, DateOnly To, bool IsDefau
     private const string Weekday = @"(?:thu (?:hai|ba|tu|nam|sau|bay|[2-7])|chu nhat)";
     private const string Week = @"(?:nay|hien tai|truoc|vua roi|sau|toi|ke tiep)";
     private const string Token = @"(?:ngay\s+)?(?<day>\d{1,2})/(?<month>\d{1,2})(?:/(?<year>\d{4}))?(?![\d/])|(?<iso>\d{4}-\d{2}-\d{2})|(?:sang |chieu |toi )?(?:hom nay|hom qua|hom kia|ngay maii?|ngay kia|trong ngay|sang nay|chieu nay|toi nay)|(?:sang|chieu|toi) mai|" + Weekday +
-        @"(?: tuan " + Week + @")?|tuan " + Week + @"|thang (?:nay|hien tai|truoc|vua roi|sau|toi|ke tiep|\d{1,2}(?:/\d{4})?)|quy (?:nay|hien tai|truoc|lien truoc|vua roi|vua qua)|\d+ ngay (?:qua|gan day)";
+        @"(?: tuan " + Week + @")?|tuan " + Week + @"|trong tuan(?! " + Week + @")|thang (?:nay|hien tai|truoc|vua roi|sau|toi|ke tiep|\d{1,2}(?:/\d{4})?)|quy (?:nay|hien tai|truoc|lien truoc|vua roi|vua qua)|\d+ ngay (?:qua|gan day)";
     private static readonly Regex DateTokens = new($@"(?<![\d/])\b(?:{Token})\b", RegexOptions.CultureInvariant);
     private static readonly Regex Range = new($@"\btu\s+(?<from>{Token})\s+(?:den|toi)\s+(?<to>{Token})\b", RegexOptions.CultureInvariant);
     private static readonly Regex Unsupported = new(@"\b(?:nam (?:nay|truoc|sau|toi|\d{4})|quy\s+(?:[1-4]|sau)|tuan \d+|thu \d+|ngay \d+|\d+ (?:tuan|thang|nam) (?:qua|gan day)|gan day|sap toi|ke tu)\b|\d+/\d+|\d{4}-\d{1,2}-\d{1,2}", RegexOptions.CultureInvariant);
@@ -155,7 +155,7 @@ public sealed record StaffCopilotPeriod(DateOnly From, DateOnly To, bool IsDefau
 
     private static int Number(string text) => int.Parse(text, CultureInfo.InvariantCulture);
 
-    private static string Canonical(string token) => token
+    private static string Canonical(string token) => token == "trong tuan" ? "tuan nay" : token
         .Replace(" hien tai", " nay", StringComparison.Ordinal)
         .Replace(" vua roi", " truoc", StringComparison.Ordinal)
         .Replace(" vua qua", " truoc", StringComparison.Ordinal)

@@ -92,7 +92,7 @@ internal static class StaffCopilotLookupRouting
         }
 
         if (Has(@"\b(?:xoa|sua|cap nhat|chinh sua|vo hieu hoa)\b")) return null;
-        if (dated && Has(@"\b(?:nghi phep|don xin nghi|don nghi|bac si nao nghi|ai nghi)\b"))
+        if (dated && Has(@"\b(?:nghi phep|don xin nghi|don nghi|bac si nao (?:xin )?nghi|ai (?:xin )?nghi)\b"))
             return Read("admin.list_leaves_by_date", AiChatIntentTypes.AdminMetrics, new { query = text });
         if (Has(@"\b(?:benh nhan moi|nguoi benh moi|ho so benh nhan moi|ho so moi)\b"))
             return Read("admin.count_new_patients", AiChatIntentTypes.AdminMetrics, new { query = text });
@@ -133,6 +133,7 @@ internal static class StaffCopilotLookupRouting
         bool Has(string pattern) => Regex.IsMatch(text, pattern, RegexOptions.CultureInvariant);
         if (Has(@"\b(?:benh nhan|nguoi benh|luot) (?:tiep theo|ke tiep)\b")) return false;
         return Has(@"\b(?:thong ke|so voi|so sanh|thoi gian kham trung binh|tai kham|(?:hay|thuong) chan doan|chan doan (?:nhieu|pho bien|hay gap)|chan doan\b.{0,45}\b(?:nhieu nhat|thuong gap)|thuoc (?:da ke|ke nhieu|hay ke))\b") ||
+            Has(@"\bbenh nao\b.{0,45}\bgap\b.{0,20}\b(?:nhieu nhat|thuong xuyen)\b") ||
             Has(@"\b(?:thang|quy) (?:nay|truoc)\b|\bthang \d{1,2}(?:/\d{4})?\b") &&
             Has(@"\b(?:kham (?:duoc )?bao nhieu|bao nhieu (?:ca|luot|benh nhan))\b");
     }

@@ -100,6 +100,17 @@ public sealed class StaffCopilotFilterTests(CustomWebApplicationFactory factory)
         Assert.Equal("admin.department_occupancy", Tool(ranking));
     }
 
+    [Theory]
+    [InlineData("doc@test.com", "Trong tuần, bệnh nào tôi gặp nhiều nhất?", "doctor.period_stats")]
+    [InlineData("admin@test.com", "Thứ tư tuần tới, bác sĩ nào xin nghỉ?", "admin.list_leaves_by_date")]
+    public async Task Staff_frequent_diagnoses_and_leave_questions_keep_their_period_tool(string actor, string question, string tool)
+    {
+        using var client = await CreateAuthenticatedClientAsync(actor);
+        var reply = await ChatAsync(client, question);
+        Assert.Equal(tool, Tool(reply));
+        Assert.Equal(JsonValueKind.Array, StaffCard(reply).GetProperty("tables").ValueKind);
+    }
+
     private static Task<long> FacilityAsync(AppDbContext db, Guid user) =>
         db.StaffFacilityAssignments.Where(item => item.UserId == user && item.IsActive)
             .Select(item => item.FacilityId).FirstAsync();
