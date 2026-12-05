@@ -60,7 +60,7 @@ public sealed record StaffCopilotPeriod(DateOnly From, DateOnly To, bool IsDefau
             if (tokens.Count == 0) return HasDate(text) ? null : new(today, today, true);
             var token = tokens[0];
             if (tokens.Count != 1 || HasDate(text.Remove(token.Index, token.Length)) ||
-                Regex.IsMatch(text, @"\btu\s+(?:" + Token + @")\b|\bden\s+(?:" + Token + @")\b"))
+                Regex.IsMatch(text[..token.Index], @"\b(?:tu|den)\s+$", RegexOptions.CultureInvariant))
                 return null;
             return Resolve(token.Value, today, usePreviousYearForFutureMonth: usePreviousYearForFutureMonth);
         }
