@@ -40,7 +40,7 @@ public sealed class StaffPeriodFollowUpTests(CustomWebApplicationFactory factory
 
     [Theory]
     [InlineData("2026-03-01", "2026-03-31", "2026-12-03")]
-    [InlineData("2026-11-30", "2026-12-06", "2026-12-06")]
+    [InlineData("2026-11-30", "2026-12-06", "2026-12-07")]
     [InlineData("2026-12-02", "2026-12-02", "2026-12-02")]
     public void Finished_or_single_day_periods_keep_the_whole_previous_period(string from, string to, string today)
     {

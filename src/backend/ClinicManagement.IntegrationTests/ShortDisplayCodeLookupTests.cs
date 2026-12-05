@@ -50,8 +50,8 @@ public sealed class ShortDisplayCodeLookupTests(CustomWebApplicationFactory fact
     {
         var clock = new LookupClock();
         var attempts = new AppointmentLookupAttempts(clock);
-        for (var i = 0; i < 5; i++)
-            Assert.Empty((await attempts.RunAsync($"ip-{i}", i % 2 == 0 ? "lh 12" : "LH0012", () => Task.FromResult(new List<int>())))!);
+        for (var i = 0; i < 20; i++)
+            Assert.Empty((await attempts.RunAsync($"ip-{i % 5}", i % 2 == 0 ? "lh 12" : "LH0012", () => Task.FromResult(new List<int>())))!);
         Assert.Null(await attempts.RunAsync("other-ip", "LH0012", () => Task.FromResult(new List<int> { 1 })));
         for (var i = 0; i < 5; i++)
             Assert.Empty((await attempts.RunAsync("ip-fixed", $"LH{i + 20}", () => Task.FromResult(new List<int>())))!);

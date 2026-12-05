@@ -23,7 +23,7 @@ internal sealed record StaffPeriodComparison(
     public static StaffPeriodComparison Build(StaffCopilotPeriod current, StaffCopilotPeriod previous, DateOnly today, string? currentPhrase = null)
     {
         var unit = ResolveUnit(current, currentPhrase);
-        if (unit is null || today < current.From || today >= NaturalEnd(current.From, unit.Value))
+        if (unit is null || today < current.From || today > NaturalEnd(current.From, unit.Value))
             return new(current, previous, previous, null);
         var elapsed = today.DayNumber - current.From.DayNumber + 1;
         var previousEnd = previous.From.AddDays(elapsed - 1);

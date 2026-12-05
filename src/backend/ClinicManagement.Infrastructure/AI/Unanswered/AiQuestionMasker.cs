@@ -2,23 +2,35 @@ using System.Text;
 using System.Text.RegularExpressions;
 using ClinicManagement.Application.AI.Conversation;
 using ClinicManagement.Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace ClinicManagement.Infrastructure.AI.Unanswered;
 
 /// <summary>Replaces personal data in a question with fixed labels before it is stored.</summary>
-public static class AiQuestionMasker
+public static partial class AiQuestionMasker
 {
     public const string Phone = "[SĐT]";
     public const string Email = "[EMAIL]";
     public const string Code = "[MÃ]";
     public const string Number = "[SỐ]";
     public const string Name = "[TÊN]";
+    public const string Insurance = "[BHYT]";
+    public const string Date = "[NGÀY]";
     private const int MaxNameWords = 6;
+
+    // Chỉ che ngày có ngữ cảnh "sinh" để ngày hẹn khám vẫn giữ nguyên cho người phân tích.
+    private static readonly Regex BirthDate = new(
+        @"(?<![\p{L}\p{N}])(?<lead>(?:(?:ngày|ngay|năm|nam)\s+sinh|sinh(?:\s+(?:ngày|ngay))?|NS|SN|DOB)\s*:?\s*)\d{1,2}[/-]\d{1,2}[/-]\d{4}(?!\d)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    private static readonly Regex BirthYear = new(
+        @"(?<![\p{L}\p{N}])(?<lead>(?:(?:năm|nam)\s+sinh|sinh\s+(?:năm|nam)|NS|SN|DOB)\s*:?\s*)(?:19|20)\d{2}(?![\p{L}\p{N}])",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private static readonly (Regex Pattern, string Label)[] Patterns =
     [
         (new(@"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), Email),
+        (new(@"(?<![\p{L}\p{N}])[A-Z]{2}(?:[\s.-]?\d){13}(?!\d)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), Insurance),
         (new(@"(?<![\w])(?:\+?84|0)(?:[\s.-]?\d){8,10}(?!\d)", RegexOptions.CultureInvariant), Phone),
         (new(@"\b(?:LK|LH|BN|HD|DT|CLS|TT|PK|MRN|APT|VIS|REG|INV|PAY|DV|SP)\s*-?\s*[A-Z0-9]*\d[A-Z0-9-]*\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), Code),
         (new(@"\b[A-Z]{2,5}-[A-Z0-9]+(?:-[A-Z0-9]+)*\b", RegexOptions.CultureInvariant), Code),
@@ -26,26 +38,27 @@ public static class AiQuestionMasker
         (new(@"(?<![\w])\d{6,}(?!\d)", RegexOptions.CultureInvariant), Number)
     ];
 
-    public static async Task<string> MaskAsync(AppDbContext db, string text, CancellationToken ct)
+    public static async Task<string> MaskAsync(AppDbContext db, IMemoryCache cache, string text, CancellationToken ct)
     {
-        var masked = MaskPatterns(text);
-        var names = await db.Patients.AsNoTracking().Select(p => p.FullName)
-            .Concat(db.Users.AsNoTracking().Where(u => u.FullName != null).Select(u => u.FullName!))
-            .ToListAsync(ct);
-        return MaskNames(masked, names);
+        var names = await AiQuestionNameIndex.GetAsync(db, cache, ct);
+        var masked = MaskKnownNames(MaskPatterns(text), names.FullNames);
+        return MaskTitledNames(masked, names.GivenNames);
     }
 
     public static string MaskPatterns(string text)
     {
-        var result = text.Trim();
+        var result = BirthDate.Replace(text.Trim(), match => match.Groups["lead"].Value + Date);
+        result = BirthYear.Replace(result, match => match.Groups["lead"].Value + Date);
         foreach (var (pattern, label) in Patterns)
             result = pattern.Replace(result, label);
         return result;
     }
 
-    public static string MaskNames(string text, IEnumerable<string> knownNames)
+    public static string MaskNames(string text, IEnumerable<string> knownNames) =>
+        MaskKnownNames(text, knownNames.Select(NameKey).Where(n => n.Contains(' ')).ToHashSet(StringComparer.Ordinal));
+
+    private static string MaskKnownNames(string text, IReadOnlySet<string> known)
     {
-        var known = knownNames.Select(NameKey).Where(n => n.Contains(' ')).ToHashSet(StringComparer.Ordinal);
         if (known.Count == 0) return text;
         var tokens = Regex.Matches(text, @"\S+").Cast<Match>().ToArray();
         var cores = tokens.Select(t => NameKey(t.Value)).ToArray();
@@ -66,7 +79,7 @@ public static class AiQuestionMasker
         return builder.Append(text, cursor, text.Length - cursor).ToString();
     }
 
-    private static string NameKey(string value) =>
+    internal static string NameKey(string value) =>
         Regex.Replace(AiTextNormalizer.NormalizeForComparison(value), @"[^\p{L}\s]", "").Trim() is var key
             ? Regex.Replace(key, @"\s+", " ") : "";
 

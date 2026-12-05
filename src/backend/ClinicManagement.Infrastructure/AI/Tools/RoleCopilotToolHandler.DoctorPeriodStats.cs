@@ -39,25 +39,33 @@ public sealed partial class RoleCopilotToolHandler
         }
 
         var comparison = StaffPeriodComparison.Build(current, previous, today);
+        var (requested, requestedPrevious) = (current, previous);
         (current, previous) = (comparison.Current, comparison.Previous);
         var now = await LoadDoctorPeriodStatsAsync(context, facilities, current, ct);
         var before = await LoadDoctorPeriodStatsAsync(context, facilities, previous, ct);
-        var note = StaffPeriodComparison.DataStartNote(await EarliestCareDateAsync(ct), previous);
+        var earliest = await EarliestCareDateAsync(ct);
+        var noData = StaffPeriodComparison.NoPreviousDataNote(earliest, previous.To, requested, requestedPrevious);
+        var note = noData ?? StaffPeriodComparison.DataStartNote(earliest, previous);
         var summary = $"Tổng {NumberText(now.Total)} ca · Đã khám xong {NumberText(now.Done)} · Vắng mặt {NumberText(now.NoShow)} · " +
             $"Đã hủy {NumberText(now.Cancelled)} · Đang khám {NumberText(now.InProgress)}" +
             (now.Other > 0 ? $" · Chờ khám/khác {NumberText(now.Other)}" : "") + ". " +
             (now.AverageMinutes is { } minutes ? $"Thời gian khám trung bình {Minutes(minutes)}." : "Chưa đủ dữ liệu thời gian khám.") +
             $" {NumberText(now.ReturningPatients)} bệnh nhân tái khám." +
-            (comparison.IsPartial ? $" {comparison.CurrentLabel}, so với cùng số ngày kỳ trước." : "") + (note is null ? "" : $" {note}.");
+            (!comparison.IsPartial ? "" : noData is null ? $" {comparison.CurrentLabel}, so với cùng số ngày kỳ trước." : $" {comparison.CurrentLabel}.") +
+            (note is null ? "" : $" {note}.");
+        StaffLookupRow Count(string label, int value, int baseline) => noData is null
+            ? CountRow(label, value, baseline) : new([label, NumberText(value), NoDataCell, "—", "—"]);
         var compared = new StaffLookupTable($"So với kỳ trước ({Date(previous.From)} – {Date(previous.To)})" +
             (comparison.IsPartial ? " · cùng số ngày" : "") + (note is null ? "" : $" · {note}"),
             ["Chỉ số", "Kỳ này", "Kỳ trước", "Chênh lệch", "Thay đổi (%)"],
             [
-                CountRow("Tổng ca", now.Total, before.Total), CountRow("Đã khám xong", now.Done, before.Done),
-                CountRow("Vắng mặt", now.NoShow, before.NoShow), CountRow("Đã hủy", now.Cancelled, before.Cancelled),
-                CountRow("Đang khám", now.InProgress, before.InProgress), CountRow("Chờ khám/khác", now.Other, before.Other),
-                DurationRow(now.AverageMinutes, before.AverageMinutes),
-                note is null ? CountRow("Bệnh nhân tái khám", now.ReturningPatients, before.ReturningPatients)
+                Count("Tổng ca", now.Total, before.Total), Count("Đã khám xong", now.Done, before.Done),
+                Count("Vắng mặt", now.NoShow, before.NoShow), Count("Đã hủy", now.Cancelled, before.Cancelled),
+                Count("Đang khám", now.InProgress, before.InProgress), Count("Chờ khám/khác", now.Other, before.Other),
+                noData is null ? DurationRow(now.AverageMinutes, before.AverageMinutes)
+                    : new(["Thời gian khám trung bình", now.AverageMinutes is { } m ? Minutes(m) : "Chưa có dữ liệu", NoDataCell, "—", "—"]),
+                noData is not null ? Count("Bệnh nhân tái khám", now.ReturningPatients, before.ReturningPatients)
+                : note is null ? CountRow("Bệnh nhân tái khám", now.ReturningPatients, before.ReturningPatients)
                     : new(["Bệnh nhân tái khám", NumberText(now.ReturningPatients), NumberText(before.ReturningPatients), "—", "Không so sánh được"])
             ]);
         if (Regex.IsMatch(query, @"\b(?:chan doan|nhom benh)\b"))
@@ -68,15 +76,16 @@ public sealed partial class RoleCopilotToolHandler
         var medicines = new StaffLookupTable("Top 5 thuốc đã kê", ["Thuốc", "Số đơn", "Tổng số lượng"],
             now.Medicines.Select(m => new StaffLookupRow([m.Name, NumberText(m.Prescriptions), NumberText(m.Quantity)])).ToArray());
         StaffLookupMetric Metric(string label, int value, int baseline) =>
-            new(label, NumberText(value), $"Kỳ trước {NumberText(baseline)} · {Difference(value - baseline)}");
+            new(label, NumberText(value), noData is null ? $"Kỳ trước {NumberText(baseline)} · {Difference(value - baseline)}" : "Kỳ trước chưa có dữ liệu");
         var tables = new List<StaffLookupTable> { compared, diagnoses, medicines };
         if (comparison.IsPartial)
         {
             var full = await LoadDoctorPeriodStatsAsync(context, facilities, comparison.FullPrevious, ct);
+            string Cell(int value) => noData is not null && full.Total == 0 ? NoDataCell : NumberText(value);
             tables.Insert(1, new($"Tham khảo: {comparison.FullPreviousLabel}", ["Chỉ số", "Cả kỳ trước"],
             [
-                new(["Tổng ca", NumberText(full.Total)]), new(["Đã khám xong", NumberText(full.Done)]),
-                new(["Vắng mặt", NumberText(full.NoShow)]), new(["Đã hủy", NumberText(full.Cancelled)])
+                new(["Tổng ca", Cell(full.Total)]), new(["Đã khám xong", Cell(full.Done)]),
+                new(["Vắng mặt", Cell(full.NoShow)]), new(["Đã hủy", Cell(full.Cancelled)])
             ]));
         }
         return StaffTable(current, summary, tables.ToArray(),

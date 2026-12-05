@@ -6,13 +6,15 @@ using ClinicManagement.Application.Common.Interfaces;
 using ClinicManagement.Domain.Entities;
 using ClinicManagement.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace ClinicManagement.Infrastructure.AI.Unanswered;
 
 public sealed class AiUnansweredQuestionService(
-    AppDbContext db, IDateTimeProvider clock, IServiceScopeFactory scopes, ILogger<AiUnansweredQuestionService> logger)
+    AppDbContext db, IDateTimeProvider clock, IServiceScopeFactory scopes, IMemoryCache nameCache,
+    ILogger<AiUnansweredQuestionService> logger)
     : IAiUnansweredQuestionService
 {
     public Task RecordStaffTurnAsync(string? question, AiCopilotResponseDto response, CancellationToken cancellationToken = default) =>
@@ -57,7 +59,7 @@ public sealed class AiUnansweredQuestionService(
             // A fresh context: the chat's own context may hold failed, unsaved changes after an error.
             await using var scope = scopes.CreateAsyncScope();
             var writer = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var masked = await AiQuestionMasker.MaskAsync(writer, question, ct);
+            var masked = await AiQuestionMasker.MaskAsync(writer, nameCache, question, ct);
             if (masked.Length > 500) masked = masked[..500];
             writer.AiUnansweredQuestions.Add(new AiUnansweredQuestion
             {
