@@ -1,3 +1,4 @@
+import { enterCalendarDate } from './enterCalendarDate';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { ConfigProvider } from 'antd';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -48,7 +49,7 @@ describe('Medicine batch management', () => {
         const medicine = await dialog.findByLabelText('Thuốc');
         fireEvent.mouseDown(medicine);
         fireEvent.click(await screen.findByText('MED03 – Thuốc kiểm tra'));
-        fireEvent.change(dialog.getByLabelText('Hạn dùng'), { target: { value: '2020-01-01' } });
+        enterCalendarDate(dialog.getByLabelText('Hạn dùng'), '2020-01-01');
         fireEvent.change(dialog.getByLabelText('Số lượng'), { target: { value: '0' } });
         fireEvent.click(dialog.getByRole('button', { name: 'Nhập lô' }));
         await dialog.findByText('Vui lòng nhập số lô.');
@@ -56,7 +57,7 @@ describe('Medicine batch management', () => {
         await dialog.findByText('Số lượng phải là số nguyên lớn hơn 0.');
         expect(axiosClient.post).not.toHaveBeenCalled();
         fireEvent.change(dialog.getByLabelText('Số lô'), { target: { value: '  IMPORT-1  ' } });
-        fireEvent.change(dialog.getByLabelText('Hạn dùng'), { target: { value: '2099-03-01' } });
+        enterCalendarDate(dialog.getByLabelText('Hạn dùng'), '2099-03-01');
         fireEvent.change(dialog.getByLabelText('Số lượng'), { target: { value: '25' } });
         fireEvent.change(dialog.getByLabelText('Giá nhập (tùy chọn)'), { target: { value: '123.45' } });
         fireEvent.click(dialog.getByRole('button', { name: 'Nhập lô' }));
@@ -102,7 +103,7 @@ describe('Medicine batch management', () => {
         fireEvent.mouseDown(await dialog.findByLabelText('Thuốc'));
         fireEvent.click(await screen.findByText('MED03 – Thuốc kiểm tra'));
         fireEvent.change(dialog.getByLabelText('Số lô'), { target: { value: 'RETRY-1' } });
-        fireEvent.change(dialog.getByLabelText('Hạn dùng'), { target: { value: '2099-03-01' } });
+        enterCalendarDate(dialog.getByLabelText('Hạn dùng'), '2099-03-01');
         fireEvent.change(dialog.getByLabelText('Số lượng'), { target: { value: '5' } });
         fireEvent.click(dialog.getByRole('button', { name: 'Nhập lô' }));
         await dialog.findByText('Lô này đã tồn tại.');

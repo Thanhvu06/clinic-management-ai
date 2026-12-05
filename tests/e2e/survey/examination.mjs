@@ -51,6 +51,14 @@ export async function examine(page, browser) {
         await button(page, 'Lưu sinh hiệu').click();
         await expect(page.getByText('Đã lưu dấu hiệu sinh tồn thành công.')).toBeVisible();
     });
+    await test.step('Cảnh báo sinh hiệu bất thường và vẫn cho lưu', async () => {
+        const temperature = page.getByLabel('Nhiệt độ (°C)');
+        await temperature.fill('38.5');
+        await expect(temperature).toHaveClass(/ant-input-status-warning/);
+        await expect(page.getByText('Nhiệt độ cao', { exact: true })).toBeVisible();
+        await button(page, 'Lưu sinh hiệu').click();
+        await expect(page.getByText('Đã lưu dấu hiệu sinh tồn thành công.').last()).toBeVisible();
+    });
     await test.step('Lưu chẩn đoán và tóm tắt', async () => {
         await button(page, 'Diễn tiến').click();
         const input = page.getByPlaceholder(/Ví dụ: Viêm họng cấp/);
@@ -96,6 +104,8 @@ export async function examine(page, browser) {
         await expect(dialog).toContainText(diagnosis);
         await expect(dialog).toContainText(summary);
         await expect(dialog).toContainText('1 loại thuốc');
+        await expect(dialog).toContainText('Sinh hiệu bất thường');
+        await expect(dialog).toContainText('Nhiệt độ cao: 38,5 °C');
         await button(dialog, 'Xác nhận hoàn tất').click();
         await expect(page.getByText(/Đã hoàn tất ca khám lâm sàng/)).toBeVisible();
         remember({ exam: { visitCode } });

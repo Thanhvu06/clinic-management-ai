@@ -269,6 +269,7 @@ public class VisitGuardsAndDataFixesTests : IntegrationTestBase, IDisposable
         var response = await Client.PostAsJsonAsync("/api/v1/patient-visits/intake", new ReceptionIntakeRequest
         {
             IdempotencyKey = Guid.NewGuid().ToString(), FacilityId = visit.FacilityId, DepartmentId = visit.DepartmentId,
+            AssignedDoctorId = DoctorEntityId,
             ChiefComplaint = "Khám sức khỏe", NewPatient = new NewPatientProfileDto
             {
                 FullName = "Bệnh nhân mới", PhoneNumber = "0901234567", BhytNumber = bhyt, Email = email

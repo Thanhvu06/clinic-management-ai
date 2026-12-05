@@ -1,0 +1,3 @@
+.calendar {
+    width: min(17rem, calc(100vw - 3rem));
+}

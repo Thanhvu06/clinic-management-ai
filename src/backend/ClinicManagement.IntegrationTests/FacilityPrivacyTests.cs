@@ -222,9 +222,11 @@ public class FacilityPrivacyTests(CustomWebApplicationFactory factory) : Integra
         var facilityId = await FacilityAsync(db, false);
         var department = await db.Departments.SingleAsync(x => x.FacilityId == facilityId);
         using var client = await CreateAuthenticatedClientAsync("rec@test.com");
+        db.StaffFacilityAssignments.Add(new() { UserId = DoctorId, FacilityId = facilityId, Role = "Doctor", IsActive = true });
+        await db.SaveChangesAsync();
         var beforeAllergies = await db.PatientAllergies.CountAsync(x => x.PatientId == Patient1EntityId);
         var beforeContacts = await db.EmergencyContacts.CountAsync(x => x.PatientId == Patient1EntityId);
-        var response = await client.PostAsJsonAsync("/api/v1/patient-visits/walk-in", new { existingPatientId = existing ? (long?)Patient1EntityId : null, fullName = "Người bệnh " + Guid.NewGuid().ToString("N"), phoneNumber = "0901112233", facilityId, departmentId = department.Id, chiefComplaint = "Khám tổng quát", allergies = new[] { new { allergen = " Penicillin ", severity = "Severe", reaction = " Phát ban " } }, emergencyContact = new { contactName = " Người giám hộ ", relationship = " Mẹ ", phoneNumber = " 0904445566 ", isGuardian = true } });
+        var response = await client.PostAsJsonAsync("/api/v1/patient-visits/walk-in", new { existingPatientId = existing ? (long?)Patient1EntityId : null, fullName = "Người bệnh " + Guid.NewGuid().ToString("N"), phoneNumber = "0901112233", facilityId, departmentId = department.Id, assignedDoctorId = DoctorEntityId, chiefComplaint = "Khám tổng quát", allergies = new[] { new { allergen = " Penicillin ", severity = "Severe", reaction = " Phát ban " } }, emergencyContact = new { contactName = " Người giám hộ ", relationship = " Mẹ ", phoneNumber = " 0904445566 ", isGuardian = true } });
         Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         var visitId = body.GetProperty("data").GetProperty("visitId").GetInt64();

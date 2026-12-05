@@ -76,6 +76,7 @@ public class AtomicMrnAllocationTests : IntegrationTestBase
                 IdempotencyKey = $"atomic-mrn-{Guid.NewGuid():N}",
                 FacilityId = facilityId,
                 DepartmentId = departmentId,
+                AssignedDoctorId = DoctorEntityId,
                 ChiefComplaint = "Concurrent new patient intake",
                 NewPatient = new NewPatientProfileDto
                 {

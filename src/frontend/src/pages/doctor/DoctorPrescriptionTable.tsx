@@ -3,7 +3,8 @@ import type { Dispatch, SetStateAction } from 'react';
 import { Button, Input, Tag } from 'antd';
 import { Trash2 } from 'lucide-react';
 import { DataTable, type DataTableColumn } from '../../components/common/DataTable';
-import { updatePrescriptionItem, type PrescriptionEditorItem } from './prescriptionQuantity';
+import { prescriptionQuantityFeedback, updatePrescriptionItem, type PrescriptionEditorItem } from './prescriptionQuantity';
+import { PrescriptionQuantityFeedback } from './PrescriptionQuantityFeedback';
 import tabStyles from './DoctorExaminationWorkspace.module.css';
 
 const medicineKey = (item: PrescriptionEditorItem) => item.medicineId;
@@ -32,6 +33,7 @@ export const DoctorPrescriptionTable = memo(function DoctorPrescriptionTable({ p
                     <div className={tabStyles.secondaryCaption}>
                         {item.medicineCode} • {item.unit}
                     </div>
+                    <PrescriptionQuantityFeedback item={item} />
                 </>;
             }
         },
@@ -41,6 +43,8 @@ export const DoctorPrescriptionTable = memo(function DoctorPrescriptionTable({ p
                     <Input
                         type="number"
                         min="1"
+                        aria-label={`Số lượng ${item.medicineName}`}
+                        status={prescriptionQuantityFeedback(item).exceedsStock ? 'error' : prescriptionQuantityFeedback(item).mismatch ? 'warning' : undefined}
                         value={item.quantity}
                         onChange={(e) => handleItemChange(idx, 'quantity', parseInt(e.target.value, 10) || 1)}
                         className={[tabStyles.formControl].join(' ')}

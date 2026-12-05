@@ -1,0 +1,33 @@
+.fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: var(--cc-spacing-md, 16px);
+    margin-block: 1rem;
+}
+
+.field {
+    display: grid;
+    align-content: start;
+    gap: 0.25rem;
+}
+
+.pressure {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+}
+
+.pressureInputs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.error {
+    color: var(--cc-color-danger);
+}
+
+.warning {
+    color: var(--cc-color-warning);
+}

@@ -179,6 +179,7 @@ public partial class DoctorAppointmentService
                     _dbContext.PrescriptionItems.RemoveRange(prescription.Items);
                 }
 
+                await ValidatePrescriptionStockAsync(request.PrescriptionItems.Select(item => (item.MedicineId, item.Quantity)));
                 foreach (var item in request.PrescriptionItems)
                 {
                     var medExists = await _dbContext.Medicines.AnyAsync(m => m.Id == item.MedicineId && m.IsActive);
@@ -202,6 +203,7 @@ public partial class DoctorAppointmentService
             {
                 if (appointment.Prescription.Items.Count > 0)
                 {
+                    await ValidatePrescriptionStockAsync(appointment.Prescription.Items.Select(item => (item.MedicineId, item.Quantity)));
                     await ApplyPrescriptionSafetyAsync(appointment.Prescription, appointment.Prescription.Items.Select(i => i.MedicineId), request.PrescriptionSafetyOverrideReason);
                     appointment.Prescription.Status = PrescriptionStatus.Issued;
                 }
@@ -403,6 +405,7 @@ public partial class DoctorAppointmentService
                     _dbContext.PrescriptionItems.RemoveRange(prescription.Items);
                 }
 
+                await ValidatePrescriptionStockAsync(request.PrescriptionItems.Select(item => (item.MedicineId, item.Quantity)));
                 foreach (var item in request.PrescriptionItems)
                 {
                     var medExists = await _dbContext.Medicines.AnyAsync(m => m.Id == item.MedicineId && m.IsActive);
@@ -430,6 +433,7 @@ public partial class DoctorAppointmentService
 
                 if (existingPres != null && existingPres.Status == PrescriptionStatus.Draft && existingPres.Items.Count > 0)
                 {
+                    await ValidatePrescriptionStockAsync(existingPres.Items.Select(item => (item.MedicineId, item.Quantity)));
                     await ApplyPrescriptionSafetyAsync(existingPres, existingPres.Items.Select(i => i.MedicineId), request.PrescriptionSafetyOverrideReason);
                     existingPres.Status = PrescriptionStatus.Issued;
                     existingPres.PatientVisitId = visit.Id;

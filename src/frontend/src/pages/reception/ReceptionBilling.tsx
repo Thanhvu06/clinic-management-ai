@@ -1,3 +1,4 @@
+import { DateField } from '../../components/common/DateField';
 import { Button, Input, Select, Radio, Modal, Segmented } from 'antd';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
@@ -651,7 +652,7 @@ export const ReceptionBilling: React.FC = () => {
                     <Input className={styles.searchInput} prefix={<Search size={16} aria-hidden="true" />} placeholder="Mã HĐ, mã khám, tên hoặc SĐT bệnh nhân..." value={search} onChange={e => setSearch(e.target.value)} />
                     <Select className={styles.filterSelect} value={statusFilter} onChange={value => { setStatusFilter(value); setPage(1); }} options={[{value:'',label:'Tất cả trạng thái'},{value:'1',label:'Chờ thanh toán'},{value:'2',label:'Đã thanh toán'},{value:'3',label:'Đã hủy'}]} />
                     <Select className={styles.filterSelect} value={sourceFilter} onChange={value => { setSourceFilter(value); setPage(1); }} options={[{value:'',label:'Tất cả nguồn thu'},{value:'1',label:'Lịch khám chuyên khoa'},{value:'2',label:'Gói khám sức khỏe'}]} />
-                    <div className={styles.dateRange}><Input type="date" className={styles.dateInput} value={fromDate} onChange={e => { setFromDate(e.target.value); setPage(1); }} title="Từ ngày" /><span>-</span><Input type="date" className={styles.dateInput} value={toDate} onChange={e => { setToDate(e.target.value); setPage(1); }} title="Đến ngày" /></div>
+                    <div className={styles.dateRange}><DateField aria-label="Từ ngày" className={styles.dateInput} value={fromDate} onChange={value => { setFromDate(value); setPage(1); }} /><span>-</span><DateField aria-label="Đến ngày" className={styles.dateInput} value={toDate} onChange={value => { setToDate(value); setPage(1); }} /></div>
                     <Button htmlType="submit">Tìm</Button>
                 </form>
                 <div className={styles.tableCard}>{loading ? <LoadingState message="Đang tải danh sách hóa đơn..." /> : <div className={styles.tableScroll}><DataTable columns={invoiceColumns} data={invoices} keyExtractor={inv => inv.id} emptyText="Không tìm thấy hóa đơn nào phù hợp với bộ lọc." /></div>}

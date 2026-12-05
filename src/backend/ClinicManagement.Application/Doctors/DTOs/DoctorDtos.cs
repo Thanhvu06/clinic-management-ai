@@ -15,6 +15,9 @@ public class DoctorDetailDto
 public class AvailableSlotDto
 {
     public long SlotId { get; set; }
+    public long? FacilityId { get; set; }
+    public string? FacilityName { get; set; }
+    public string? FacilityAddress { get; set; }
     public long DoctorId { get; set; }
     public DateOnly SlotDate { get; set; }
     public TimeOnly StartTime { get; set; }

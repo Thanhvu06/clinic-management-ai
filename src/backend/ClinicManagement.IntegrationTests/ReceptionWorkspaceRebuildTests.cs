@@ -376,22 +376,20 @@ public class ReceptionWorkspaceRebuildTests : IntegrationTestBase
     }
 
     private static ReceptionIntakeRequest CreateGuardianIntakeRequest(
-        long facilityId, long departmentId, EmergencyContactInputDto? emergencyContact)
+        long facilityId, long departmentId, EmergencyContactInputDto? emergencyContact) => new()
     {
-        return new ReceptionIntakeRequest
+        IdempotencyKey = $"GUARDIAN-{Guid.NewGuid()}",
+        FacilityId = facilityId,
+        DepartmentId = departmentId,
+        AssignedDoctorId = DoctorEntityId,
+        ChiefComplaint = "Khám sức khỏe",
+        NewPatient = new NewPatientProfileDto
         {
-            IdempotencyKey = $"GUARDIAN-{Guid.NewGuid()}",
-            FacilityId = facilityId,
-            DepartmentId = departmentId,
-            ChiefComplaint = "Khám sức khỏe",
-            NewPatient = new NewPatientProfileDto
-            {
-                FullName = $"Bệnh nhân kiểm tra giám hộ {Guid.NewGuid():N}",
-                PhoneNumber = "0987001122",
-                EmergencyContact = emergencyContact
-            }
-        };
-    }
+            FullName = $"Bệnh nhân kiểm tra giám hộ {Guid.NewGuid():N}",
+            PhoneNumber = "0987001122",
+            EmergencyContact = emergencyContact
+        }
+    };
 
     [Fact]
     public async Task Intake_WithoutFacilityId_ThrowsFacilityRequired()

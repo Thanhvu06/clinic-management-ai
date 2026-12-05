@@ -22,6 +22,7 @@ export interface ActiveMedicine {
     name: string;
     unit: string;
     stockQuantity: number;
+    usableStock?: number;
     isPrescriptionRequired?: boolean;
     strength?: string | null;
 }

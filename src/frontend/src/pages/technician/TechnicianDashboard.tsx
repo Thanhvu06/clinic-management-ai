@@ -1,3 +1,4 @@
+import { DateField } from '../../components/common/DateField';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -140,7 +141,7 @@ export const TechnicianDashboard: React.FC = () => {
                         <Select aria-label="Trạng thái phiếu" className={styles.statusFilter} value={statusFilter} onChange={value => { setStatusFilter(value); setVerificationFilter(''); setPage(1); }} options={[
                             {value:'',label:'Tất cả trạng thái'}, {value:'Ordered',label:'Chờ thực hiện'}, {value:'InProgress',label:'Đang thực hiện'}, {value:'Completed',label:'Đã hoàn tất'}, {value:'Cancelled',label:'Đã hủy'}
                         ]} />
-                        <Input aria-label="Ngày chỉ định" type="date" className={styles.dateFilter} value={dateFilter} onChange={e => { setDateFilter(e.target.value); setPage(1); }} />
+                        <DateField aria-label="Ngày chỉ định" className={styles.dateFilter} value={dateFilter} onChange={value => { setDateFilter(value); setPage(1); }} />
                         <Select aria-label="Loại dịch vụ" className={styles.categoryFilter} value={categoryFilter} onChange={setCategoryFilter} options={[{ value: '', label: 'Tất cả' }, ...Object.entries(diagnosticCategoryLabels).map(([value, label]) => ({ value, label }))]} />
                         {(statusFilter || verificationFilter || dateFilter || searchTerm || categoryFilter) && <Button onClick={() => { setStatusFilter(''); setVerificationFilter(''); setDateFilter(''); setSearchTerm(''); setCategoryFilter(''); setPage(1); }}>Xóa lọc</Button>}
                     </div>

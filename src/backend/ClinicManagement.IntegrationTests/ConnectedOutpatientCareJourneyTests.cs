@@ -440,6 +440,7 @@ public class ConnectedOutpatientCareJourneyTests : IntegrationTestBase
             PhoneNumber = "0911222333",
             FacilityId = facId,
             DepartmentId = deptId,
+            AssignedDoctorId = DoctorEntityId,
             ChiefComplaint = "Cảm cúm thông thường",
             Priority = VisitPriority.Normal
         };
@@ -454,6 +455,7 @@ public class ConnectedOutpatientCareJourneyTests : IntegrationTestBase
             PhoneNumber = "0944555666",
             FacilityId = facId,
             DepartmentId = deptId,
+            AssignedDoctorId = DoctorEntityId,
             ChiefComplaint = "Khó thở dữ dội, đau thắt ngực",
             Priority = VisitPriority.Emergency
         };

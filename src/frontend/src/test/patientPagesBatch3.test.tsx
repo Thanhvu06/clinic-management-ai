@@ -133,6 +133,21 @@ describe('BookAppointment batch 3', () => {
         expect(await screen.findByRole('heading', { name: 'Bước 1: Chọn chuyên khoa khám' })).toBeInTheDocument();
         expect(screen.getAllByText('Chưa chọn')).toHaveLength(3);
     });
+    it('shows the pending deadline, clinic and specialty fee on review and receipt', async () => {
+        mocks.get.mockImplementation((url: string) => url === '/specialties' ? ok([{...specialty, consultationFee: 180000}])
+            : url.includes('/available-slots') ? ok([{...slot, facilityName: 'Cơ sở A', facilityAddress: '12 Đường Y Tế'}]) : ok([doctor]));
+        mount();
+        await review();
+        expect(screen.getByText('Cơ sở A · 12 Đường Y Tế')).toBeVisible();
+        expect(screen.getByText(/180\.000\s*₫/)).toBeVisible();
+        fireEvent.click(screen.getByRole('button', {name: 'Xác nhận & đặt lịch'}));
+        expect(await screen.findByText('Chờ lễ tân xác nhận')).toBeVisible();
+        expect(screen.getByText('Lịch sẽ tự hủy lúc 08:00 02/01 nếu chưa được xác nhận.')).toBeVisible();
+        expect(screen.getByText('Bạn sẽ nhận được thông báo khi lễ tân xác nhận lịch.')).toBeVisible();
+        expect(screen.getByText('Cơ sở A · 12 Đường Y Tế')).toBeVisible();
+        expect(screen.getByText(/180\.000\s*₫/)).toBeVisible();
+    });
+
     it('B5 success navigates to my appointments', async () => {
         mount(); await review(); fireEvent.click(screen.getByRole('button', { name: 'Xác nhận & đặt lịch' }));
         fireEvent.click(await screen.findByRole('button', { name: 'Xem lịch hẹn của tôi' }));

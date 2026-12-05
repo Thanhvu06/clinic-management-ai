@@ -1,3 +1,4 @@
+import { DateField } from '../../components/common/DateField';
 import { ClinicalEditor } from './ClinicalEditor';
 import { useExaminationTabs } from './useExaminationTabs';
 import { completionFieldMissingMessage, isSummaryMissing, loadedSummaryValue } from './examinationSummary';
@@ -16,13 +17,12 @@ import {
     User, Phone, MapPin, RefreshCw, FlaskConical, Printer,
     Check, AlertTriangle
 } from 'lucide-react';
-import { doctorApi } from '../../api/doctorApi';
+import { doctorApi, type ActiveMedicine } from '../../api/doctorApi';
 import { diagnosticApi } from '../../api/diagnosticApi';
 import { diagnosticFlagTone, isCriticalDiagnosticFlag } from '../../utils/diagnosticLabels';
 import type {
     PatientClinicalContextDto,
     SaveEncounterRequest,
-    SaveVitalSignsRequest,
     SavePrescriptionDraftRequest,
     CompleteConsultationRequest,
     DiagnosticServiceDto,
@@ -37,7 +37,7 @@ import tabStyles from './DoctorExaminationWorkspace.module.css';
 import { formatDecimalVi } from '../../utils/formatDecimalVi';
 import { ClinicalPageErrorBoundary } from '../../components/diagnostics/ClinicalPageErrorBoundary';
 import { DiagnosticServiceOption } from './DiagnosticServiceOption';
-import { createPrescriptionItem, type PrescriptionEditorItem } from './prescriptionQuantity';
+import { createPrescriptionItem, prescriptionQuantityFeedback, type PrescriptionEditorItem } from './prescriptionQuantity';
 import diagnosticStyles from './DiagnosticServiceOption.module.css';
 import { isDiagnosticServiceOrdered, useDiagnosticSelection } from './useDiagnosticSelection';
 import { DoctorVitalHistoryTable } from './DoctorVitalHistoryTable';
@@ -45,13 +45,9 @@ import { DoctorDiagnosticItemsTable } from './DoctorDiagnosticItemsTable';
 import { DoctorPrescriptionTable } from './DoctorPrescriptionTable';
 import { useDangerMedicineIds } from './useDangerMedicineIds';
 import { categoryMap, statusBadge } from './diagnosticTableLabels';
-interface ActiveMedicine {
-    id: number;
-    code: string;
-    name: string;
-    unit: string;
-    stockQuantity: number;
-}
+import { PrescriptionCompletionSummary, PrescriptionStockNotice } from './PrescriptionQuantityFeedback';
+import { DoctorVitalSigns, SavedVitalSigns, VitalSignAlerts } from './DoctorVitalSigns';
+import { vitalErrors, vitalRequest, vitalValues } from './vitalSigns';
 export const DoctorExaminationWorkspace: React.FC = () => {
     const { id, visitId } = useParams();
     return <ClinicalPageErrorBoundary key={visitId || id}><DoctorExaminationContent /></ClinicalPageErrorBoundary>;
@@ -84,14 +80,7 @@ const DoctorExaminationContent: React.FC = () => {
     const [savingEncounter, setSavingEncounter] = useState(false);
 
     // Tab 2: Vitals Form
-    const [temperature, setTemperature] = useState<string>('');
-    const [bpSystolic, setBpSystolic] = useState<string>('');
-    const [bpDiastolic, setBpDiastolic] = useState<string>('');
-    const [heartRate, setHeartRate] = useState<string>('');
-    const [respiratoryRate, setRespiratoryRate] = useState<string>('');
-    const [weight, setWeight] = useState<string>('');
-    const [height, setHeight] = useState<string>('');
-    const [spO2, setSpO2] = useState<string>('');
+    const [vitals, setVitals] = useState(() => vitalValues());
     const [vitalsRowVersion, setVitalsRowVersion] = useState<string | null>(null);
     const [savingVitals, setSavingVitals] = useState(false);
 
@@ -265,17 +254,8 @@ const DoctorExaminationContent: React.FC = () => {
                     }
 
                     // Populate Vitals
-                    if (data.vitalSigns) {
-                        setTemperature(data.vitalSigns.temperature?.toString() || '');
-                        setBpSystolic(data.vitalSigns.bloodPressureSystolic?.toString() || '');
-                        setBpDiastolic(data.vitalSigns.bloodPressureDiastolic?.toString() || '');
-                        setHeartRate(data.vitalSigns.heartRate?.toString() || '');
-                        setRespiratoryRate(data.vitalSigns.respiratoryRate?.toString() || '');
-                        setWeight(data.vitalSigns.weight?.toString() || '');
-                        setHeight(data.vitalSigns.height?.toString() || '');
-                        setSpO2(data.vitalSigns.spO2?.toString() || '');
-                        setVitalsRowVersion(data.vitalSigns.rowVersion || null);
-                    }
+                    setVitals(vitalValues(data.vitalSigns));
+                    setVitalsRowVersion(data.vitalSigns?.rowVersion ?? null);
 
                     // Populate Prescription Draft
                     if (data.prescription) {
@@ -286,7 +266,8 @@ const DoctorExaminationContent: React.FC = () => {
                             medicineCode: i.medicineCode,
                             medicineName: i.medicineName,
                             unit: i.unit,
-                            availableStock: 999,
+                            availableStock: i.availableStock ?? null,
+                            quantityEdited: true,
                             quantity: i.quantity,
                             dosage: i.dosage || '',
                             frequency: i.frequency || '',
@@ -373,24 +354,6 @@ const DoctorExaminationContent: React.FC = () => {
         };
     }, [currentId, loadDiagnosticOrders]);
 
-    // Computed BMI
-    const computedBmi = useMemo(() => {
-        const w = parseFloat(weight);
-        const h = parseFloat(height);
-        if (!w || !h || h <= 0) return null;
-        const hMeter = h / 100;
-        const bmi = w / (hMeter * hMeter);
-        return Math.round(bmi * 10) / 10;
-    }, [weight, height]);
-
-    const bmiClassification = useMemo<{ label: string; level: 'underweight' | 'normal' | 'overweight' | 'obese' } | null>(() => {
-        if (!computedBmi) return null;
-        if (computedBmi < 18.5) return { label: 'Thiếu cân (Gầy)', level: 'underweight' };
-        if (computedBmi < 25.0) return { label: 'Bình thường (Lý tưởng)', level: 'normal' };
-        if (computedBmi < 30.0) return { label: 'Tiền béo phì', level: 'overweight' };
-        return { label: 'Béo phì', level: 'obese' };
-    }, [computedBmi]);
-
     const minRevisitDate = useMemo(() => {
         const tomorrow = new Date();
         tomorrow.setDate(tomorrow.getDate() + 1);
@@ -446,19 +409,10 @@ const DoctorExaminationContent: React.FC = () => {
 
     // Handlers: Save Vitals
     const handleSaveVitals = async () => {
+        if (Object.keys(vitalErrors(vitals)).length > 0) return;
         setSavingVitals(true);
         try {
-            const req: SaveVitalSignsRequest = {
-                temperature: temperature ? parseFloat(temperature) : null,
-                bloodPressureSystolic: bpSystolic ? parseInt(bpSystolic, 10) : null,
-                bloodPressureDiastolic: bpDiastolic ? parseInt(bpDiastolic, 10) : null,
-                heartRate: heartRate ? parseInt(heartRate, 10) : null,
-                respiratoryRate: respiratoryRate ? parseInt(respiratoryRate, 10) : null,
-                weight: weight ? parseFloat(weight) : null,
-                height: height ? parseFloat(height) : null,
-                spO2: spO2 ? parseInt(spO2, 10) : null,
-                rowVersion: vitalsRowVersion
-            };
+            const req = vitalRequest(vitals, vitalsRowVersion);
             const res = isVisit
                 ? await doctorApi.saveVisitVitalSigns(currentId, req)
                 : await doctorApi.saveVitalSigns(appointmentId, req);
@@ -639,7 +593,14 @@ const DoctorExaminationContent: React.FC = () => {
         setIsCompleteModalOpen(true);
     };
 
+    const blockedStockItems = issuePrescriptionCheck ? prescriptionItems :
+        context?.prescription?.status === 'Draft' ? context.prescription.items.map(item => ({...item, dosage: item.dosage ?? '',
+            frequency: item.frequency ?? '', durationDays: item.durationDays ?? 0, instructions: item.instructions ?? ''})) : [];
+    const hasStockError = blockedStockItems.some(item => prescriptionQuantityFeedback(item).exceedsStock);
+    const hasVitalErrors = Object.keys(vitalErrors(vitals)).length > 0;
+
     const handleCompleteConsultation = async (overrideReason?: string) => {
+        if (hasStockError || hasVitalErrors) return;
         const missingField = completionFieldMissingMessage(diagnosis, summary);
         if (missingField) {
             showAlert(missingField, 'Thiếu thông tin', 'warning');
@@ -1060,7 +1021,7 @@ const DoctorExaminationContent: React.FC = () => {
                             {/* Region 2: Previous Measurement */}
                             <Col xs={24} md={12} className={tabStyles.responsiveColumn}><Card className={[tabStyles.workspaceCard, tabStyles.previousMeasurementCard].join(' ')} >
                                 <div className={tabStyles.previousMeasurementTitle}>
-                                    Vùng 2: Số liệu đo lần trước
+                                    Lần đo trước
                                 </div>
                                 <div className={tabStyles.previousMeasurementDate}>
                                     Ngày đo: {formatDisplayDate(prevMeasurement.recordedAtUtc)} ({new Date(prevMeasurement.recordedAtUtc).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})
@@ -1090,7 +1051,7 @@ const DoctorExaminationContent: React.FC = () => {
                             {/* Region 3: Anthropometric Deltas (Color & Badge) */}
                             <Col xs={24} md={12} className={tabStyles.responsiveColumn}><Card className={[tabStyles.workspaceCard, tabStyles.measurementComparisonCard].join(' ')} >
                                 <div className={tabStyles.measurementComparisonTitle}>
-                                    Vùng 3: Biến động thể trạng
+                                    Thay đổi so với lần trước
                                 </div>
                                 <div className={tabStyles.measurementComparisonSubtitle}>
                                     Chênh lệch so với lần khám trước
@@ -1125,197 +1086,11 @@ const DoctorExaminationContent: React.FC = () => {
                         </Row>
                     )}
 
-                    {/* Region 1: Current Measurement Form */}
-                    <Card className={[tabStyles.workspaceCard].join(' ')} >
-                        <div className={tabStyles.sectionHeader}>
-                            <div>
-                                <h3 className={tabStyles.sectionTitle}>
-                                    Sinh hiệu lần này
-                                </h3>
-                                <p className={tabStyles.sectionDescription}>
-                                    Nhập kết quả đo tại phòng khám hôm nay. BMI được tự động tính và phân loại.
-                                </p>
-                            </div>
-                            <Button
-                                htmlType="button"
-                                className={[tabStyles.iconActionButton].join(' ')}
-                                onClick={handleSaveVitals}
-                                disabled={savingVitals}
-                            >
-                                <Save size={16} />
-                                <span>{savingVitals ? 'Đang lưu...' : 'Lưu sinh hiệu'}</span>
-                            </Button>
-                        </div>
-
-                        <Row className={[tabStyles.responsiveFormRow, tabStyles.vitalSignsGrid].join(' ')}>
-                            <Col xs={24} md={12} xl={8} className={tabStyles.responsiveColumn}>
-                                <Form.Item className={tabStyles.formField}>
-                                    <label className={tabStyles.fieldLabel}>
-                                        Nhiệt độ (°C)
-                                    </label>
-                                    <Input
-                                        type="number"
-                                        step="0.1"
-                                        min="30"
-                                        max="45"
-                                        value={temperature}
-                                        onChange={(e) => setTemperature(e.target.value)}
-                                        placeholder="37.0"
-                                        className={[tabStyles.formControl].join(' ')}
-                                    />
-                                </Form.Item>
-                            </Col>
-
-                            <Col xs={24} md={12} xl={8} className={tabStyles.responsiveColumn}>
-                                <Form.Item className={tabStyles.formField}>
-                                    <label className={tabStyles.fieldLabel}>
-                                        Huyết áp (Tâm thu / Tâm trương)
-                                    </label>
-                                    <div className={tabStyles.iconTextRow}>
-                                        <Input
-                                            type="number"
-                                            min="40"
-                                            max="260"
-                                            value={bpSystolic}
-                                            onChange={(e) => setBpSystolic(e.target.value)}
-                                            placeholder="120"
-                                            className={[tabStyles.formControl].join(' ')}
-                                        />
-                                        <span className={tabStyles.bloodPressureSeparator}>/</span>
-                                        <Input
-                                            type="number"
-                                            min="30"
-                                            max="180"
-                                            value={bpDiastolic}
-                                            onChange={(e) => setBpDiastolic(e.target.value)}
-                                            placeholder="80"
-                                            className={[tabStyles.formControl].join(' ')}
-                                        />
-                                        <span className={tabStyles.secondaryLabel}>mmHg</span>
-                                    </div>
-                                </Form.Item>
-                            </Col>
-
-                            <Col xs={24} md={12} xl={8} className={tabStyles.responsiveColumn}>
-                                <Form.Item className={tabStyles.formField}>
-                                    <label className={tabStyles.fieldLabel}>
-                                        Nhịp tim / Mạch (nhịp/phút)
-                                    </label>
-                                    <Input
-                                        type="number"
-                                        min="30"
-                                        max="220"
-                                        value={heartRate}
-                                        onChange={(e) => setHeartRate(e.target.value)}
-                                        placeholder="75"
-                                        className={[tabStyles.formControl].join(' ')}
-                                    />
-                                </Form.Item>
-                            </Col>
-
-                            <Col xs={24} md={12} xl={8} className={tabStyles.responsiveColumn}>
-                                <Form.Item className={tabStyles.formField}>
-                                    <label className={tabStyles.fieldLabel}>
-                                        Nhịp thở (lần/phút)
-                                    </label>
-                                    <Input
-                                        type="number"
-                                        min="8"
-                                        max="60"
-                                        value={respiratoryRate}
-                                        onChange={(e) => setRespiratoryRate(e.target.value)}
-                                        placeholder="18"
-                                        className={[tabStyles.formControl].join(' ')}
-                                    />
-                                </Form.Item>
-                            </Col>
-
-                            <Col xs={24} md={12} xl={8} className={tabStyles.responsiveColumn}><div>
-                                <div className={tabStyles.fieldLabelRow}>
-                                    <label className={tabStyles.heightFieldLabel}>
-                                        Chiều cao (cm)
-                                    </label>
-                                    {previousHeight && !height && (
-                                        <Button
-                                            htmlType="button"
-                                            onClick={() => setHeight(previousHeight.toString())}
-
-                                            title="Tái sử dụng chiều cao từ lần đo trước" className={[tabStyles.iconActionButton, tabStyles.reuseHeightButton].join(' ')}
-                                        >
-                                            Dùng chiều cao lần trước ({previousHeight} cm)
-                                        </Button>
-                                    )}
-                                </div>
-                                <Input
-                                    type="number"
-                                    step="0.5"
-                                    min="30"
-                                    max="250"
-                                    value={height}
-                                    onChange={(e) => setHeight(e.target.value)}
-                                    placeholder="170"
-                                    className={[tabStyles.formControl].join(' ')}
-                                />
-                            </div></Col>
-
-                            <Col xs={24} md={12} xl={8} className={tabStyles.responsiveColumn}>
-                                <Form.Item className={tabStyles.formField}>
-                                    <label className={tabStyles.fieldLabel}>
-                                        Cân nặng (kg)
-                                    </label>
-                                    <Input
-                                        type="number"
-                                        step="0.1"
-                                        min="2"
-                                        max="300"
-                                        value={weight}
-                                        onChange={(e) => setWeight(e.target.value)}
-                                        placeholder="65.0"
-                                        className={[tabStyles.formControl].join(' ')}
-                                    />
-                                </Form.Item>
-                            </Col>
-
-                            <Col xs={24} md={12} xl={8} className={tabStyles.responsiveColumn}>
-                                <Form.Item className={tabStyles.formField}>
-                                    <label className={tabStyles.fieldLabel}>
-                                        Nồng độ oxy SpO2 (%)
-                                    </label>
-                                    <Input
-                                        type="number"
-                                        min="50"
-                                        max="100"
-                                        value={spO2}
-                                        onChange={(e) => setSpO2(e.target.value)}
-                                        placeholder="98"
-                                        className={[tabStyles.formControl].join(' ')}
-                                    />
-                                </Form.Item>
-                            </Col>
-                        </Row>
-
-                        {/* Calculated BMI Badge Card */}
-                        <div className={tabStyles.bmiSummary}>
-                            <div>
-                                <div className={tabStyles.bmiHeading}>Chỉ số BMI</div>
-                                <div className={tabStyles.bmiValueRow}>
-                                    <span className={tabStyles.bmiValue}>
-                                        {formatDecimalVi(computedBmi)}
-                                    </span>
-                                    {bmiClassification && (
-                                        <span className={[tabStyles.bmiBadge, {
-                                            underweight: tabStyles.bmiUnderweight,
-                                            normal: tabStyles.bmiNormal,
-                                            overweight: tabStyles.bmiElevated,
-                                            obese: tabStyles.bmiElevated
-                                        }[bmiClassification.level]].join(' ')}>
-                                            {bmiClassification.label}
-                                        </span>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-                    </Card>
+                    {isCompleted ? <SavedVitalSigns vitals={context.vitalSigns} /> : (
+                        <DoctorVitalSigns values={vitals} previousHeight={previousHeight} saving={savingVitals}
+                            onChange={(field, value) => setVitals(current => ({...current, [field]: value}))}
+                            onSave={handleSaveVitals} />
+                    )}
 
                     {/* Region 4: Vital Signs Longitudinal History Table */}
                     <Card className={[tabStyles.workspaceCard].join(' ')} >
@@ -1601,8 +1376,8 @@ const DoctorExaminationContent: React.FC = () => {
                                                         </span>
                                                     </div>
                                                     <div className={tabStyles.iconTextRow}>
-                                                        <span className={[tabStyles.medicineStockQuantity, (med.stockQuantity > 0 ? tabStyles.successText : tabStyles.dangerText)].join(' ')}>
-                                                            Tồn: {med.stockQuantity} {med.unit}
+                                                        <span className={tabStyles.medicineStockQuantity}>
+                                                            Tồn khả dụng: {med.usableStock ?? '—'} {med.unit}
                                                         </span>
                                                         <span className={tabStyles.medicineUnitBadge}>
                                                             + Thêm
@@ -1617,6 +1392,7 @@ const DoctorExaminationContent: React.FC = () => {
 
                             {/* Prescription Items Table */}
                             <PrescriptionSafetyPanel result={safety.result} loading={safety.loading} error={safety.error} onRetry={safety.retry} />
+                            <PrescriptionStockNotice />
                             {prescriptionItems.length === 0 ? (
                                 <EmptyState icon={<Pill size={36} className={tabStyles.emptyStateIcon} />} title="Chưa có thuốc nào trong đơn." description="Sử dụng ô tìm kiếm phía trên để thêm thuốc vào đơn." />
                             ) : (
@@ -1782,13 +1558,13 @@ const DoctorExaminationContent: React.FC = () => {
                 >
                         <form id="revisit-proposal-form" onSubmit={handleCreateRevisit}>
                             <Form.Item className={tabStyles.formField}>
-                                <label className={tabStyles.fieldLabel}>
+                                <label htmlFor="revisit-date" className={tabStyles.fieldLabel}>
                                     Ngày hẹn tái khám đề xuất *
                                 </label>
-                                <Input
-                                    type="date"
+                                <DateField
+                                    id="revisit-date"
                                     value={revisitDate}
-                                    onChange={(e) => setRevisitDate(e.target.value)}
+                                    onChange={setRevisitDate}
                                     min={minRevisitDate}
                                     required
                                     className={[tabStyles.formControl].join(' ')}
@@ -1843,7 +1619,7 @@ const DoctorExaminationContent: React.FC = () => {
                             <Button type="primary"
                                 htmlType="button"
                                 onClick={() => void handleCompleteConsultation()}
-                                disabled={completing || !diagnosis.trim() || isSummaryMissing(summary) || Boolean(pendingDiagnosticOrder) || Boolean(unreviewedDiagnosticOrder)}
+                                disabled={hasStockError || hasVitalErrors || completing || !diagnosis.trim() || isSummaryMissing(summary) || Boolean(pendingDiagnosticOrder) || Boolean(unreviewedDiagnosticOrder)}
                                 className={tabStyles.iconActionButton}
                             >
                                 {completing ? 'Đang hoàn tất...' : 'Xác nhận hoàn tất'}
@@ -1864,10 +1640,12 @@ const DoctorExaminationContent: React.FC = () => {
                             <div className={tabStyles.completionSummaryField}>
                                 <strong>Cận lâm sàng:</strong> {diagnosticOrders.length > 0 ? `${diagnosticOrders.length} phiếu chỉ định (Đã có kết quả & đã xem)` : 'Không có chỉ định CLS'}
                             </div>
-                            <div>
-                                <strong>Đơn thuốc:</strong> {prescriptionItems.length > 0 ? `${prescriptionItems.length} loại thuốc` : 'Không kê đơn'}
-                            </div>
+                            <PrescriptionCompletionSummary items={issuePrescriptionCheck ? prescriptionItems : blockedStockItems}
+                                hasDanger={id => dangerMedicineIds.has(id)} />
                         </div>
+
+                        {hasVitalErrors && <Alert type="error" showIcon title="Kiểm tra lại các giá trị không hợp lệ ở mục Sinh hiệu." />}
+                        <VitalSignAlerts vitals={vitalRequest(vitals, vitalsRowVersion)} />
 
                         {prescriptionItems.length > 0 && (
                             <Form.Item className={tabStyles.formField}>

@@ -1,3 +1,4 @@
+import { enterCalendarDate } from './enterCalendarDate';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
@@ -331,8 +332,8 @@ describe('Hospital Core Phase 1 Frontend Components', () => {
             const nameInput = screen.getByPlaceholderText(/NGUYỄN VĂN A/i);
             fireEvent.change(nameInput, { target: { value: 'NGUYỄN VĂN AN' } });
 
-            const dobInput = container.querySelector('input[type="date"]')!;
-            fireEvent.change(dobInput, { target: { value: '1990-01-01' } });
+            const dobInput = container.querySelector('#intake-date-of-birth')!;
+            enterCalendarDate(dobInput, '1990-01-01');
 
             const phoneInputs = screen.getAllByPlaceholderText('09xx xxx xxx');
             fireEvent.change(phoneInputs[0], { target: { value: '0901234567' } });
@@ -425,8 +426,8 @@ describe('Hospital Core Phase 1 Frontend Components', () => {
             const nameInput = screen.getByPlaceholderText(/NGUYỄN VĂN A/i);
             fireEvent.change(nameInput, { target: { value: 'LÊ VĂN KHÁC' } });
 
-            const dobInput = container.querySelector('input[type="date"]')!;
-            fireEvent.change(dobInput, { target: { value: '1995-05-20' } });
+            const dobInput = container.querySelector('#intake-date-of-birth')!;
+            enterCalendarDate(dobInput, '1995-05-20');
 
             const phoneInputs = screen.getAllByPlaceholderText('09xx xxx xxx');
             fireEvent.change(phoneInputs[0], { target: { value: '0909888777' } });

@@ -1,3 +1,4 @@
+import { DateField } from '../../components/common/DateField';
 import { formatDateOnly } from '../../utils/formatters';
 import { getGenderLabel } from '../../utils/genderLabels';
 import { getApiErrorMessage } from '../../utils/apiError';
@@ -76,13 +77,14 @@ export const WalkInPatientRegistration: React.FC = () => {
     const [departmentId, setDepartmentId] = useState<number | undefined>(undefined);
     const [roomId, setRoomId] = useState<number | undefined>(undefined);
     const [doctorId, setDoctorId] = useState<number | undefined>(undefined);
+    const [doctorRequiredMessage, setDoctorRequiredMessage] = useState('');
     const [priority, setPriority] = useState<VisitPriority>('Normal');
     const [chiefComplaint, setChiefComplaint] = useState('');
     const [departmentRequiredError, setDepartmentRequiredError] = useState(false);
     const selectedSpecialtyId = departments.find(department => department.id === departmentId)?.specialtyId;
     const availableDoctors = doctors.filter(doctor => !selectedSpecialtyId || doctor.specialtyId === selectedSpecialtyId);
 
-    useEffect(() => { setDoctorId(undefined); }, [departmentId]);
+    useEffect(() => { setDoctorId(undefined); setDoctorRequiredMessage(''); }, [departmentId]);
 
     // Submission & Ticket Modal
     const [submitting, setSubmitting] = useState(false);
@@ -307,6 +309,7 @@ export const WalkInPatientRegistration: React.FC = () => {
             setDepartmentRequiredError(true);
             return;
         }
+        if (doctorRequiredMessage && !doctorId) return;
         if (!chiefComplaint.trim()) {
             showAlert('Vui lòng nhập Lý do khám hoặc Triệu chứng ban đầu của người bệnh.', 'Thiếu lý do khám', 'warning');
             return;
@@ -369,14 +372,20 @@ export const WalkInPatientRegistration: React.FC = () => {
                 showAlert(res.message || 'Không thể tạo lượt khám.', 'Lỗi tiếp nhận', 'error');
             }
         } catch (err: any) {
-            console.error('Lỗi khi tiếp nhận bệnh nhân:', err);
-            showAlert(getApiErrorMessage(err, 'Không thể hoàn tất tiếp nhận lượt khám.'), 'Lỗi tiếp nhận', 'error');
+            const errorMessage = getApiErrorMessage(err, 'Không thể hoàn tất tiếp nhận lượt khám.');
+            if (err?.errorCode === 'INTAKE_DOCTOR_REQUIRED') {
+                setDoctorRequiredMessage(errorMessage);
+                setStep(2);
+            } else {
+                showAlert(errorMessage, 'Lỗi tiếp nhận', 'error');
+            }
         } finally {
             setSubmitting(false);
         }
     };
 
     const handleResetAll = () => {
+        setDoctorRequiredMessage('');
         setStep(1);
         setPatientMode('lookup');
         setSelectedPatient(null);
@@ -445,7 +454,7 @@ export const WalkInPatientRegistration: React.FC = () => {
                         <Col xs={24} md={12}><div className={styles.formField}><label className={styles.fieldLabel}>Số CCCD / CMND</label><Input type="text" placeholder="12 chữ số CCCD..." value={newIdentityCard} onChange={(e) => setNewIdentityCard(e.target.value)} /></div></Col>
                     </Row>
                     <Row gutter={[spacing.md, spacing.md]} className={styles.patientFormRow}>
-                        <Col xs={24} md={8}><div className={styles.formField}><label className={styles.fieldLabel}>Ngày sinh *</label><Input type="date" value={newDateOfBirth} onChange={(e) => setNewDateOfBirth(e.target.value)} required /></div></Col>
+                        <Col xs={24} md={8}><div className={styles.formField}><label htmlFor="intake-date-of-birth" className={styles.fieldLabel}>Ngày sinh *</label><DateField id="intake-date-of-birth" value={newDateOfBirth} onChange={setNewDateOfBirth} required /></div></Col>
                         <Col xs={24} md={8}><div className={styles.formField}><label className={styles.fieldLabel}>Giới tính *</label><select className={styles.nativeSelect} value={newGender} onChange={(e) => setNewGender(Number(e.target.value))}><option value={0}>Nam</option><option value={1}>Nữ</option><option value={2}>Khác</option></select></div></Col>
                         <Col xs={24} md={8}><div className={styles.formField}><label className={styles.fieldLabel}>Số điện thoại cá nhân<span className={styles.fieldHint}>(Tùy chọn nếu có SĐT khẩn cấp)</span></label><Input type="tel" placeholder="09xx xxx xxx" value={newPhone} onChange={(e) => setNewPhone(e.target.value)} /></div></Col>
                     </Row>
@@ -479,13 +488,13 @@ export const WalkInPatientRegistration: React.FC = () => {
                 </Row>
                 <Row gutter={[spacing.md, spacing.md]} className={styles.visitFormRow}>
                     <Col xs={24} md={12}><div className={styles.formField}><label className={styles.fieldLabel}>Phòng bệnh / buồng khám</label><Select aria-label="Phòng bệnh / buồng khám" disabled={roomsLoading || !departmentId} status={roomsError ? 'error' : undefined} className={styles.formSelect} value={roomId || ''} onChange={(value) => setRoomId(value ? Number(value) : undefined)} options={[{value:'',label:departmentId ? '-- Tự động xếp phòng trống --' : '-- Chọn khoa trước --'},...rooms.map(r => ({value:r.id,label:`${r.roomNumber} - ${r.name}`}))]} />{roomsLoading && <small className={styles.loadHint}>Đang tải...</small>}{roomsError && <div className={styles.loadError}><InlineError message={roomsError} onRetry={() => setRoomsReload(value => value + 1)} /></div>}</div></Col>
-                    <Col xs={24} md={12}><div className={styles.formField}><label className={styles.fieldLabel}>Bác sĩ phụ trách</label><select aria-label="Bác sĩ phụ trách" disabled={doctorsLoading} aria-invalid={!!doctorsError} className={styles.nativeSelect} value={doctorId || ''} onChange={(e) => setDoctorId(e.target.value ? Number(e.target.value) : undefined)}><option value="">-- Tự động phân công theo ca trực --</option>{availableDoctors.map(doc => <option key={doc.id} value={doc.id}>{doc.fullName} ({doc.specialtyName || 'Đa khoa'})</option>)}</select>{doctorsLoading && <small className={styles.loadHint}>Đang tải...</small>}{doctorsError && <div className={styles.loadError}><InlineError message={doctorsError} onRetry={() => setDoctorsReload(value => value + 1)} /></div>}</div></Col>
+                    <Col xs={24} md={12}><div className={styles.formField}><label className={styles.fieldLabel}>Bác sĩ phụ trách</label><select aria-label="Bác sĩ phụ trách" disabled={doctorsLoading} aria-invalid={!!doctorsError || Boolean(doctorRequiredMessage)} aria-describedby={doctorRequiredMessage ? 'intake-doctor-warning' : undefined} className={styles.nativeSelect} value={doctorId || ''} onChange={(e) => { setDoctorId(e.target.value ? Number(e.target.value) : undefined); if (e.target.value) setDoctorRequiredMessage(''); }}><option value="">-- Tự động phân công theo ca trực --</option>{availableDoctors.map(doc => <option key={doc.id} value={doc.id}>{doc.fullName} ({doc.specialtyName || 'Đa khoa'})</option>)}</select>{doctorRequiredMessage && <small id="intake-doctor-warning" role="alert" className={styles.fieldError}>{doctorRequiredMessage}</small>}{doctorsLoading && <small className={styles.loadHint}>Đang tải...</small>}{doctorsError && <div className={styles.loadError}><InlineError message={doctorsError} onRetry={() => setDoctorsReload(value => value + 1)} /></div>}</div></Col>
                 </Row>
                 <Row gutter={[spacing.md, spacing.md]} className={styles.visitFormRow}>
                     <Col xs={24} md={12}><div className={styles.formField}><label className={styles.fieldLabel}>Mức độ ưu tiên khám *</label><Select className={styles.formSelect} value={priority} onChange={(value) => setPriority(value as VisitPriority)} options={[{value:'Normal',label:'Khám thường (theo thứ tự hàng đợi)'},{value:'Priority',label:'Ưu tiên (trẻ < 6T, người già ≥ 75T, phụ nữ mang thai)'},{value:'Urgent',label:'Khẩn cấp'},{value:'Emergency',label:'Cấp cứu'}]} /></div></Col>
                 </Row>
                 <div className={styles.chiefComplaintField}><label className={styles.fieldLabel}>Lý do khám / triệu chứng ban đầu *</label><Input.TextArea rows={3} placeholder="Mô tả lý do đến khám, biểu hiện sốt, đau, ho, hoặc yêu cầu kiểm tra sức khỏe..." value={chiefComplaint} onChange={(e) => setChiefComplaint(e.target.value)} required /></div>
-                <div className={styles.stepFooter}><Button htmlType="button" onClick={() => setStep(1)}><ArrowLeft size={16} /> Quay lại bước 1</Button><Button htmlType="button" type="primary" onClick={handleProceedToStep3}>Tiếp tục: Xác nhận thông tin <ArrowRight size={16} /></Button></div>
+                <div className={styles.stepFooter}><Button htmlType="button" onClick={() => setStep(1)}><ArrowLeft size={16} /> Quay lại bước 1</Button><Button htmlType="button" type="primary" onClick={handleProceedToStep3} disabled={Boolean(doctorRequiredMessage && !doctorId)}>Tiếp tục: Xác nhận thông tin <ArrowRight size={16} /></Button></div>
             </Card>}
             {step === 3 && <Card className={styles.stepCard}>
                 <h3 className={styles.stepTitle}>Kiểm tra & xác nhận thông tin lượt khám</h3>

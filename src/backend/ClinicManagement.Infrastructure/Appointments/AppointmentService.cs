@@ -828,12 +828,9 @@ public class AppointmentService : IAppointmentService
             return request.FacilityId.Value;
         }
 
-        if (facilities.Count == 1)
-            return facilities[0].Id;
-
-        var primaryFacilities = facilities.Where(x => x.IsPrimary).ToList();
-        if (primaryFacilities.Count == 1)
-            return primaryFacilities[0].Id;
+        var defaultFacility = AppointmentFacilityResolver.DefaultFor(facilities);
+        if (defaultFacility != null)
+            return defaultFacility.Id;
 
         throw new BusinessException(
             "FACILITY_SELECTION_REQUIRED",

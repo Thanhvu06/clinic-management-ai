@@ -121,7 +121,7 @@ public class DemoWorkflowEventsTests(CustomWebApplicationFactory factory) : Inte
         var current = new Mock<ICurrentUserService>(); current.SetupGet(c => c.UserId).Returns(ReceptionistId);
         var clock = scope.ServiceProvider.GetRequiredService<IDateTimeProvider>();
         var service = new PatientVisitService(db, current.Object, clock, scope.ServiceProvider.GetRequiredService<IMrnGenerator>(), Mock.Of<IFacilityAuthorizationService>());
-        var request = new ReceptionIntakeRequest { ExistingPatientId = Patient2EntityId, FacilityId = department.FacilityId, DepartmentId = department.Id, ChiefComplaint = "Đau đầu", IdempotencyKey = Guid.NewGuid().ToString() };
+        var request = new ReceptionIntakeRequest { ExistingPatientId = Patient2EntityId, FacilityId = department.FacilityId, DepartmentId = department.Id, AssignedDoctorId = DoctorEntityId, ChiefComplaint = "Đau đầu", IdempotencyKey = Guid.NewGuid().ToString() };
         var ticket = await service.ReceptionIntakeAsync(request);
         var repeat = await service.ReceptionIntakeAsync(request);
         Assert.Equal(ticket.VisitId, repeat.VisitId);

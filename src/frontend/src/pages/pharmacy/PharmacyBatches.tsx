@@ -1,3 +1,4 @@
+import { DateField } from '../../components/common/DateField';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Card, Form, Input, InputNumber, Modal, Select } from 'antd';
 import { Plus, RefreshCw } from 'lucide-react';
@@ -150,7 +151,7 @@ export const PharmacyBatches = () => {
                             </Form.Item>
                             <Form.Item name="expiryDate" label="Hạn dùng" rules={[{ required: true, message: 'Vui lòng chọn hạn dùng.' }, {
                                 validator: (_, value: string) => !value || value > vietnamToday() ? Promise.resolve() : Promise.reject(new Error('Hạn dùng phải sau ngày hôm nay.'))
-                            }]}><Input type="date" /></Form.Item>
+                            }]}><DateField /></Form.Item>
                             <Form.Item name="quantity" label="Số lượng" rules={[{ required: true, message: 'Vui lòng nhập số lượng.' }, { type: 'integer', min: 1, max: 2147483647, message: 'Số lượng phải là số nguyên lớn hơn 0.' }]}>
                                 <InputNumber precision={0} className={styles.control} />
                             </Form.Item>

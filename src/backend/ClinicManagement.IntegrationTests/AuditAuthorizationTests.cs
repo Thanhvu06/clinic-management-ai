@@ -372,7 +372,7 @@ public class AuditAuthorizationTests : IntegrationTestBase
         for (var round = 0; round < 10; round++)
         {
             var batch = Guid.NewGuid().ToString("N");
-            var responses = await Task.WhenAll(Enumerable.Range(0, 20).Select(i => rec.PostAsJsonAsync("/api/v1/patient-visits/intake", new { facilityId = f.Facility.Id, departmentId = f.Department.Id, chiefComplaint = "Audit intake", idempotencyKey = $"{batch}-{i}", newPatient = new { fullName = $"Audit {batch} {i}", phoneNumber = "0912345678", dateOfBirth = "1990-01-01", gender = (int)Gender.Male } })));
+            var responses = await Task.WhenAll(Enumerable.Range(0, 20).Select(i => rec.PostAsJsonAsync("/api/v1/patient-visits/intake", new { facilityId = f.Facility.Id, departmentId = f.Department.Id, assignedDoctorId = DoctorEntityId, chiefComplaint = "Audit intake", idempotencyKey = $"{batch}-{i}", newPatient = new { fullName = $"Audit {batch} {i}", phoneNumber = "0912345678", dateOfBirth = "1990-01-01", gender = (int)Gender.Male } })));
             foreach (var response in responses) Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
             using var scope = Factory.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();

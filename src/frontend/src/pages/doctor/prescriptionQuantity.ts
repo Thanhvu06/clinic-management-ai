@@ -11,12 +11,11 @@ export interface PrescriptionEditorItem extends PrescriptionQuantity {
     medicineCode: string;
     medicineName: string;
     unit: string;
-    availableStock: number;
+    availableStock: number | null;
     instructions: string;
 }
 
-export function calculatePrescriptionQuantity(item: PrescriptionQuantity): number {
-    if (item.quantityEdited) return item.quantity;
+export function expectedPrescriptionQuantity(item: PrescriptionQuantity): number | null {
     const parseFirst = (text: string) => {
         const match = text.match(/\d+(?:[.,]\d+)?/);
         return match ? Number(match[0].replace(',', '.')) : NaN;
@@ -39,13 +38,29 @@ export function calculatePrescriptionQuantity(item: PrescriptionQuantity): numbe
         ? periods.reduce((sum, period) => sum + parseFirst(period[2]), 0)
         : parseFirst(item.dosage) * parseFrequency(item.frequency);
     const quantity = Math.ceil(dailyDose * item.durationDays);
-    return Number.isFinite(quantity) && quantity > 0 ? quantity : item.quantity;
+    return Number.isFinite(quantity) && quantity > 0 ? quantity : null;
 }
 
-export function createPrescriptionItem(medicine: { id: number; code: string; name: string; unit: string; stockQuantity: number }): PrescriptionEditorItem {
+export function calculatePrescriptionQuantity(item: PrescriptionQuantity): number {
+    return item.quantityEdited ? item.quantity : expectedPrescriptionQuantity(item) ?? item.quantity;
+}
+
+export function prescriptionQuantityFeedback(item: PrescriptionEditorItem) {
+    const doseUsesMassOrVolume = /\d\s*(?:mg|mcg|g|ml|µg)(?![\p{L}])/iu.test(item.dosage)
+        && !item.dosage.trim().toLowerCase().endsWith(item.unit.trim().toLowerCase());
+    const expected = doseUsesMassOrVolume ? null : expectedPrescriptionQuantity(item);
+    return {
+        mismatch: expected != null && expected !== item.quantity
+            ? `Số lượng tính theo liều, tần suất và số ngày: ${expected} ${item.unit}.` : null,
+        exceedsStock: item.availableStock != null && item.quantity > item.availableStock
+            ? `Tồn khả dụng còn ${item.availableStock} ${item.unit}.` : null,
+    };
+}
+
+export function createPrescriptionItem(medicine: { id: number; code: string; name: string; unit: string; stockQuantity: number; usableStock?: number }): PrescriptionEditorItem {
     const item = {
         medicineId: medicine.id, medicineCode: medicine.code, medicineName: medicine.name,
-        unit: medicine.unit, availableStock: medicine.stockQuantity, quantity: 1,
+        unit: medicine.unit, availableStock: medicine.usableStock ?? null, quantity: 1,
         dosage: '1 viên', frequency: 'Ngày 2 lần', durationDays: 5, instructions: 'Uống sau bữa ăn',
     };
     return { ...item, quantity: calculatePrescriptionQuantity(item) };
