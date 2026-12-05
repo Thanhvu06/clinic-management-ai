@@ -10,7 +10,8 @@ internal static partial class ClinicSemanticExamples
     internal static readonly IReadOnlyList<ClinicSemanticRoute> All =
         Patient().Concat(Reception()).Concat(Doctor()).Concat(Admin()).ToArray();
 
-    private static ClinicSemanticRoute P(string name, string examples) => Route(AiActorRole.Patient, name, examples);
+    private static ClinicSemanticRoute P(string name, string examples) =>
+        Route(AiActorRole.Patient, name, examples) with { TrainingExtras = PatientTrainingExtras(name) };
     private static ClinicSemanticRoute R(string name, string examples) => Staff(AiActorRole.Receptionist, "reception." + name, examples);
     private static ClinicSemanticRoute D(string name, string examples) => Staff(AiActorRole.Doctor, "doctor." + name, examples);
     private static ClinicSemanticRoute A(string name, string examples) => Staff(AiActorRole.Admin, "admin." + name, examples);

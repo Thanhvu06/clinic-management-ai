@@ -2,6 +2,31 @@ namespace ClinicManagement.Infrastructure.AI.Semantic;
 
 internal static partial class ClinicSemanticExamples
 {
+    private static string[] PatientTrainingExtras(string route) => (route switch
+    {
+        "SP01" => "Dạo này sinh hoạt bình thường mà sức cứ xuống|Người bải hoải và không muốn ăn từ cuối tuần|bo minh thay trong nguoi hom nao cung ue oai",
+        "SP02" => "Cu nhà em sắp đi nhà trẻ, muốn kiểm tra cân nặng|Trẻ hơn một tuổi quấy hơn mọi khi và biếng bú|Cháu lên bốn hay bỏ cơm, muốn kiểm tra thể trạng",
+        "SP03" => "Kỳ kinh lệch ngày mấy tháng liên tiếp|Vợ em thử thai rồi, muốn kiểm tra cho chắc|Hết kỳ lâu rồi mà vẫn có ít máu âm đạo",
+        "SP04" => "Da chỗ khuỷu tay có vảy và sờ thấy ráp|Vết trên da cứ sần lên sau khi tắm|Trên trán em có các nốt mụn nhỏ mới mọc",
+        "SP05" => "Lúc nuốt đồ ăn thấy nhói một bên cuống họng|Tai nghe tiếng rì rầm mặc dù phòng rất yên|Một bên lỗ mũi bí, giọng khàn và nói khó",
+        "SP06" => "Đang yên tự dưng lồng ngực nảy lên theo nhịp tim|Máy đo áp ở nhà cho số cao nhiều ngày liền|Tim cứ đập thình thịch một lát rồi tự hết",
+        "SP07" => "Nhức quanh đầu gối mỗi khi xuống bậc thềm|Đi bộ một đoạn thì gối bên trái bắt đầu nhức|Đầu gối phải ê khi bước xuống cầu thang|Xoay cánh tay tôi hay nhói ở vai|Dùng bàn tay xách đồ thì cổ tay bị nhói",
+        "SP08" => "Khi cầm thìa bàn tay rung từng đợt dù không lạnh|Mấy ngón chân cứ râm ran như kiến bò|Đầu bên phải nhức nhói nhiều lần một tuần",
+        "SP09" => "Hay thấy háo nước dù đã uống nhiều và phải tiểu đêm|Chỗ yết hầu có vẻ to ra từ mấy tuần trước|Dùng máy thử đường tại nhà thấy chỉ số khác thường",
+        "SP10" => "Mi mắt dính ghèn, mở ra chậm hơn lúc mới thức|Gặp gió mắt dễ cay và ứa nước|Ngồi xa đọc chữ thấy nét chữ bị nhoè",
+        "SP11" => "Vừa nằm nghỉ sau ăn đã ợ lên nước chua|Đại tiện toàn phân cứng và khó đi|Bụng hay óc ách và nặng sau bữa trưa",
+        "patient.get_my_appointments" => "Ngày nào mình đã lấy lịch khám trên hệ thống|Nhắc giờ của ca đã giữ cho tôi|Coi lại mã của hẹn đã chốt giúp em|Tôi quên hôm nào là buổi hẹn trên hồ sơ",
+        "patient.get_my_prescriptions" => "Muốn tìm tờ kê toa điện tử trên hồ sơ của tôi|Bữa trước khám xong bác sĩ viết cho em những loại thuốc nào|Mở phiếu có tên các thuốc bác sĩ vừa ký",
+        "patient.get_my_bills" => "Chỗ nào lưu chứng từ đã nộp tiền khám của tôi|Xin xem số tiền còn phải đóng trên phiếu thanh toán|Cần tìm bản kê tiền dịch vụ đã thu trên tài khoản",
+        "patient.get_my_diagnostic_results" => "Mở giấy kết luận cho lần chụp chiếu đã làm|Giấy trả chỉ số máu của đợt khám rồi đã có chưa|Xem hồ sơ bác sĩ đọc hình siêu âm của mình",
+        "clinic.pricing" => "Phải chuẩn bị tầm bao nhiêu để trả công khám|Phòng mạch thu mấy đồng cho mỗi lượt bác sĩ|Ben ban tinh tien kham chuyen khoa nhu nao",
+        "clinic.information" => "Gọi xe thì nhập điểm đến nào để tới cơ sở|Quầy tiếp đón bắt đầu làm việc khi nào và nghỉ mấy giờ|Chủ nhật bên mình còn tiếp nhận khám không|Địa điểm chỗ phòng mạch cụ thể ở đoạn nào",
+        "patient.book" => "Tôi chưa có cuộc hẹn, xin lấy một suất khám|Xin bên mình sắp giúp một giờ rảnh cho ba tôi đến khám|Bước nào để đăng ký buổi khám mới trên hệ thống",
+        "patient.reschedule" => "Xin sửa ngày đi khám trên phiếu đang có|Em bận đúng ca đã đặt, xin chuyển giờ hẹn qua tuần sau|Dời lại lượt khám của tôi sang buổi sáng giúp em",
+        "patient.cancel" => "Xin gạch tên của tôi khỏi suất khám ngày đó|Tôi không đến được và muốn rút lại lịch đã đăng ký|Ca cũ em muốn bỏ luôn, không cần chuyển qua ngày khác",
+        _ => ""
+    }).Split('|', StringSplitOptions.RemoveEmptyEntries);
+
     private static ClinicSemanticRoute[] Patient() =>
     [
         P("SP01", "Người hâm hấp, bủn rủn và ăn kém|met ray ca nguoi may hom nay|Cứ chiều đến lại ớn lạnh|Tôi uể oải cả tuần không rõ lý do|Họng hơi rát kèm hắt hơi thường xuyên|Nguoi nong nong, nhuc minh|Mới khỏi cảm mà vẫn còn đuối|Từ qua người hơi nóng và rã rời|Cơ thể nặng nề, không muốn ăn|Dễ mệt khi sinh hoạt bình thường|Bị sụt cân, chưa rõ nguyên nhân|Cứ mỏi người và buồn ngủ ban ngày|Buổi sáng tôi hay thấy đuối sức|Cảm giác không khỏe toàn thân|Leo một tầng đã mệt hơn bình thường"),

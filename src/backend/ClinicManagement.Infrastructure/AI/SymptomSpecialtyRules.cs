@@ -47,6 +47,28 @@ public static class SymptomSpecialtyRules
         new("SP01", "mệt mỏi", "sốt nhẹ", "sốt", "khám tổng quát", "mệt kéo dài", "ho", "cảm cúm", "khám sức khỏe", "sức khỏe tổng quát", "khám sức khỏe ... tổng quát")
     ];
 
+    private static readonly Rule[] ExpandedSymptoms =
+    [
+        new("SP01", "rã rời cả người", "rã rượi cả người", "mệt lử", "uể oải cả người", "khám sức khỏe định kỳ"),
+        new("SP02", "nhóc ... tuổi", "thằng cu ... tuổi", "bé nhà em"),
+        new("SP03", "có bầu", "chu kỳ ... thất thường", "chu kỳ ... đến sớm", "máu ... giữa kỳ kinh", "mãn kinh ... ra máu"),
+        new("SP04", "da ... bong tróc", "da ... bong vảy", "da ... sần ngứa", "nổi sẩn đỏ"),
+        new("SP05", "tai ... nghe tiếng ve", "tiếng ve ... tai", "tai ... bị ù", "mũi ... tắc một bên", "cuống họng ... đau", "giọng ... khàn"),
+        new("SP06", "tim ... hụt ... nhịp", "tim ... nện mạnh", "tim ... đập dồn", "mạch lúc nhanh lúc chậm"),
+        new("SP07", "gối ... nhức", "nhức ... gối", "gối ... nhói", "cứng ... đầu gối", "cổ tay ... đau", "đau ... cổ tay",
+            "nhức ... bả vai", "lưng dưới ... ê", "cổ chân ... sưng"),
+        new("SP08", "tê ... ngón tay", "tê ran ... ngón chân", "tay ... run", "bàn tay ... rung"),
+        new("SP09", "máy đo đường", "chỉ số ... tuyến giáp", "háo nước ... đi tiểu"),
+        new("SP10", "tròng mắt ... đỏ", "mắt ... tấy đỏ", "mí ... hơi phù", "mắt ... dính ... dử"),
+        new("SP11", "bụng ... căng tức", "đi tiêu ... phân cứng", "đi cầu ... phân lỏng", "bụng ... sôi")
+    ];
+
+    internal static bool HasExpandedSymptom(string message)
+    {
+        var clauses = Clauses(message);
+        return ExpandedSymptoms.Any(rule => MatchedKeywords(rule, clauses).Length > 0);
+    }
+
     private static readonly Rule[] NamedSpecialties =
     [
         new("SP01", "Nội tổng quát"), new("SP02", "Nhi", "Nhi khoa"), new("SP03", "Sản phụ khoa"),
@@ -73,7 +95,7 @@ public static class SymptomSpecialtyRules
     internal static bool HasSymptom(string message)
     {
         var clauses = Clauses(message);
-        return Rules.SelectMany(rule => MatchedKeywords(rule, clauses)).Any(keyword =>
+        return Rules.Concat(ExpandedSymptoms).SelectMany(rule => MatchedKeywords(rule, clauses)).Any(keyword =>
             keyword is not ("bé" or "con tôi" or "con em" or "con bé" or "em bé" or "cháu bé" or "bé nhà tôi" or
                 "trẻ em" or "trẻ nhỏ" or "trẻ sơ sinh" or "sơ sinh" or "khám tổng quát" or "khám sức khỏe" or
                 "sức khỏe tổng quát" or "khám sức khỏe ... tổng quát"));
@@ -82,7 +104,7 @@ public static class SymptomSpecialtyRules
     public static bool RequiresClarification(bool unclear, string message)
     {
         var clauses = Clauses(message);
-        return unclear && !Rules.Any(rule => MatchedKeywords(rule, clauses).Length > 0) && !HasNamedSpecialty(message);
+        return unclear && !Rules.Concat(ExpandedSymptoms).Any(rule => MatchedKeywords(rule, clauses).Length > 0) && !HasNamedSpecialty(message);
     }
 
     private static ClauseSet Clauses(string message)
@@ -109,7 +131,7 @@ public static class SymptomSpecialtyRules
     public static async Task<AiChatResponseDto> ApplyAsync(AppDbContext db, AiChatResponseDto response, string message, CancellationToken ct = default, bool namedOnly = false)
     {
         var clauses = Clauses(message);
-        var matches = (namedOnly ? NamedSpecialties : Rules.Concat(NamedSpecialties)).GroupBy(rule => rule.Code).Select((rules, index) => new
+        var matches = (namedOnly ? NamedSpecialties : Rules.Concat(ExpandedSymptoms).Concat(NamedSpecialties)).GroupBy(rule => rule.Code).Select((rules, index) => new
         {
             Code = rules.Key, Index = index, Keywords = rules.SelectMany(rule => NamedSpecialties.Contains(rule) ? MatchedNamedKeywords(rule, message) : MatchedKeywords(rule, clauses)).Distinct().ToArray(),
             IsNamed = NamedSpecialties.Any(rule => rule.Code == rules.Key && MatchedNamedKeywords(rule, message).Length > 0)

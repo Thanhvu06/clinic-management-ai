@@ -24,7 +24,7 @@ public partial class AiSpecialtyService
     private static readonly Regex AppointmentReference = new(
         @"\b(?:lich|lich hen|lich kham|cuoc hen) (?:do|nay|ay|kia|vua roi|vua xem|dau tien|som nhat|gan nhat)\b", RegexOptions.CultureInvariant);
     private static readonly Regex SpecialtyReference = new(
-        @"(?<![\p{L}\p{M}])(?:chuyên khoa|khoa) (?:đó|này|ấy|do|nay|ay)(?![\p{L}\p{M}])", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+        @"(?<![\p{L}\p{M}])(?:chuyên khoa|chuyen khoa|khoa) (?:đó|này|ấy|đấy|do|nay|ay|day|(?:bạn )?(?:vừa|mới) (?:được đề xuất|gợi ý|nhắc|nói)(?: bên trên)?|(?:vua|moi) goi y)(?![\p{L}\p{M}])", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
     private static readonly Regex SingleFeeSpecialty = new(@"Chi phí khám chuyên khoa \*\*(?<name>[^*]+)\*\*", RegexOptions.CultureInvariant);
 
     private AiFollowUpState? _followUpAnswered;
@@ -73,7 +73,8 @@ public partial class AiSpecialtyService
         if (await ResolvePatientRecordReferenceAsync(request, state, text, version, ct) is { } record)
             return record;
 
-        if (state.Topic == PricingTopic && IsShortFollowUp(text) &&
+        if ((state.Topic == PricingTopic && IsShortFollowUp(text) ||
+             state.Topic is PricingTopic or SpecialtyTopic && AsksFollowUpFee(text)) &&
             !PatientChatPricing.HasReportedSymptoms(message, text) &&
             await PatientChatPricing.NamesPricedSpecialtyAsync(_dbContext, message, ct))
         {
@@ -100,6 +101,9 @@ public partial class AiSpecialtyService
         var state = await PatientFollowUpStore.LoadAsync(_dbContext, request.SessionId, _currentUserService.UserId, _dateTimeProvider.UtcNow, ct);
         return state is not null && PatientFollowUpStore.IsVisible(state, request.Context) ? state : null;
     }
+
+    private static bool AsksFollowUpFee(string text) =>
+        Regex.IsMatch(text, @"\b(?:phi|chi phi|gia|muc thu|bao nhieu tien|mat bao nhieu|may dong|tinh gia|tinh phi)\b");
 
     private static bool IsShortFollowUp(string text) =>
         text.Length <= 80 && (Regex.IsMatch(text, @"^(?:the |vay |thế )?con\b") || Regex.IsMatch(text, @"\b(?:thi sao|the thi sao)\b"));

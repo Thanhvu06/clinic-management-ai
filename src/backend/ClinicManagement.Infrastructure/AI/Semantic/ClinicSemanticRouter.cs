@@ -94,6 +94,9 @@ internal sealed record ClinicSemanticMatch(ClinicSemanticRoute? Route, double Sc
 {
     internal double Separation { get; init; }
 }
-internal sealed record ClinicSemanticRoute(AiActorRole Role, string Name, string[] Examples, bool Restricted);
+internal sealed record ClinicSemanticRoute(AiActorRole Role, string Name, string[] Examples, bool Restricted)
+{
+    internal string[] TrainingExtras { get; init; } = [];
+}
 internal sealed record ClinicSemanticRanking(ClinicSemanticRoute? Best, double BestScore, double NextScore,
     ClinicSemanticRoute? Foreign, double ForeignScore, double DomainScore);
