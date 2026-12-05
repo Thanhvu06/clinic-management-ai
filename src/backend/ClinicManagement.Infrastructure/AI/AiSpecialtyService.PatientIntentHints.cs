@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using ClinicManagement.Application.AI.Conversation;
 using ClinicManagement.Application.AI.DTOs;
 using ClinicManagement.Infrastructure.AI.Knowledge;
 
@@ -41,7 +42,7 @@ public partial class AiSpecialtyService
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static readonly Regex OwnRecordQuestion = new(
-        @"\b(?:cua (?:toi|minh|em|tui)|tai khoan|cho (?:toi|minh|em) (?:xem|coi|tra)|mo|da (?:co|cap|ky|luu|phat hanh)|xem|coi)\b",
+        @"\b(?:cua (?:toi|minh|em|tui)|tai khoan|cho (?:toi|minh|em|tui)|mo|da (?:co|cap|ky|luu|phat hanh)|xem|coi)\b",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
     private static readonly (Regex Pattern, string Tool)[] RecordAliases =
     [
@@ -49,9 +50,23 @@ public partial class AiSpecialtyService
             "patient.get_my_prescriptions"),
         (new(@"\b(?:chung tu (?:thu phi|thanh toan)|phieu (?:tinh tien|tien)|bien nhan|ho so thu phi)\b", RegexOptions.CultureInvariant),
             "patient.get_my_bills"),
-        (new(@"\b(?:phieu (?:can lam sang|doc phim)|(?:ban|phieu) (?:tra|doc) chi so|bao cao cua phong xet nghiem|ket qua (?:can lam sang|chup|sieu am))\b", RegexOptions.CultureInvariant),
+        (new(@"\b(?:phieu (?:can lam sang|doc phim)|(?:ban|phieu) (?:tra|doc) (?:chi so|ket qua)|bao cao cua phong xet nghiem|ket qua (?:can lam sang|chup|sieu am))\b", RegexOptions.CultureInvariant),
             "patient.get_my_diagnostic_results")
     ];
+
+    private static readonly Regex GuidanceQuestion = new(
+        @"(?:cach|huong dan|lam sao|lam the nao|nhu the nao|nhu nao|quy trinh|thu tuc|nghia la gi|tai sao|vi sao|bao lau)",
+        RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    // A request to see the patient's own appointments or records goes to their data, not to the clinic handbook.
+    private static bool IsOwnReadRequest(string message)
+    {
+        var text = AiTextNormalizer.NormalizeForComparison(message);
+        if (GuidanceQuestion.IsMatch(text) || SymptomSpecialtyRules.HasSymptom(message)) return false;
+        return AppointmentMention.IsMatch(text) && AppointmentRead.IsMatch(text) && !NegativeAppointment.IsMatch(text) &&
+            !MoveAppointment.IsMatch(text) && !CancelAppointment.IsMatch(text) ||
+            OwnRecordQuestion.IsMatch(text) && RecordAliases.Any(alias => alias.Pattern.IsMatch(text));
+    }
 
     private async Task<AiChatResponseDto?> ResolvePatientIntentHintsAsync(AiChatRequestDto request, string message,
         string text, int version, CancellationToken ct)
