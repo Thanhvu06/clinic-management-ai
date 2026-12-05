@@ -2,6 +2,7 @@ using System.Numerics;
 using ClinicManagement.Application.AI.Conversation;
 using ClinicManagement.Application.AI.Tools;
 using ClinicManagement.Infrastructure.AI.Knowledge;
+using ClinicManagement.Infrastructure.AI.Planning;
 
 namespace ClinicManagement.Infrastructure.AI.Semantic;
 
@@ -12,27 +13,50 @@ internal sealed class SemanticIntentIndex
     private const double RidgePenalty = 0.045;
     private const double ForeignCosine = 0.77;
     private const double ForeignMargin = 0.075;
+    private const double StaffNeighborWeight = 0.22;
+    private const double RevenueConflictPenalty = 0.12;
 
     private readonly (ClinicSemanticRoute Route, float[][] Vectors)[] _routes;
     private readonly Dictionary<AiActorRole, (Kernel Raw, Kernel Folded)> _byRole;
 
     internal SemanticIntentIndex(IReadOnlyList<ClinicSemanticRoute> entries, IReadOnlyDictionary<string, float[]> vectors)
+        : this(Prepare(entries), vectors)
+    {
+    }
+
+    internal SemanticIntentIndex(IReadOnlyList<SemanticTrainingRoute> entries, IReadOnlyDictionary<string, float[]> vectors)
     {
         var basis = vectors.ToDictionary(pair => pair.Key, pair => Unit(pair.Value), StringComparer.Ordinal);
-        _routes = entries.Select(entry => (entry, entry.Examples.Select(example => basis[Raw(example)]).ToArray())).ToArray();
+        _routes = entries.Select(entry => (entry.Route, entry.Examples.Select(example => basis[example.Raw]).ToArray())).ToArray();
         Dimension = basis.Values.First().Length;
-        _byRole = entries.GroupBy(entry => entry.Role).ToDictionary(
-            group => group.Key, group => (new Kernel(group.ToArray(), basis, Raw), new Kernel(group.ToArray(), basis, Folded)));
+        _byRole = entries.GroupBy(entry => entry.Route.Role).ToDictionary(group => group.Key, group =>
+        {
+            var routes = group.ToArray();
+            return (new Kernel(routes, basis, example => example.Raw), new Kernel(routes, basis, example => example.Folded));
+        });
     }
 
     internal int Dimension { get; }
 
     internal static string Raw(string text) => KnowledgePrivacyMask.Mask(text).Trim();
-    internal static string Folded(string text) => AiTextNormalizer.NormalizeForComparison(Raw(text));
+    internal static SemanticTrainingRoute[] Prepare(IReadOnlyList<ClinicSemanticRoute> entries)
+    {
+        var texts = entries.SelectMany(entry => entry.Examples).Distinct(StringComparer.Ordinal)
+            .ToDictionary(example => example, example =>
+            {
+                var raw = Raw(example);
+                return new SemanticTrainingText(raw, AiTextNormalizer.NormalizeForComparison(raw));
+            }, StringComparer.Ordinal);
+        return entries.Select(entry => new SemanticTrainingRoute(entry,
+            entry.Examples.Select(example => texts[example]).Where(example => example.Raw.Length > 0).ToArray())).ToArray();
+    }
 
     internal static string[] TrainingTexts(IReadOnlyList<ClinicSemanticRoute> entries) =>
+        TrainingTexts(Prepare(entries));
+
+    internal static string[] TrainingTexts(IReadOnlyList<SemanticTrainingRoute> entries) =>
         entries.SelectMany(entry => entry.Examples)
-            .SelectMany(example => new[] { Raw(example), Folded(example) })
+            .SelectMany(example => new[] { example.Raw, example.Folded })
             .Distinct(StringComparer.Ordinal).ToArray();
 
     internal static string[] QueryTexts(string text)
@@ -41,7 +65,7 @@ internal sealed class SemanticIntentIndex
         return folded == text ? [text] : [text, folded];
     }
 
-    internal SemanticIntentScore Rank(float[][] vectors, AiActorRole role)
+    internal SemanticIntentScore Rank(float[][] vectors, AiActorRole role, string? foldedText = null, bool rawOnly = false)
     {
         var query = Unit(vectors[0]);
         var folded = vectors.Length == 1 ? query : Unit(vectors[1]);
@@ -62,14 +86,17 @@ internal sealed class SemanticIntentIndex
 
         if (!_byRole.TryGetValue(role, out var kernels))
             return new(null, 0, 0, domain, foreign, foreignCosine, ownCosine);
-        var raw = kernels.Raw.Predict(query);
-        var plain = kernels.Folded.Predict(folded);
+        var staff = StaffCopilotLookupRouting.Applies(role);
+        var raw = kernels.Raw.Predict(query, staff);
+        var plain = rawOnly ? raw : kernels.Folded.Predict(folded, staff);
+        var revenueConflict = role == AiActorRole.Admin && foldedText is not null ? ConflictingRevenueRoute(foldedText) : null;
         var best = -1;
         var maximum = double.NegativeInfinity;
         var runnerUp = double.NegativeInfinity;
         for (var i = 0; i < raw.Length; i++)
         {
             var evidence = (raw[i] + plain[i]) / 2;
+            if (kernels.Raw.Routes[i].Name == revenueConflict) evidence -= RevenueConflictPenalty;
             if (evidence > maximum)
             {
                 runnerUp = maximum;
@@ -84,6 +111,14 @@ internal sealed class SemanticIntentIndex
         return new(kernels.Raw.Routes[best], maximum, maximum - runnerUp, domain, foreign, foreignCosine, ownCosine);
     }
 
+    private static string? ConflictingRevenueRoute(string text)
+    {
+        var breakdown = StaffCopilotParameters.IsRevenueBreakdown(text);
+        var compare = StaffCopilotParameters.RevenuePeriods(text) is not null;
+        if (breakdown == compare) return null;
+        return compare ? "admin.revenue_by_department" : "admin.compare_revenue";
+    }
+
     internal static ClinicSemanticMatch Select(SemanticIntentScore rank, double evidence = MinimumEvidence,
         double separation = MinimumSeparation)
     {
@@ -91,7 +126,7 @@ internal sealed class SemanticIntentIndex
             return new(rank.Foreign, rank.ForeignCosine, false, true);
         if (rank.Best is not null && rank.Evidence >= evidence && rank.Separation >= separation &&
             rank.DomainCosine >= ClinicSemanticRouter.DomainFloor)
-            return new(rank.Best, rank.Evidence, false, false);
+            return new(rank.Best, rank.Evidence, false, false) { Separation = rank.Separation };
         return new(null, rank.Evidence, rank.DomainCosine < ClinicSemanticRouter.DomainFloor, false);
     }
 
@@ -115,32 +150,68 @@ internal sealed class SemanticIntentIndex
 
     private sealed class Kernel
     {
+        private const int NeighborCount = 7;
         private readonly float[][] _examples;
+        private readonly int[] _labels;
         private readonly double[][] _coefficients;
 
-        internal Kernel(ClinicSemanticRoute[] routes, Dictionary<string, float[]> basis, Func<string, string> preprocess)
+        internal Kernel(SemanticTrainingRoute[] routes, Dictionary<string, float[]> basis, Func<SemanticTrainingText, string> preprocess)
         {
-            Routes = routes;
+            Routes = routes.Select(route => route.Route).ToArray();
             var examples = routes.SelectMany((route, label) => route.Examples.Select(preprocess).Distinct(StringComparer.Ordinal)
                 .Select(text => (Vector: basis[text], Label: label))).ToArray();
             _examples = examples.Select(example => example.Vector).ToArray();
-            _coefficients = Fit(_examples, examples.Select(example => example.Label).ToArray(), routes.Length);
+            _labels = examples.Select(example => example.Label).ToArray();
+            _coefficients = Fit(_examples, _labels, routes.Length);
         }
 
         internal ClinicSemanticRoute[] Routes { get; }
 
-        internal double[] Predict(float[] query)
+        internal double[] Predict(float[] query, bool staff)
         {
             var scores = new double[Routes.Length];
+            Span<Neighbor> nearest = stackalloc Neighbor[NeighborCount];
+            var neighbors = 0;
             for (var row = 0; row < _examples.Length; row++)
             {
                 var cosine = Dot(_examples[row], query);
                 var weight = cosine * cosine;
                 for (var label = 0; label < scores.Length; label++)
                     scores[label] += weight * _coefficients[row][label];
+                if (staff)
+                    AddNeighbor(nearest, ref neighbors, new(_labels[row], cosine));
             }
+            if (neighbors > 0) AddVotes(scores, nearest[..neighbors]);
             return scores;
         }
+
+        private static void AddNeighbor(Span<Neighbor> nearest, ref int count, Neighbor candidate)
+        {
+            if (count == nearest.Length && candidate.Cosine <= nearest[^1].Cosine) return;
+            var index = Math.Min(count, nearest.Length - 1);
+            while (index > 0 && candidate.Cosine > nearest[index - 1].Cosine)
+            {
+                nearest[index] = nearest[index - 1];
+                index--;
+            }
+            nearest[index] = candidate;
+            count = Math.Min(count + 1, nearest.Length);
+        }
+
+        private static void AddVotes(double[] scores, ReadOnlySpan<Neighbor> nearest)
+        {
+            Span<double> weights = stackalloc double[nearest.Length];
+            var total = 0d;
+            for (var i = 0; i < nearest.Length; i++)
+            {
+                weights[i] = Math.Exp(16 * (nearest[i].Cosine - nearest[0].Cosine));
+                total += weights[i];
+            }
+            for (var i = 0; i < nearest.Length; i++)
+                scores[nearest[i].Label] += StaffNeighborWeight * weights[i] / total;
+        }
+
+        private readonly record struct Neighbor(int Label, double Cosine);
 
         private static double[][] Fit(float[][] vectors, int[] labels, int routeCount)
         {
@@ -182,3 +253,5 @@ internal sealed class SemanticIntentIndex
 
 internal sealed record SemanticIntentScore(ClinicSemanticRoute? Best, double Evidence, double Separation,
     double DomainCosine, ClinicSemanticRoute? Foreign, double ForeignCosine, double OwnCosine);
+internal sealed record SemanticTrainingRoute(ClinicSemanticRoute Route, SemanticTrainingText[] Examples);
+internal readonly record struct SemanticTrainingText(string Raw, string Folded);

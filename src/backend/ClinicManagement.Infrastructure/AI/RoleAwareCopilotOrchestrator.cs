@@ -190,7 +190,7 @@ public sealed class RoleAwareCopilotOrchestrator : IAiRoleCopilotService
                 Memory = memory
             };
             decision = _deterministicPlanner.Plan(planning);
-            if (!resolved.HasPendingConfirmation && request.LookupPage is null && _semanticRouter is not null)
+            if (!resolved.HasPendingConfirmation && _semanticRouter is not null)
                 decision = await Semantic.StaffSemanticRouting.TryPlanAsync(_semanticRouter, _deterministicPlanner,
                     planning, decision, request.Message, tools, cancellationToken) ?? decision;
         }

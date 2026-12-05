@@ -12,6 +12,23 @@ public sealed partial class RoleCopilotToolHandler
     {
         var visits = DoctorVisits(context, facilities).Where(v => v.VisitDate >= period.From && v.VisitDate <= period.To);
         var appointments = DoctorAppointments(context, facilities).Where(a => a.AppointmentDate >= period.From && a.AppointmentDate <= period.To);
+        var shift = StaffCopilotParameters.Shift(query);
+        appointments = FilterStaffAppointmentShift(appointments, shift);
+        if (shift is { } hours)
+        {
+            var start = new TimeOnly(hours.StartHour, 0);
+            var endsAtMidnight = hours.EndHour == 24;
+            var end = new TimeOnly(hours.EndHour % 24, 0);
+            var localOffset = (int)_clock.VietnamTimeZone.GetUtcOffset(_clock.UtcNow).TotalHours;
+            var startUtc = (hours.StartHour - localOffset + 24) % 24;
+            var endUtc = (hours.EndHour - localOffset + 24) % 24;
+            var wrapsUtcMidnight = startUtc > endUtc;
+            visits = visits.Where(v => v.Appointment != null
+                ? v.Appointment.StartTime >= start && (endsAtMidnight || v.Appointment.StartTime < end)
+                : wrapsUtcMidnight
+                    ? v.CheckedInAtUtc.Hour >= startUtc || v.CheckedInAtUtc.Hour < endUtc
+                    : v.CheckedInAtUtc.Hour >= startUtc && v.CheckedInAtUtc.Hour < endUtc);
+        }
         var cases = visits.Select(v => new
         {
             v.Id, IsVisit = true, Day = v.VisitDate, Start = v.Appointment == null ? (TimeOnly?)null : v.Appointment.StartTime,

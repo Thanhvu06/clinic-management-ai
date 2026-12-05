@@ -5,6 +5,8 @@ namespace ClinicManagement.Infrastructure.AI.Semantic;
 
 internal static partial class ClinicSemanticExamples
 {
+    private const int StaffExampleLimit = 30;
+
     internal static readonly IReadOnlyList<ClinicSemanticRoute> All =
         Patient().Concat(Reception()).Concat(Doctor()).Concat(Admin()).ToArray();
 
@@ -17,8 +19,9 @@ internal static partial class ClinicSemanticExamples
     {
         var examples = samples.Split('|', StringSplitOptions.TrimEntries);
         var extra = Additional(name);
+        var paddedCount = Math.Max(0, StaffExampleLimit - 2 * (examples.Length + extra.Length));
         return new(role, name, [.. examples, .. examples.Select(AiTextNormalizer.NormalizeForComparison),
-            .. examples.Select(example => $"{example} giúp mình với nhé"), .. extra,
+            .. examples.Take(paddedCount).Select(example => $"{example} giúp mình với nhé"), .. extra,
             .. extra.Select(AiTextNormalizer.NormalizeForComparison)], Restricted: !name.StartsWith("clinic.", StringComparison.Ordinal));
     }
 

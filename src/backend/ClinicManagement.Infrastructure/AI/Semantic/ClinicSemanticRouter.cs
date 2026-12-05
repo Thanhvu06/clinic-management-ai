@@ -1,3 +1,4 @@
+using ClinicManagement.Application.AI.Conversation;
 using ClinicManagement.Application.AI.Tools;
 using ClinicManagement.Infrastructure.AI.Knowledge;
 using Microsoft.Extensions.Hosting;
@@ -24,7 +25,8 @@ public sealed class ClinicSemanticRouter(
 
     internal async Task<bool> BuildIndexAsync(CancellationToken ct)
     {
-        var entries = ClinicSemanticExamples.All;
+        var entries = SemanticIntentIndex.Prepare(ClinicSemanticExamples.All);
+        if (entries.Any(entry => entry.Examples.Length == 0)) return false;
         var examples = SemanticIntentIndex.TrainingTexts(entries);
         var vectors = new Dictionary<string, float[]>(examples.Length, StringComparer.Ordinal);
         var dimension = 0;
@@ -40,19 +42,20 @@ public sealed class ClinicSemanticRouter(
         var index = new SemanticIntentIndex(entries, vectors);
         Volatile.Write(ref _index, index);
         logger.LogInformation("Clinic semantic routes ready with {Model}: {Routes} routes, {Examples} examples.",
-            options.Value.EmbeddingModel, entries.Count, entries.Sum(entry => entry.Examples.Length));
+            options.Value.EmbeddingModel, entries.Length, entries.Sum(entry => entry.Examples.Length));
         return true;
     }
 
-    internal async Task<ClinicSemanticMatch?> MatchAsync(string? message, AiActorRole role, CancellationToken ct)
+    internal async Task<ClinicSemanticMatch?> MatchAsync(string? message, AiActorRole role, CancellationToken ct, bool rawOnly = false)
     {
         var index = Volatile.Read(ref _index);
         var text = KnowledgePrivacyMask.Mask(message).Trim();
         if (index is null || text.Length < 6 || text.Length > 500) return null;
-        var queries = SemanticIntentIndex.QueryTexts(text);
+        string[] queries = rawOnly ? [text] : SemanticIntentIndex.QueryTexts(text);
         var response = await embeddings.EmbedAsync(queries, ct, QueryBudget);
         return PatientEmergencySemanticGate.ValidVectors(response.Value, queries.Length, index.Dimension)
-            ? SemanticIntentIndex.Select(index.Rank(response.Value!, role)) : null;
+            ? SemanticIntentIndex.Select(index.Rank(response.Value!, role,
+                rawOnly ? AiTextNormalizer.NormalizeForComparison(text) : queries[^1], rawOnly)) : null;
     }
 
     internal static ClinicSemanticMatch Select(IReadOnlyList<EmbeddedRoute> routes, float[] query, AiActorRole role)
@@ -87,7 +90,10 @@ public sealed class ClinicSemanticRouter(
 }
 
 internal sealed record EmbeddedRoute(ClinicSemanticRoute Route, float[][] Vectors);
-internal sealed record ClinicSemanticMatch(ClinicSemanticRoute? Route, double Score, bool OutsideDomain, bool OutsideRole);
+internal sealed record ClinicSemanticMatch(ClinicSemanticRoute? Route, double Score, bool OutsideDomain, bool OutsideRole)
+{
+    internal double Separation { get; init; }
+}
 internal sealed record ClinicSemanticRoute(AiActorRole Role, string Name, string[] Examples, bool Restricted);
 internal sealed record ClinicSemanticRanking(ClinicSemanticRoute? Best, double BestScore, double NextScore,
     ClinicSemanticRoute? Foreign, double ForeignScore, double DomainScore);
