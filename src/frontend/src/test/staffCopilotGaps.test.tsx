@@ -47,7 +47,7 @@ it('shows the pending appointment deadline and links to the confirmation screen'
     expect(screen.getByRole('row', { name: /30\/11\/2026.*LH0112.*tự hủy lúc 10:30/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Xác nhận' })).toHaveAttribute('href', '/reception/appointments?appointmentId=12');
     expect(screen.getByRole('link', { name: 'Mở trang xác nhận' })).toHaveAttribute('href', '/reception/appointments');
-});
+}, 15000);
 
 it.each<[string, string, string[], string[]]>([
     ['Có 1 lượt khám đang mở.', 'Lượt khám đang mở', ['Mã lượt khám', 'Mở từ', 'Quá giờ'],

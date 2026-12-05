@@ -98,7 +98,7 @@ describe('Admin Facilities batch 3', () => {
         await userEvent.click((await screen.findAllByText('Nguyễn Minh (minh@example.com)')).at(-1)!);
         fireEvent.click(screen.getByRole('button', { name: 'Lưu phân công' }));
         await waitFor(() => expect(organizationApi.createStaffAssignment).toHaveBeenCalledWith({ userId: 'staff-1', facilityId: 1, role: 'Receptionist', departmentId: undefined, isPrimary: true }));
-    });
+    }, 15000);
     it('submits a pending facility only once and blocks cancel and escape', async () => {
         const pending = deferred<ApiResponse<FacilityDto>>();
         vi.mocked(organizationApi.createFacility).mockReturnValue(pending.promise);

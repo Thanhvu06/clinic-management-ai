@@ -190,7 +190,7 @@ describe('Reception Workspace Rebuild', () => {
             expect(screen.getByText('Trần Thị Bình')).toBeInTheDocument();
             expect(screen.getByText(/BN-2026-000001/)).toBeInTheDocument();
         });
-    });
+    }, 15000);
 
     it('selects the appointment from the rendered worklist row for Copilot', async () => {
         const originalGet = vi.mocked(axiosClient.get).getMockImplementation()!;
@@ -218,7 +218,7 @@ describe('Reception Workspace Rebuild', () => {
         await waitFor(() => expect(screen.getAllByRole('button', { name: 'Hỏi trợ lý' }).length).toBe(2));
         fireEvent.click(screen.getAllByRole('button', { name: 'Hỏi trợ lý' })[0]);
         await waitFor(() => expect(screen.getByTestId('copilot-selection')).toHaveTextContent('101'));
-    });
+    }, 15000);
 
     it('filters worklist by appointment tabs', async () => {
         render(

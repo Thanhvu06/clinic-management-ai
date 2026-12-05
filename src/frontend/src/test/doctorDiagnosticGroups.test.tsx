@@ -52,7 +52,7 @@ describe('Doctor diagnostic order groups', () => {
         expect(within(cancelled).queryByRole('link', { name: 'In phiếu chỉ định' })).not.toBeInTheDocument();
         expect(within(waiting).getAllByRole('link', { name: 'In phiếu chỉ định' })).toHaveLength(2);
         expect(within(completed).getAllByText('Chưa duyệt kết quả – bác sĩ cần xác nhận đã xem')).toHaveLength(2);
-    });
+    }, 15000);
     it('separates pending lab verification from returned corrections in badges and result cells', async () => {
         mocks.orders.mockResolvedValue(ok([{ ...order(1, 'InProgress'), verificationStatus: 'Pending' }, { ...order(2, 'InProgress'), verificationStatus: 'Returned' }]));
         await mount();

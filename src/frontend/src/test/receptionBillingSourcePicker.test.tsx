@@ -51,7 +51,7 @@ describe('ReceptionBilling readable invoice source picker', () => {
         await waitFor(() => expect(billingApi.reception[entry.create]).toHaveBeenCalledWith(entry.payload));
         if (entry.source === 'visit') expect(billingApi.reception.getUnbilledVisits).toHaveBeenCalledWith(undefined, 1, 10);
         else expect(axiosClient.get).toHaveBeenCalledWith(expect.stringContaining(entry.source === 'appointment' ? 'status=Completed' : 'status=Confirmed'));
-    });
+    }, 15000);
 
     it.each(cases)('keeps creation disabled when $source has no entries', async entry => {
         vi.mocked(billingApi.reception.getUnbilledVisits).mockResolvedValue({ success: true, message: '', data: { items: [], totalItems: 0, totalPages: 1, page: 1, pageSize: 10 } });

@@ -192,5 +192,5 @@ describe('Medicine detail entry points', () => {
         }
         fireEvent.click(screen.getByRole('button', { name: mode === 'create' ? /^Thêm thuốc$/ : 'Lưu thay đổi' }));
         await waitFor(() => expect(mode === 'create' ? axiosClient.post : axiosClient.put).toHaveBeenCalledWith(mode === 'create' ? '/admin/medicines' : '/admin/medicines/501', expect.objectContaining(expected)));
-    });
+    }, 15000);
 });

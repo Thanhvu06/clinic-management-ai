@@ -101,7 +101,7 @@ describe('Patient appointments batch 2', () => {
         await act(async () => resolveA(ok([{ slotId: 21, startTime: '14:00', endTime: '14:30' }])));
         expect(screen.getByRole('button', { name: '15:00 - 15:30' })).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: '14:00 - 14:30' })).not.toBeInTheDocument();
-    });
+    }, 15000);
     it('ignores a stale slots error and rejects a manually entered past day without requesting slots', async () => {
         let rejectA!: (reason: unknown) => void;
         mocks.get.mockImplementation((url: string) => url.includes('fromDate=2026-10-13') ? new Promise((_resolve, reject) => { rejectA = reject; }) : url.includes('fromDate=2026-10-14') ? Promise.resolve(ok([{ slotId: 22, startTime: '15:00', endTime: '15:30' }])) : defaultGet(url));

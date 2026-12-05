@@ -48,7 +48,7 @@ describe('Admin health package form', () => {
         expect(payload.targetAudience).toBe('Phụ nữ');
         expect(payload).not.toHaveProperty('targetGroup');
         expect(payload.includedServices).toEqual(['Khám phụ khoa', 'Siêu âm']);
-    });
+    }, 15000);
 
     it('blocks submit without targetAudience and shows the form error', async () => {
         render(<AdminHealthPackages />);

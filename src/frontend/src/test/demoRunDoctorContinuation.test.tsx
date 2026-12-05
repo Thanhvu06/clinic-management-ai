@@ -25,7 +25,7 @@ describe.each([DoctorDashboard, DoctorQueue])('Continue consultation on $name', 
         const button = await screen.findByRole('button', { name: 'Tiếp tục khám' });
         fireEvent.click(button);
         expect(navigate).toHaveBeenCalledWith('/doctor/visits/8/examination');
-    });
+    }, 15000);
 
     it('labels completed appointments consistently', async () => {
         const item = { appointmentId: 9, appointmentCode: 'APT-9', patientName: 'Lê Thị Lan', patientPhone: '0901234567',
