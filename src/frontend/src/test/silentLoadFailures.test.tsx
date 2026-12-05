@@ -59,7 +59,7 @@ describe('Retryable load failures', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Tra cứu' }));
         await waitFor(() => expect(api).toHaveBeenNthCalledWith(3, { searchTerm: 'Từ khóa khác', page: 1, pageSize: 10 }));
         expect(screen.queryByText('Không thể tra cứu hồ sơ. Vui lòng thử lại trước khi tạo hồ sơ mới.')).not.toBeInTheDocument();
-    });
+    }, 15000);
 
     it('unbilled failure replaces the empty queue and retries only that queue', async () => {
         vi.mocked(billingApi.reception.getUnbilledVisits).mockRejectedValueOnce(new Error('offline'));

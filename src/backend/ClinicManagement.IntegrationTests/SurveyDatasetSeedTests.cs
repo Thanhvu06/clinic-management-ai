@@ -159,6 +159,18 @@ public sealed class SurveyDatasetSeedTests
         Assert.True(await Revenue(week, today.AddDays(1)) > 0);
         Assert.True(thisMonth > 0);
         Assert.True(lastMonth > 2 * thisMonth, $"Doanh thu tháng trước {lastMonth} cần khác rõ tháng này {thisMonth}");
+
+        var withoutDepartment = await db.Payments.AsNoTracking().Where(p => p.Status == PaymentStatus.Succeeded &&
+                p.Invoice.PatientVisit == null &&
+                (p.Invoice.Appointment == null || p.Invoice.Appointment.PatientVisit == null) &&
+                (p.Invoice.HealthPackageRegistration == null || !p.Invoice.HealthPackageRegistration.PatientVisits.Any()))
+            .Select(p => p.Invoice.InvoiceCode).ToListAsync();
+        Assert.True(withoutDepartment.Count == 0, "Giao dịch thành công thiếu khoa: " + string.Join(", ", withoutDepartment));
+        var packageVisits = await db.PatientVisits.AsNoTracking().Where(v => v.HealthPackageRegistrationId != null)
+            .Select(v => new { v.ArrivalType, v.Status, v.VisitDate, v.HealthPackageRegistration!.PreferredDate }).ToListAsync();
+        Assert.NotEmpty(packageVisits);
+        Assert.All(packageVisits, v => Assert.True(v.ArrivalType == VisitArrivalType.HealthPackage && v.Status == VisitStatus.Completed &&
+            v.VisitDate == v.PreferredDate, $"Lượt khám gói ngày {v.VisitDate} không khớp đăng ký"));
     }
 
     private static async Task AssertShortCodesAsync(AppDbContext db)

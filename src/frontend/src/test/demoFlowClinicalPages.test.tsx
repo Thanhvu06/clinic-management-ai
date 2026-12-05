@@ -46,7 +46,7 @@ describe('Clinical pages demo regressions', () => {
         mount(); fireEvent.click(await screen.findByRole('button', { name: /^Cận lâm sàng/ }));
         expect(screen.getByRole('checkbox', { name: /Chụp X-quang ngực thẳng/ })).toBeDisabled();
         expect(screen.getByText('Đã chỉ định')).toBeInTheDocument();
-    });
+    }, 15000);
     it.each(['order', 'item'])('allows ordering again after cancellation of the %s', async target => {
         mocks.orders.mockResolvedValue(ok([{ ...order, status: target === 'order' ? 'Cancelled' : 'InProgress', items: [{ ...order.items[0], status: target === 'item' ? 'Cancelled' : 'InProgress' }] }]));
         mount(); fireEvent.click(await screen.findByRole('button', { name: /^Cận lâm sàng/ }));

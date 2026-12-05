@@ -16,6 +16,8 @@ process.env.SURVEY_NOW = tuesday.toISOString();
 process.env.SURVEY_WEB_PORT ??= '5175';
 process.env.SURVEY_API_PORT ??= '5260';
 const web = 'http://127.0.0.1:' + process.env.SURVEY_WEB_PORT;
+// Each run creates, migrates and seeds a new database; under a loaded machine that alone has taken over 90 seconds.
+const startup = 180000;
 const evidence = resolve(process.env.SURVEY_EVIDENCE ?? resolve(tmpdir(), 'cliniccare-survey-results'));
 
 export default defineConfig({
@@ -41,7 +43,7 @@ export default defineConfig({
             cwd: root,
             wait: { stdout: /SURVEY_API_READY/ },
             stdout: 'pipe',
-            timeout: 90000,
+            timeout: startup,
             reuseExistingServer: false,
             gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 }
         },
@@ -50,7 +52,7 @@ export default defineConfig({
             cwd: frontend,
             env: { VITE_API_BASE_URL: 'http://127.0.0.1:' + process.env.SURVEY_API_PORT },
             url: web,
-            timeout: 90000,
+            timeout: startup,
             reuseExistingServer: false
         }
     ]

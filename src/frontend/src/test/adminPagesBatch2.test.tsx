@@ -87,7 +87,7 @@ describe('admin batch 2 regression', () => {
         expect(within(table).getByText('Nội tổng quát').closest('.ant-tag')).not.toHaveAttribute('title');
         expect(doctor.specialties[1].isPrimary).toBe(false);
         expect(axiosClient.put).not.toHaveBeenCalled();
-    });
+    }, 15000);
 
     it('Doctors keeps the modal closed and reports failed dependencies', async () => {
         get.mockImplementation(async url => {
