@@ -168,6 +168,7 @@ public static partial class SurveyDatasetSeed
             await db.SaveChangesAsync(ct);
             purchases.Add(registration);
             if (upcoming) continue;
+            await AddPackageVisitAsync(state, registration, package.Code, date, ct);
             var invoice = NewInvoice(state, patient.Id, InvoiceSourceType.HealthPackageRegistration, RealisticDevelopmentSeed.At(state.Clock, date, 8, 20));
             invoice.HealthPackageRegistrationId = registration.Id;
             invoice.Items.Add(Item(package.Code, package.Name, package.Price, 1, "HealthPackage", registration.Id));
@@ -175,6 +176,41 @@ public static partial class SurveyDatasetSeed
         }
         db.ChangeTracker.Clear();
         return invoices;
+    }
+
+    private static readonly Dictionary<string, string> PackageDepartments = new()
+    {
+        ["PKG01"] = "KKB", ["PKG02"] = "KTM", ["PKG03"] = "KNHI", ["PKG04"] = "KPS", ["PKG05"] = "KCXK", ["PKG06"] = "KKB"
+    };
+
+    // Reception checks a package patient in like any arrival, so the package's revenue belongs to the visit's department.
+    private static async Task AddPackageVisitAsync(SurveyState state, HealthPackageRegistration registration, string packageCode, DateOnly date,
+        CancellationToken ct)
+    {
+        var db = state.Db;
+        var departmentCode = PackageDepartments.GetValueOrDefault(packageCode, "KKB");
+        var department = state.Departments.First(d => d.Code == departmentCode);
+        var sequence = await db.DailyQueueSequences.SingleOrDefaultAsync(s =>
+            s.FacilityId == state.Facility.Id && s.DepartmentId == department.Id && s.Date == date, ct);
+        if (sequence == null)
+        {
+            sequence = new DailyQueueSequence { FacilityId = state.Facility.Id, DepartmentId = department.Id, Date = date };
+            db.DailyQueueSequences.Add(sequence);
+        }
+        var queue = ++sequence.LastNumber;
+        var code = $"VIS-{date:yyyyMMdd}-{queue:D4}";
+        for (var suffix = 1; await db.PatientVisits.AnyAsync(v => v.VisitCode == code, ct); suffix++)
+            code = $"VIS-{date:yyyyMMdd}-{queue:D4}-G{suffix}";
+        var checkedIn = RealisticDevelopmentSeed.At(state.Clock, date, 8, 5);
+        db.PatientVisits.Add(new PatientVisit
+        {
+            VisitCode = code, PatientId = registration.PatientId, HealthPackageRegistrationId = registration.Id, FacilityId = state.Facility.Id,
+            DepartmentId = department.Id, VisitDate = date, ArrivalType = VisitArrivalType.HealthPackage, ChiefComplaint = "Khám theo gói đã đăng ký",
+            QueueNumber = queue, Status = VisitStatus.Completed, CheckedInAtUtc = checkedIn, CreatedAtUtc = checkedIn,
+            CreatedByUserId = state.Receptionists[registration.PatientId % state.Receptionists.Length],
+            ConsultationStartedAtUtc = checkedIn.AddMinutes(30), CompletedAtUtc = checkedIn.AddHours(2), UpdatedAtUtc = checkedIn.AddHours(2)
+        });
+        await db.SaveChangesAsync(ct);
     }
 
     private static Invoice NewInvoice(SurveyState state, long patientId, InvoiceSourceType source, DateTime createdAtUtc) => new()
