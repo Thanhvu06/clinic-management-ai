@@ -51,10 +51,10 @@ export function DateField({value = '', onChange, min, max, status, ...props}: Da
         }}
         suffix={<Popover trigger="click" placement="bottomRight" open={panel !== null}
             onOpenChange={open => setPanel(open ? dayjs(value || undefined) : null)}
-            content={panel && <div role="dialog" aria-label="Chọn ngày" className={styles.calendar} onKeyDown={event => {
+            content={<div role="dialog" aria-label="Chọn ngày" className={styles.calendar} onKeyDown={event => {
                 if (event.key === 'Escape') setPanel(null);
             }}>
-                <Calendar fullscreen={false} locale={viVN} value={panel} disabledDate={disabledDate}
+                {panel && <Calendar fullscreen={false} locale={viVN} value={panel} disabledDate={disabledDate}
                     onSelect={(date, info) => {
                         if (info.source !== 'date') {
                             setPanel(date);
@@ -63,7 +63,7 @@ export function DateField({value = '', onChange, min, max, status, ...props}: Da
                         setDraft(null);
                         setPanel(null);
                         onChange?.(date.format(isoFormat));
-                    }} />
+                    }} />}
             </div>}>
             <Button type="text" size="small" aria-label="Mở lịch" aria-haspopup="dialog" aria-expanded={panel !== null} disabled={props.disabled}
                 icon={<CalendarDays size={16} />} />
