@@ -57,6 +57,18 @@ public sealed class PatientChatRecallRegressionTests(CustomWebApplicationFactory
         Assert.Empty(reply.SpecialtySuggestions);
     }
 
+    [Fact]
+    public async Task No_show_policy_takes_priority_over_a_new_symptom_and_a_location_question()
+    {
+        using var patient = await CreateAuthenticatedClientAsync("pat1@test.com");
+
+        var reply = await ChatAsync(patient, "Gối bên phải nhức, khám ở đâu nếu tôi đang bị khóa đặt lịch do vắng mặt?");
+
+        Assert.Equal("KnowledgeExtractive", reply.DialogueOutcome);
+        Assert.Contains("vắng mặt", reply.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(reply.SpecialtySuggestions);
+    }
+
     private static async Task<AiChatResponseDto> ChatAsync(HttpClient patient, string message, string? session = null, string? previous = null)
     {
         using var response = await patient.PostAsJsonAsync("/api/v1/ai/chat", new AiChatRequestDto

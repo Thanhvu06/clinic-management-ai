@@ -15,11 +15,12 @@ public partial class AiSpecialtyService
     private async Task<AiChatResponseDto?> ResolveSymptomLocationAsync(
         AiChatRequestDto request, string message, int version, CancellationToken ct)
     {
+        if (NoShowPolicyAnswer.IsLockQuestion(message)) return null;
         var text = AiTextNormalizer.NormalizeForComparison(message);
         if (!SymptomLocationQuestion.IsMatch(text) || !SymptomSpecialtyRules.HasSymptom(message))
         {
             if (IsClinicParkingQuestion(message)) return await HandleFacilityInquiryAsync(request, message, version, ct);
-            if (!AcceptsFollowUp(request) || !string.IsNullOrWhiteSpace(request.DraftId) || NoShowPolicyAnswer.IsLockQuestion(message) ||
+            if (!AcceptsFollowUp(request) || !string.IsNullOrWhiteSpace(request.DraftId) ||
                 Regex.IsMatch(text, @"\b(?:dat lich|huy lich|doi lich|phi kham|gia kham|dia chi|phong kham|co so)\b") ||
                 !(Regex.IsMatch(text, @"\b(?:dau goi|mat do|mat com|com mat|chay nuoc mat)\b") && SymptomSpecialtyRules.HasSymptom(message) ||
                     !Regex.IsMatch(text, @"\b(?:hen|phieu|toa|benh an|hoa don|bien lai|ket qua|bao nhieu|chi phi|muc thu)\b") &&
