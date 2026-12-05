@@ -2,6 +2,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using ClinicManagement.Application.AI.DTOs;
 using ClinicManagement.Application.AI.Interfaces;
+using ClinicManagement.Application.AI.Tools;
 using ClinicManagement.Application.AI.Unanswered;
 using ClinicManagement.Application.Common.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -40,7 +41,8 @@ public class AiSpecialtyController : ControllerBase
     [HttpPost("chat")]
     [Authorize(Roles = "Patient")]
     [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("AiChatPolicy")]
-    public async Task<IActionResult> Chat([FromBody] AiChatRequestDto request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Chat(
+        [FromBody] AiChatRequestDto request, [FromServices] IAiSafetyGuard safetyGuard, CancellationToken cancellationToken)
     {
         if (!string.IsNullOrWhiteSpace(request.Intent) && !AiChatIntentTypes.IsAllowed(request.Intent))
         {
@@ -63,7 +65,10 @@ public class AiSpecialtyController : ControllerBase
         }
         catch (Exception) when (!cancellationToken.IsCancellationRequested)
         {
-            await _unanswered.RecordErrorAsync(AiUnansweredChannels.PatientChat, "Patient", request.Message, CancellationToken.None);
+            // Câu cấp cứu/tự hại không được lưu, kể cả khi đã che, vì là dữ liệu sức khỏe nhạy cảm.
+            var safety = safetyGuard.Inspect(request.Message);
+            if (!safety.IsEmergency && !safety.IsSelfHarm)
+                await _unanswered.RecordErrorAsync(AiUnansweredChannels.PatientChat, "Patient", request.Message, CancellationToken.None);
             throw;
         }
         await _unanswered.RecordPatientTurnAsync(request.Message, result, cancellationToken);
