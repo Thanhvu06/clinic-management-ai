@@ -17,6 +17,9 @@ public class WebClinicalSafetyTests(CustomWebApplicationFactory factory) : Integ
     private async Task<PatientVisit> CreateVisitAsync(AppDbContext db)
     {
         var department = await db.Departments.SingleAsync(d => d.Code == "DEP-BASE-01" && d.Facility.IsActive);
+        var date = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
+        var queueNumber = await db.PatientVisits.Where(v => v.DepartmentId == department.Id && v.VisitDate == date)
+            .MaxAsync(v => (int?)v.QueueNumber) ?? 0;
         var visit = new PatientVisit
         {
             VisitCode = $"CLINICAL-{Guid.NewGuid():N}"[..20],
@@ -24,7 +27,8 @@ public class WebClinicalSafetyTests(CustomWebApplicationFactory factory) : Integ
             DepartmentId = department.Id,
             PatientId = Patient1EntityId,
             AssignedDoctorId = DoctorEntityId,
-            VisitDate = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)),
+            VisitDate = date,
+            QueueNumber = queueNumber + 1,
             CheckedInAtUtc = DateTime.UtcNow,
             Status = VisitStatus.InConsultation
         };
@@ -84,7 +88,7 @@ public class WebClinicalSafetyTests(CustomWebApplicationFactory factory) : Integ
         db.MedicineBatches.Add(new MedicineBatch
         {
             MedicineId = medicine.Id, BatchNumber = "EXPIRED", ExpiryDate = today.AddDays(-1),
-            QuantityReceived = 5, QuantityRemaining = 5
+            QuantityReceived = 5, QuantityRemaining = 5, CreatedByUserId = DoctorId
         });
         await db.SaveChangesAsync();
         var items = new List<SavePrescriptionItemRequest>
