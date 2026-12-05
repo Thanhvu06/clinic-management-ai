@@ -11,7 +11,9 @@ public sealed record StaffCopilotPeriod(DateOnly From, DateOnly To, bool IsDefau
         : $"Từ {From:dd/MM/yyyy} đến {To:dd/MM/yyyy}";
 
     private const string Weekday = @"(?:thu (?:hai|ba|tu|nam|sau|bay|[2-7])|chu nhat)";
-    private const string Token = @"(?:ngay\s+)?(?<day>\d{1,2})/(?<month>\d{1,2})(?:/(?<year>\d{4}))?(?![\d/])|(?<iso>\d{4}-\d{2}-\d{2})|(?:sang |chieu |toi )?(?:hom nay|hom qua|hom kia|ngay maii?|ngay kia|trong ngay|sang nay|chieu nay|toi nay)|(?:sang|chieu|toi) mai|" + Weekday + @"(?: tuan (?:nay|truoc|sau|toi))?|tuan (?:nay|truoc|sau|toi)|thang (?:nay|truoc|sau|toi|\d{1,2}(?:/\d{4})?)|quy (?:nay|truoc)|\d+ ngay (?:qua|gan day)";
+    private const string Week = @"(?:nay|hien tai|truoc|vua roi|sau|toi|ke tiep)";
+    private const string Token = @"(?:ngay\s+)?(?<day>\d{1,2})/(?<month>\d{1,2})(?:/(?<year>\d{4}))?(?![\d/])|(?<iso>\d{4}-\d{2}-\d{2})|(?:sang |chieu |toi )?(?:hom nay|hom qua|hom kia|ngay maii?|ngay kia|trong ngay|sang nay|chieu nay|toi nay)|(?:sang|chieu|toi) mai|" + Weekday +
+        @"(?: tuan " + Week + @")?|tuan " + Week + @"|trong tuan(?! " + Week + @")|thang (?:nay|hien tai|truoc|vua roi|sau|toi|ke tiep|\d{1,2}(?:/\d{4})?)|quy (?:nay|hien tai|truoc|lien truoc|vua roi|vua qua)|\d+ ngay (?:qua|gan day)";
     private static readonly Regex DateTokens = new($@"(?<![\d/])\b(?:{Token})\b", RegexOptions.CultureInvariant);
     private static readonly Regex Range = new($@"\btu\s+(?<from>{Token})\s+(?:den|toi)\s+(?<to>{Token})\b", RegexOptions.CultureInvariant);
     private static readonly Regex Unsupported = new(@"\b(?:nam (?:nay|truoc|sau|toi|\d{4})|quy\s+(?:[1-4]|sau)|tuan \d+|thu \d+|ngay \d+|\d+ (?:tuan|thang|nam) (?:qua|gan day)|gan day|sap toi|ke tu)\b|\d+/\d+|\d{4}-\d{1,2}-\d{1,2}", RegexOptions.CultureInvariant);
@@ -26,7 +28,7 @@ public sealed record StaffCopilotPeriod(DateOnly From, DateOnly To, bool IsDefau
         var range = Range.Match(text);
         if (range.Success) return range.Value;
         var token = DateTokens.Match(text);
-        return token.Success ? token.Value : null;
+        return token.Success ? Canonical(token.Value) : null;
     }
 
     public static StaffCopilotPeriod? Parse(string input, DateOnly today, bool usePreviousYearForFutureMonth = false)
@@ -58,7 +60,7 @@ public sealed record StaffCopilotPeriod(DateOnly From, DateOnly To, bool IsDefau
             if (tokens.Count == 0) return HasDate(text) ? null : new(today, today, true);
             var token = tokens[0];
             if (tokens.Count != 1 || HasDate(text.Remove(token.Index, token.Length)) ||
-                Regex.IsMatch(text, @"\btu\s+(?:" + Token + @")\b|\bden\s+(?:" + Token + @")\b"))
+                Regex.IsMatch(text[..token.Index], @"\b(?:tu|den)\s+$", RegexOptions.CultureInvariant))
                 return null;
             return Resolve(token.Value, today, usePreviousYearForFutureMonth: usePreviousYearForFutureMonth);
         }
@@ -77,6 +79,7 @@ public sealed record StaffCopilotPeriod(DateOnly From, DateOnly To, bool IsDefau
     private static StaffCopilotPeriod? Resolve(string token, DateOnly today, int? inferredYear = null,
         bool usePreviousYearForFutureMonth = false)
     {
+        token = Canonical(token);
         var match = DateTokens.Match(token);
         if (match.Groups["iso"].Success)
             return DateOnly.TryParseExact(token, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var iso)
@@ -151,4 +154,11 @@ public sealed record StaffCopilotPeriod(DateOnly From, DateOnly To, bool IsDefau
     }
 
     private static int Number(string text) => int.Parse(text, CultureInfo.InvariantCulture);
+
+    private static string Canonical(string token) => token == "trong tuan" ? "tuan nay" : token
+        .Replace(" hien tai", " nay", StringComparison.Ordinal)
+        .Replace(" vua roi", " truoc", StringComparison.Ordinal)
+        .Replace(" vua qua", " truoc", StringComparison.Ordinal)
+        .Replace(" lien truoc", " truoc", StringComparison.Ordinal)
+        .Replace(" ke tiep", " sau", StringComparison.Ordinal);
 }

@@ -33,16 +33,8 @@ public sealed partial class RoleCopilotToolHandler
             .Where(a => a.AppointmentDate >= period.From && a.AppointmentDate <= period.To);
         if (filters.Specialties.Length > 0) appointments = appointments.Where(a => filters.Specialties.Contains(a.SpecialtyId));
         if (filters.Doctors.Length > 0) appointments = appointments.Where(a => filters.Doctors.Contains(a.DoctorId));
-        var noon = new TimeOnly(12, 0);
-        var evening = new TimeOnly(18, 0);
-        appointments = StaffShift(query) switch
-        {
-            "sang" => appointments.Where(a => a.StartTime < noon),
-            "chieu" => appointments.Where(a => a.StartTime >= noon && a.StartTime < evening),
-            "toi" => appointments.Where(a => a.StartTime >= evening),
-            _ => appointments
-        };
-        var unarrived = StaffCopilotLookupRouting.AsksForUnarrivedAppointments(query);
+        appointments = FilterStaffAppointmentShift(appointments, StaffCopilotParameters.Shift(query));
+        var unarrived = StaffCopilotParameters.IsUnarrived(query);
         if (unarrived) appointments = appointments.Where(a => a.Status == AppointmentStatus.Confirmed && a.PatientVisit == null);
         var statuses = StaffAppointmentStatuses.Where(s => s.Phrases.Any(p => ContainsPhrase(query, p))).Select(s => s.State).ToArray();
         if (statuses.Length > 0) appointments = appointments.Where(a => statuses.Contains(a.Status));
@@ -150,18 +142,14 @@ public sealed partial class RoleCopilotToolHandler
         if (filters.Specialties.Length > 0)
             activeDoctors = activeDoctors.Where(d => _db.DoctorSpecialties.Any(s => s.DoctorId == d.Id && filters.Specialties.Contains(s.SpecialtyId)));
         var doctors = await activeDoctors.ToDictionaryAsync(d => d.Id, d => d.Name, ct);
-        var shift = StaffShift(query);
+        var shift = StaffCopilotParameters.Shift(query);
         var slots = doctors.Count == 0 ? [] : await _staffAvailability.GetAvailableSlotsAsync(new BatchSlotAvailabilityRequest
         {
             DoctorIds = doctors.Keys.ToList(), FromDate = period.From, ToDate = period.To
         }, ct);
-        var available = slots.Where(s => shift switch
-        {
-            "sang" => s.StartTime.Hour < 12,
-            "chieu" => s.StartTime.Hour is >= 12 and < 18,
-            "toi" => s.StartTime.Hour >= 18,
-            _ => true
-        }).OrderBy(s => s.SlotDate).ThenBy(s => s.StartTime).ThenBy(s => s.DoctorId).ThenBy(s => s.SlotId).ToArray();
+        var available = slots.Where(s => shift is not { } hours ||
+            s.StartTime.Hour >= hours.StartHour && s.StartTime.Hour < hours.EndHour)
+            .OrderBy(s => s.SlotDate).ThenBy(s => s.StartTime).ThenBy(s => s.DoctorId).ThenBy(s => s.SlotId).ToArray();
         var rows = available.Skip(StaffOffset(page)).Take(StaffPageSize).Select(s =>
             new StaffLookupRow([IsoDate(s.SlotDate), $"{Time(s.StartTime)}–{Time(s.EndTime)}", doctors[s.DoctorId]])).ToArray();
         return StaffTable(period, $"Còn {NumberText(available.Length)} khung giờ trống.",
@@ -201,13 +189,6 @@ public sealed partial class RoleCopilotToolHandler
             if (doctorIds.Length > 1) return new([], [], "Có nhiều bác sĩ phù hợp. Hãy nhập đầy đủ họ tên bác sĩ.");
         }
         return new(specialtyIds, doctorIds, null);
-    }
-
-    private static string StaffShift(string query)
-    {
-        var explicitShift = Regex.Match(query, @"\bbuoi (sang|chieu|toi)\b");
-        return explicitShift.Success ? explicitShift.Groups[1].Value :
-            Regex.Match(query, @"\b(sang|chieu|toi) (?:mai|nay|hom (?:nay|qua)|ngay)\b").Groups[1].Value;
     }
 
     private static bool ContainsPhrase(string text, string phrase) =>

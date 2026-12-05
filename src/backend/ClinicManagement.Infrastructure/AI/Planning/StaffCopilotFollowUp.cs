@@ -37,6 +37,10 @@ internal static partial class StaffCopilotFollowUp
         @"\bkhoa nao\b.*\b(?:dong gop|nhieu nhat|cao nhat|lon nhat|dong nhat|it nhat|thap nhat)\b|^(?:con |the )?(?:chia |tach |xem )?theo (?:tung )?(?:chuyen )?khoa\b",
         RegexOptions.CultureInvariant);
     private static readonly Regex OtherTopic = new(@"\b(?:vang mat|bo hen|luot kham dang mo|cau hoi|ton kho|thuoc|nghi phep)\b", RegexOptions.CultureInvariant);
+    private static readonly Regex AppointmentTopic = new(
+        @"\b(?:lich hen|cuoc hen|nhieu lich|nhieu hen|duoc dat|dat lich|luot dat|dat cho|giu cho|book)\b", RegexOptions.CultureInvariant);
+    private static readonly Regex RevenueTopic = new(
+        @"\b(?:doanh thu|doanh so|tien thu|tien da thu|thuc thu)\b", RegexOptions.CultureInvariant);
 
     public static AiPlannerDecision? Plan(AiCopilotPlanningContext context, string text)
     {
@@ -50,9 +54,9 @@ internal static partial class StaffCopilotFollowUp
         if (DepartmentQuestion.IsMatch(text) && !OtherTopic.IsMatch(text))
         {
             var period = StaffCopilotPeriod.Phrase(text) ?? CurrentPhrase(query);
-            if (RevenueTools.Contains(state.Topic))
+            if (RevenueTools.Contains(state.Topic) && !AppointmentTopic.IsMatch(text))
                 rewritten = $"doanh thu theo khoa {period}".Trim();
-            else if (AppointmentCountTools.Contains(state.Topic))
+            else if (AppointmentCountTools.Contains(state.Topic) && !RevenueTopic.IsMatch(text))
                 rewritten = $"{StaffCopilotPeriod.WithoutDates(query).Trim()} khoa nao dong nhat {period}".Trim();
         }
         else if (StaffCopilotPeriod.Phrase(text) is { } phrase && IsOnlyPeriod(text))
@@ -92,7 +96,7 @@ internal static partial class StaffCopilotFollowUp
     }
 
     private static string CurrentPhrase(string query) =>
-        StaffCopilotPeriod.Phrase(Regex.Split(query, @"\b(?:so voi|voi)\b", RegexOptions.CultureInvariant)[0]) ?? "";
+        StaffCopilotPeriod.Phrase(StaffCopilotParameters.RevenuePeriods(query)?.First ?? query) ?? "";
 
     private static string RevenueComparisonQuery(string phrase) => $"doanh thu {phrase} so voi ky truoc";
 }

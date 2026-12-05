@@ -162,6 +162,16 @@ public sealed partial class RoleCopilotToolHandler
     private IQueryable<Appointment> ReceptionAppointments(HashSet<long> facilities) =>
         _db.Appointments.AsNoTracking().Where(a => a.FacilityId.HasValue && facilities.Contains(a.FacilityId.Value));
 
+    private static IQueryable<Appointment> FilterStaffAppointmentShift(IQueryable<Appointment> appointments,
+        (int StartHour, int EndHour)? shift)
+    {
+        if (shift is not { } hours) return appointments;
+        var start = new TimeOnly(hours.StartHour, 0);
+        if (hours.EndHour == 24) return appointments.Where(a => a.StartTime >= start);
+        var end = new TimeOnly(hours.EndHour, 0);
+        return appointments.Where(a => a.StartTime >= start && a.StartTime < end);
+    }
+
     private async Task<List<StaffPatientMatch>> MatchStaffPatientsAsync(IQueryable<Patient> scope, string patient, CancellationToken ct)
     {
         var normalized = AiTextNormalizer.NormalizeForComparison(patient);
