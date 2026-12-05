@@ -107,18 +107,8 @@ public partial class PatientVisitService
         if (department == null)
             throw new NotFoundException("Khoa tiếp nhận không tồn tại hoặc không thuộc cơ sở y tế đã chọn.");
 
-        // Verify Doctor
-        Doctor? doctor = null;
-        var doctorIdToAssign = request.AssignedDoctorId ?? (appointment?.DoctorId);
-        if (doctorIdToAssign.HasValue)
-        {
-            doctor = await _dbContext.Doctors
-                .FirstOrDefaultAsync(d => d.Id == doctorIdToAssign.Value && d.IsActive, cancellationToken);
-            if (doctor == null)
-                throw new NotFoundException("Bác sĩ được chỉ định không tồn tại hoặc không hoạt động.");
-            await ValidateDoctorFacilityAssignmentAsync(doctor, request.FacilityId, cancellationToken);
-            await EnsureDoctorNotOnApprovedLeaveAsync(doctor.Id, cancellationToken);
-        }
+        var doctor = await ResolveIntakeDoctorAsync(request.AssignedDoctorId ?? appointment?.DoctorId,
+            department, cancellationToken);
 
         // Verify Room
         Room? room = null;
@@ -242,7 +232,7 @@ public partial class PatientVisitService
                 FacilityId = request.FacilityId,
                 DepartmentId = department.Id,
                 RoomId = room?.Id,
-                AssignedDoctorId = doctor?.Id,
+                AssignedDoctorId = doctor.Id,
                 VisitDate = visitDate,
                 ArrivalType = arrivalType,
                 Priority = request.Priority,
@@ -326,16 +316,10 @@ public partial class PatientVisitService
         var facilityId = request.FacilityId ?? department.FacilityId;
         await _facilityAuthService.ValidateUserFacilityAccessAsync(currentUserId, facilityId, cancellationToken);
 
-        // Verify doctor if assigned
-        Doctor? doctor = null;
-        if (request.AssignedDoctorId.HasValue)
-        {
-            doctor = await _dbContext.Doctors
-                .FirstOrDefaultAsync(d => d.Id == request.AssignedDoctorId.Value && d.IsActive, cancellationToken);
-            if (doctor == null)
-                throw new NotFoundException("Bác sĩ được chỉ định không tồn tại hoặc không hoạt động.");
-            await ValidateDoctorFacilityAssignmentAsync(doctor, facilityId, cancellationToken);
-        }
+        if (facilityId != department.FacilityId)
+            throw new BusinessException("FACILITY_SCOPE_DENIED", "Khoa tiếp nhận không thuộc cơ sở đã chọn.");
+
+        var doctor = await ResolveIntakeDoctorAsync(request.AssignedDoctorId, department, cancellationToken);
 
         var patient = await ResolveOrCreatePatientAsync(request, facilityId, cancellationToken);
 
@@ -360,7 +344,7 @@ public partial class PatientVisitService
             FacilityId = facilityId,
             DepartmentId = department.Id,
             RoomId = room?.Id,
-            AssignedDoctorId = doctor?.Id,
+            AssignedDoctorId = doctor.Id,
             VisitDate = visitDate,
             ArrivalType = VisitArrivalType.WalkIn,
             Priority = request.Priority,
@@ -378,7 +362,7 @@ public partial class PatientVisitService
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         var receptionistName = await GetUserNameAsync(currentUserId, cancellationToken);
-        var doctorName = doctor != null ? await GetDoctorNameAsync(doctor.Id, cancellationToken) : null;
+        var doctorName = await GetDoctorNameAsync(doctor.Id, cancellationToken);
 
         return new CheckInTicketDto
         {
@@ -398,7 +382,7 @@ public partial class PatientVisitService
             DepartmentName = department.Name,
             RoomId = room?.Id,
             RoomNumber = room != null ? $"{room.RoomNumber} - {room.Name}" : null,
-            AssignedDoctorId = doctor?.Id,
+            AssignedDoctorId = doctor.Id,
             DoctorName = doctorName,
             CheckedInAtUtc = visit.CheckedInAtUtc,
             ReceptionistName = receptionistName,

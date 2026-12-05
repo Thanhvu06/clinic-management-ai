@@ -115,7 +115,7 @@ export const CheckInTicketModal: React.FC<CheckInTicketModalProps> = ({
                             <span className={styles.flexLayout5}>
                                 <Stethoscope size={15} /> Bác sĩ phụ trách:
                             </span>
-                            <span className={styles.text9}>{ticket.doctorName || 'Bác sĩ trực buồng khám'}</span>
+                            <span className={styles.text9}>{ticket.doctorName?.trim() || 'Chưa phân công'}</span>
                         </div>
 
                         <div className={styles.flexLayout4}>

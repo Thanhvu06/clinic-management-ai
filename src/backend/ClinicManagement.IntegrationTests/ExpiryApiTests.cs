@@ -85,7 +85,7 @@ public sealed class ExpiryApiTests(CustomWebApplicationFactory factory) : Integr
         var intake = await reception.PostAsJsonAsync("/api/v1/patient-visits/intake", new
         {
             IdempotencyKey = Guid.NewGuid().ToString("N"), ExistingPatientId = Patient2EntityId,
-            FacilityId = department.FacilityId, DepartmentId = department.Id,
+            FacilityId = department.FacilityId, DepartmentId = department.Id, AssignedDoctorId = DoctorEntityId,
             ChiefComplaint = "Đăng ký khám tại quầy lễ tân"
         });
         Assert.Equal(HttpStatusCode.OK, intake.StatusCode);

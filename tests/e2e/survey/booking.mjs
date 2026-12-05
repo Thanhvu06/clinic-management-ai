@@ -50,6 +50,10 @@ export async function formBooking(page, { actor = 'patient', day = date(1), time
         await expect(page.getByText(new RegExp(time))).not.toHaveCount(0);
         await button(page, 'Xác nhận & đặt lịch').click();
         await expect(page.getByText('Đặt lịch khám thành công!', { exact: true })).toBeVisible();
+        await test.step('Biên nhận hiển thị trạng thái chờ lễ tân', async () => {
+            await expect(page.getByText('Chờ lễ tân xác nhận', { exact: true })).toBeVisible();
+            await expect(page.getByText(`Lịch sẽ tự hủy lúc ${time} ${displayDate(day).slice(0, 5)} nếu chưa được xác nhận.`)).toBeVisible();
+        });
         const codeLabel = page.locator('.ant-descriptions-item-content').getByText(shortCode('LH'));
         await expect(codeLabel).toBeVisible();
         const code = await codeLabel.innerText();

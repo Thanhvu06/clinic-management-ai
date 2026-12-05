@@ -1,3 +1,4 @@
+import { DateField } from '../../components/common/DateField';
 import { ExpiryBadge } from '../../components/common/ExpiryBadge';
 import { getGenderLabel } from '../../utils/genderLabels';
 import { formatVitalSummaryVi } from '../../utils/formatDecimalVi';
@@ -6,9 +7,9 @@ import { isConsultationInProgress } from '../../utils/doctorQueueStatus';
 import { getVisitStatusLabel } from '../../utils/visitStatusLabels';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Flex, Input, Segmented } from 'antd';
+import { Button, Flex, Segmented } from 'antd';
 import {
-    Users, RefreshCw, Calendar, Clock,
+    Users, RefreshCw, Clock,
     CheckCircle2, PlayCircle, Eye, UserX, Stethoscope
 } from 'lucide-react';
 import { doctorApi } from '../../api/doctorApi';
@@ -92,7 +93,7 @@ export const DoctorQueue: React.FC = () => {
                 const res = await doctorApi.startConsultation(item.appointmentId);
                 if (res.success) {
                     showToast('Bắt đầu phiên khám lâm sàng.', 'success');
-                    navigate(`/doctor/appointments/${item.appointmentId}/examination`);
+                    navigate(`/doctor/appointments/${item.appointmentId}/examination`, { state: { fromDoctorQueue: true } });
                 }
             } else if (item.patientVisitId) {
                 const res = await doctorApi.startVisitConsultation(item.patientVisitId);
@@ -267,7 +268,9 @@ export const DoctorQueue: React.FC = () => {
                     )}
 
                     {isConsultationInProgress(item.status) && (
-                        <Button type="primary" size="small" icon={<Stethoscope size={14} />} onClick={() => navigate(getExaminationUrl(item))}>
+                        <Button type="primary" size="small" icon={<Stethoscope size={14} />} onClick={() => item.appointmentId
+                            ? navigate(getExaminationUrl(item), { state: { fromDoctorQueue: true } })
+                            : navigate(getExaminationUrl(item))}>
                             Tiếp tục khám
                         </Button>
                     )}
@@ -298,12 +301,11 @@ export const DoctorQueue: React.FC = () => {
                 title="Hàng đợi khám"
                 actions={
                     <Flex align="center" gap="small">
-                        <Input
-                            type="date"
+                        <DateField
+                            aria-label="Ngày hàng đợi khám"
                             className={styles.dateInput}
-                            prefix={<Calendar size={16} className={styles.icon2} />}
                             value={selectedDate}
-                            onChange={(e) => setSelectedDate(e.target.value)}
+                            onChange={setSelectedDate}
                         />
                         <Button icon={<RefreshCw size={15} />} onClick={() => loadQueue(false)} disabled={loading} title="Tải lại danh sách">
                             {loading ? 'Đang tải...' : 'Làm mới'}

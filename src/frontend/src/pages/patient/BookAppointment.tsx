@@ -5,6 +5,7 @@ import { loadBookingSlots, type BookingSlot } from './bookingSlots';
 import { InlineError } from '../../components/common/InlineError';
 import { toLocalDateString, formatDateOnly } from '../../utils/formatters';
 import React, { useState, useEffect, useRef } from "react";
+import { BookingPendingConfirmation, reviewFacility, reviewFee } from './bookingReview';
 import { BookingExpiryHeader } from './BookingExpiryHeader';
 import { OnlineBookingNotice } from './OnlineBookingNotice';
 import { Alert, Avatar, Button, Card, Descriptions, Empty, Form, Input, Result, Spin, Steps, Tag } from 'antd';
@@ -35,6 +36,7 @@ interface Specialty {
     specialtyName: string;
     description: string;
     aiEnabled: boolean;
+    consultationFee?: number;
 }
 
 interface Doctor {
@@ -56,6 +58,10 @@ interface BookingSuccessData {
     startTime: string;
     endTime: string;
     reason?: string;
+    status: string;
+    facilityName?: string;
+    facilityAddress?: string;
+    consultationFee?: number;
 }
 
 interface AppointmentResponsePayload {
@@ -67,6 +73,8 @@ interface AppointmentResponsePayload {
     startTime?: string;
     endTime?: string;
     reason?: string;
+    appointmentDate?: string;
+    status?: string;
 }
 
 export const BookAppointment: React.FC = () => {
@@ -716,7 +724,11 @@ export const BookAppointment: React.FC = () => {
                     appointmentCode: res.data.appointmentCode,
                     doctorName: res.data.doctorName || selectedDoc?.fullName || "",
                     specialtyName: res.data.specialtyName || selectedSpec?.specialtyName || "",
-                    slotDate,
+                    slotDate: res.data.appointmentDate || slotDate,
+                    status: res.data.status || 'Pending',
+                    facilityName: selectedSlot?.facilityName,
+                    facilityAddress: selectedSlot?.facilityAddress,
+                    consultationFee: selectedSpec?.consultationFee,
                     startTime: (res.data.startTime || selectedSlot?.startTime || "").substring(0, 5),
                     endTime: (res.data.endTime || selectedSlot?.endTime || "").substring(0, 5),
                     reason: res.data.reason || normalizedReason
@@ -827,6 +839,9 @@ export const BookAppointment: React.FC = () => {
                     <Result status="success" title="Đặt lịch khám thành công!" subTitle="Lịch hẹn của bạn đã được ghi nhận." />
                     <Descriptions bordered column={1} items={[
                         { key: 'code', label: 'Mã lịch hẹn:', children: <strong>{successBooking.appointmentCode}</strong> },
+                        { key: 'status', label: 'Trạng thái', children: <BookingPendingConfirmation date={successBooking.slotDate} time={successBooking.startTime} status={successBooking.status} /> },
+                        { key: 'facility', label: 'Cơ sở', children: reviewFacility(successBooking.facilityName, successBooking.facilityAddress) },
+                        { key: 'fee', label: 'Phí khám chuyên khoa', children: reviewFee(successBooking.consultationFee) },
                         { key: 'specialty', label: 'Chuyên khoa:', children: successBooking.specialtyName },
                         { key: 'doctor', label: 'Bác sĩ khám:', children: successBooking.doctorName },
                         { key: 'time', label: 'Thời gian hẹn:', children: <strong>{successBooking.startTime} - {successBooking.endTime} ({formatDateOnly(successBooking.slotDate)})</strong> },
@@ -950,7 +965,9 @@ export const BookAppointment: React.FC = () => {
                             { key: 'specialty', label: 'Chuyên khoa', children: selectedSpec?.specialtyName },
                             { key: 'doctor', label: 'Bác sĩ phụ trách', children: formatDoctorName(selectedDoc?.academicTitle, selectedDoc?.fullName) },
                             { key: 'time', label: 'Thời gian khám', children: `${selectedSlot?.startTime.substring(0, 5) ?? ''} - ${selectedSlot?.endTime.substring(0, 5) ?? ''}` },
-                            { key: 'date', label: 'Ngày', children: slotDate.split('-').reverse().join('/') },
+                            { key: 'date', label: 'Ngày', children: formatDateOnly(slotDate) },
+                            { key: 'facility', label: 'Cơ sở', children: reviewFacility(selectedSlot?.facilityName, selectedSlot?.facilityAddress) },
+                            { key: 'fee', label: 'Phí khám chuyên khoa', children: reviewFee(selectedSpec?.consultationFee) },
                             { key: 'reason', label: 'Triệu chứng/Ghi chú', children: reason ? `"${reason}"` : 'Không có' }
                         ]} />
                         <div className={styles.stepFooter}>
@@ -972,11 +989,11 @@ export const BookAppointment: React.FC = () => {
                             </div>
                             <div className={styles.summaryItem}>
                                 <div className={styles.summaryItemIcon}><Calendar size={18} /></div>
-                                <div><div className={styles.summaryItemLabel}>Ngày khám</div><div className={slotDate ? styles.summaryItemValue : styles.summaryItemEmpty}>{slotDate ? slotDate.split('-').reverse().join('/') : 'Chưa chọn'}</div></div>
+                                <div><div className={styles.summaryItemLabel}>Ngày khám</div><div className={displayStep >= 3 && slotDate ? styles.summaryItemValue : styles.summaryItemEmpty}>{displayStep >= 3 && slotDate ? formatDateOnly(slotDate) : 'Chưa chọn'}</div></div>
                             </div>
                             <div className={styles.summaryItem}>
                                 <div className={styles.summaryItemIcon}><Clock size={18} /></div>
-                                <div><div className={styles.summaryItemLabel}>Khung giờ (30 phút)</div><div className={selectedSlot ? styles.summaryItemValue : styles.summaryItemEmpty}>{selectedSlot ? `${selectedSlot.startTime.substring(0, 5)} - ${selectedSlot.endTime.substring(0, 5)}` : 'Chưa chọn'}</div></div>
+                                <div><div className={styles.summaryItemLabel}>Khung giờ (30 phút)</div><div className={selectedSlot ? styles.summaryItemValue : styles.summaryItemEmpty}>{selectedSlot ? `${selectedSlot.startTime.substring(0, 5)} - ${selectedSlot.endTime.substring(0, 5)}` : 'Chưa chọn giờ'}</div></div>
                             </div>
                         </div>
                     </Card>

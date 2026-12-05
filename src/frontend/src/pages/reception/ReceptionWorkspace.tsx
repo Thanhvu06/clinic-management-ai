@@ -1,6 +1,7 @@
 import { AppointmentStatusBadge } from '../../components/common/AppointmentStatusBadge';
 import { getAppointmentStatusLabel } from '../../utils/appointmentStatusLabels';
 import { getApiErrorMessage } from '../../utils/apiError';
+import { useConfirmReceptionAppointment } from './useConfirmReceptionAppointment';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Badge, Button, Card, Input, Select } from 'antd';
@@ -48,6 +49,7 @@ export const ReceptionWorkspace: React.FC = () => {
     const [searchParams, setSearchParams] = useSearchParams();
     const ticketVisitId = Number(searchParams.get('visitId'));
     const { showAlert } = useDialog();
+    const { confirmAppointment, confirmingId } = useConfirmReceptionAppointment();
     const { setSelection } = useCopilotResource();
 
     // Facilities
@@ -291,6 +293,10 @@ export const ReceptionWorkspace: React.FC = () => {
         { header: 'Trạng thái', accessor: item => <AppointmentStatusBadge status={item.status} /> },
         { header: 'Thao tác', align: 'right', className: styles.queueActionsCell, accessor: item => (
             <>
+                {activeTab === 'pending' && item.status === 'Pending' && <Button type="primary" disabled={confirmingId !== null}
+                    onClick={() => confirmAppointment(item.id, handleRefreshAll, handleRefreshAll)}>
+                    {confirmingId === item.id ? 'Đang xác nhận...' : 'Xác nhận'}
+                </Button>}
                 {item.status === 'Confirmed' && (
                     <Button type="primary" htmlType="button" className={[styles.checkInButton, styles.button1].join(' ')} style={{ minHeight: '40px' }}
                         onClick={() => handleFastCheckIn(item)}

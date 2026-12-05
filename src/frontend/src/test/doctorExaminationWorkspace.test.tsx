@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useNavigate } from 'react-router-dom';
 import { DoctorExaminationWorkspace } from '../pages/doctor/DoctorExaminationWorkspace';
 import { DialogProvider } from '../contexts/DialogContext';
@@ -174,6 +174,25 @@ describe('DoctorExaminationWorkspace Controlled Async & Race Condition Tests', (
 
     afterEach(() => {
         vi.useRealTimers();
+    });
+
+    it('shows expected quantity and blocks completion when the edited prescription exceeds usable stock', async () => {
+        const sample = createMockContext(101, 'Bệnh nhân 101');
+        Object.assign(sample.prescription!.items[0], {dosage: '1 viên', frequency: 'Ngày 2 lần', durationDays: 30, quantity: 60, availableStock: 326});
+        vi.mocked(doctorApi.getVisitPatientClinicalContext).mockResolvedValue(ok(sample));
+        vi.mocked(diagnosticApi.getDoctorOrdersByVisit).mockResolvedValue(ok([]));
+        render(<MemoryRouter initialEntries={['/doctor/visits/101']}><DialogProvider><CopilotResourceProvider>
+            <Routes><Route path="/doctor/visits/:visitId" element={<DoctorExaminationWorkspace />} /></Routes>
+        </CopilotResourceProvider></DialogProvider></MemoryRouter>);
+        fireEvent.click(await screen.findByRole('button', {name: /^Kê đơn/}));
+        fireEvent.change(screen.getByRole('spinbutton', {name: /Số lượng Paracetamol/}), {target: {value: '500'}});
+        expect(screen.getByText(/Số lượng tính theo liều, tần suất và số ngày: 60/)).toBeVisible();
+        expect(screen.getByText(/Tồn khả dụng còn 326/)).toBeVisible();
+        fireEvent.click(screen.getByRole('button', {name: 'Hoàn tất khám'}));
+        const dialog = await screen.findByRole('dialog', {name: /Xác nhận hoàn tất ca khám/});
+        expect(dialog).toHaveTextContent(/Paracetamol 500mg.*500 Viên/);
+        expect(within(dialog).getByRole('button', {name: 'Xác nhận hoàn tất'})).toBeDisabled();
+        expect(doctorApi.completeVisitConsultation).not.toHaveBeenCalled();
     });
 
     it('binds the Copilot resource to the visit currently opened by the doctor', async () => {

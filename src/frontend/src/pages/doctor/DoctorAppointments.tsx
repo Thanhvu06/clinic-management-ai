@@ -1,3 +1,4 @@
+import { DateField } from '../../components/common/DateField';
 import { ExpiryBadge } from '../../components/common/ExpiryBadge';
 import { getGenderLabel } from '../../utils/genderLabels';
 import { getPrescriptionStatusLabel } from '../../utils/prescriptionStatusLabels';
@@ -432,7 +433,7 @@ export const DoctorAppointments: React.FC = () => {
                         {modal.view === 'revisit' && (
                             <Form form={revisitForm} layout="vertical" onFinish={handleRevisit}>
                                 <Form.Item name="revisitDate" label="Ngày hẹn tái khám đề nghị" rules={[{ required: true, message: 'Vui lòng chọn ngày tái khám' }]}>
-                                    <Input type="date" className={styles.control1} />
+                                    <DateField className={styles.control1} />
                                 </Form.Item>
                                 <Form.Item name="revisitNote" label="Tin nhắn / lý do tái khám (tùy chọn)">
                                     <Input.TextArea rows={3} placeholder="Ví dụ: Tái khám sau khi uống hết thuốc..." />

@@ -1,5 +1,6 @@
+import { enterCalendarDate } from './enterCalendarDate';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ReceptionWorkspace } from '../pages/reception/ReceptionWorkspace';
 import { WalkInPatientRegistration } from '../pages/reception/WalkInPatientRegistration';
@@ -220,6 +221,28 @@ describe('Reception Workspace Rebuild', () => {
         await waitFor(() => expect(screen.getByTestId('copilot-selection')).toHaveTextContent('101'));
     }, 15000);
 
+    it('confirms a pending appointment from its worklist row and shows a toast', async () => {
+        const defaultGet = vi.mocked(axiosClient.get).getMockImplementation()!;
+        let status = 'Pending';
+        vi.mocked(axiosClient.get).mockImplementation(async (url, config) => url.includes('/reception/appointments')
+            ? {success: true, data: {items: [{...mockAppointments[0], status}], totalCount: 1, totalPages: 1}}
+            : defaultGet(url, config));
+        vi.mocked(axiosClient.post).mockImplementation(async () => {
+            status = 'Confirmed';
+            return {success: true};
+        });
+        render(<MemoryRouter><DialogProvider><CopilotResourceProvider><ReceptionWorkspace />
+        </CopilotResourceProvider></DialogProvider></MemoryRouter>);
+        fireEvent.click(await screen.findByRole('button', {name: /Chờ xác nhận/}));
+        const row = await screen.findByRole('row', {name: /APT-101/});
+        fireEvent.click(await within(row).findByRole('button', {name: 'Xác nhận'}));
+        const dialog = await screen.findByRole('dialog');
+        fireEvent.click(within(dialog).getByRole('button', {name: 'Xác nhận'}));
+        expect(axiosClient.post).toHaveBeenCalledWith('/reception/appointments/101/confirm', {});
+        expect(await screen.findByText('Đã xác nhận lịch hẹn.')).toBeVisible();
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
     it('filters worklist by appointment tabs', async () => {
         render(
             <MemoryRouter>
@@ -291,8 +314,8 @@ describe('Reception Workspace Rebuild', () => {
         const fullNameInput = screen.getByPlaceholderText('VD: NGUYỄN VĂN A');
         fireEvent.change(fullNameInput, { target: { value: 'Bé Nguyễn Cún' } });
 
-        const dobInput = container.querySelector('input[type="date"]')!;
-        fireEvent.change(dobInput, { target: { value: '2022-06-15' } });
+        const dobInput = container.querySelector('#intake-date-of-birth')!;
+        enterCalendarDate(dobInput, '2022-06-15');
 
         const ecNameInput = screen.getByPlaceholderText('VD: Trần Thị B');
         fireEvent.change(ecNameInput, { target: { value: 'Mẹ Hoàng Thị Hoa' } });
@@ -363,9 +386,7 @@ describe('Reception Workspace Rebuild', () => {
         fireEvent.change(screen.getByPlaceholderText('12 chữ số CCCD...'), {
             target: { value: '079199001234' },
         });
-        fireEvent.change(container.querySelector('input[type="date"]')!, {
-            target: { value: '1990-01-01' },
-        });
+        enterCalendarDate(container.querySelector('#intake-date-of-birth')!, '1990-01-01');
         fireEvent.change(screen.getAllByPlaceholderText('09xx xxx xxx')[0], {
             target: { value: '0901234567' },
         });
@@ -411,9 +432,7 @@ describe('Reception Workspace Rebuild', () => {
         fireEvent.change(screen.getByPlaceholderText('VD: NGUYỄN VĂN A'), {
             target: { value: 'Nguyễn Văn Giám Hộ' },
         });
-        fireEvent.change(container.querySelector('input[type="date"]')!, {
-            target: { value: '1990-01-01' },
-        });
+        enterCalendarDate(container.querySelector('#intake-date-of-birth')!, '1990-01-01');
         fireEvent.change(screen.getByPlaceholderText('VD: Trần Thị B'), {
             target: { value: 'Trần Thị B' },
         });
@@ -465,9 +484,7 @@ describe('Reception Workspace Rebuild', () => {
         fireEvent.change(screen.getByPlaceholderText('VD: NGUYỄN VĂN A'), {
             target: { value: 'Nguyễn Văn Giám Hộ' },
         });
-        fireEvent.change(container.querySelector('input[type="date"]')!, {
-            target: { value: '1990-01-01' },
-        });
+        enterCalendarDate(container.querySelector('#intake-date-of-birth')!, '1990-01-01');
         fireEvent.change(screen.getByPlaceholderText('VD: Trần Thị B'), {
             target: { value: 'Trần Thị B' },
         });

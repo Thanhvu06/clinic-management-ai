@@ -127,7 +127,10 @@ export const MainLayout: React.FC = () => {
             </Link>
         ),
     }));
-    const selectedKeys = navEntries.filter(entry => isNavActive(entry.to, location.pathname)).map(entry => entry.to);
+    const queueExamination = location.pathname.endsWith('/examination')
+        && (location.state?.fromDoctorQueue === true || location.pathname.startsWith('/doctor/visits/'));
+    const selectedPath = queueExamination ? '/doctor/queue' : location.pathname;
+    const selectedKeys = navEntries.filter(entry => isNavActive(entry.to, selectedPath)).map(entry => entry.to);
 
     return (
         <WorkRemindersProvider key={user?.userId} role={user?.role}>

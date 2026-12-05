@@ -5,6 +5,7 @@ using ClinicManagement.Application.Doctors.DTOs;
 using ClinicManagement.Application.Doctors.Interfaces;
 using ClinicManagement.Application.Specialties.DTOs;
 using ClinicManagement.Domain.Enums;
+using ClinicManagement.Infrastructure.Appointments;
 using ClinicManagement.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -101,7 +102,7 @@ public class DoctorService : IDoctorService
 
     public async Task<List<AvailableSlotDto>> GetAvailableSlotsAsync(long doctorId, DateOnly fromDate, DateOnly toDate, long? specialtyId)
     {
-        return await _availabilityPolicy.GetAvailableSlotsAsync(new BatchSlotAvailabilityRequest
+        var slots = await _availabilityPolicy.GetAvailableSlotsAsync(new BatchSlotAvailabilityRequest
         {
             DoctorId = doctorId,
             FromDate = fromDate,
@@ -109,6 +110,22 @@ public class DoctorService : IDoctorService
             SpecialtyId = specialtyId,
             ThrowOnValidationFailure = true
         });
+
+        if (specialtyId.HasValue && slots.Count > 0)
+        {
+            var facilities = await AppointmentFacilityResolver.GetEligibleAsync(_dbContext, doctorId, specialtyId.Value);
+            var facility = AppointmentFacilityResolver.DefaultFor(facilities);
+            if (facility != null)
+            {
+                foreach (var slot in slots)
+                {
+                    slot.FacilityId = facility.Id;
+                    slot.FacilityName = facility.Name;
+                    slot.FacilityAddress = facility.Address;
+                }
+            }
+        }
+        return slots;
     }
 
     public async Task<DoctorAvailabilityDto> GetDoctorAvailabilityAsync(long doctorId, DateOnly fromDate, DateOnly toDate, long? specialtyId)

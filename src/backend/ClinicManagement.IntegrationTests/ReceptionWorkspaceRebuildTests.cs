@@ -383,6 +383,7 @@ public class ReceptionWorkspaceRebuildTests : IntegrationTestBase
             IdempotencyKey = $"GUARDIAN-{Guid.NewGuid()}",
             FacilityId = facilityId,
             DepartmentId = departmentId,
+            AssignedDoctorId = DoctorEntityId,
             ChiefComplaint = "Khám sức khỏe",
             NewPatient = new NewPatientProfileDto
             {

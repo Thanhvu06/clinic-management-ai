@@ -1,3 +1,4 @@
+import { DateField } from '../../components/common/DateField';
 import { toLocalDateString } from '../../utils/formatters';
 import React, { useState, useEffect, useCallback } from 'react';
 import axiosClient from '../../api/axiosClient';
@@ -223,7 +224,7 @@ export const AdminWorkSchedules: React.FC = () => {
                 {formError && <Alert className={styles.scheduleFormError} type="error" title={formError} showIcon />}
                 <Form layout="vertical" onFinish={handleFormSubmit}>
                     <Form.Item label="Ngày làm việc (*)" htmlFor="scheduleWorkDate">
-                        <Input id="scheduleWorkDate" type="date" className={styles.scheduleDatePicker} value={modal.data.workDate || ''} onChange={event => setModal({ ...modal, data: { ...modal.data, workDate: event.target.value } })} />
+                        <DateField id="scheduleWorkDate" className={styles.scheduleDatePicker} value={modal.data.workDate || ''} onChange={workDate => setModal({ ...modal, data: { ...modal.data, workDate } })} />
                     </Form.Item>
                     <div className={styles.scheduleTimeFields}>
                         <Form.Item label="Từ giờ (*)" htmlFor="scheduleStartTime"><Input id="scheduleStartTime" type="time" required value={modal.data.startTime?.substring(0, 5) || ''}

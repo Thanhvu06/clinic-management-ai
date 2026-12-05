@@ -3,10 +3,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ClinicManagement.Infrastructure.Appointments;
 
-public sealed record EligibleAppointmentFacility(long Id, string Name, bool IsPrimary);
+public sealed record EligibleAppointmentFacility(long Id, string Name, bool IsPrimary, string Address);
 
 public static class AppointmentFacilityResolver
 {
+    public static EligibleAppointmentFacility? DefaultFor(IReadOnlyList<EligibleAppointmentFacility> facilities)
+    {
+        if (facilities.Count == 1) return facilities[0];
+        var primary = facilities.Where(facility => facility.IsPrimary).ToArray();
+        return primary.Length == 1 ? primary[0] : null;
+    }
+
     public static async Task<List<EligibleAppointmentFacility>> GetEligibleAsync(AppDbContext db, long doctorId, long specialtyId, CancellationToken ct = default)
     {
         // One Doctor assignment per facility stores the home department, while a doctor can serve secondary specialties there.
@@ -19,9 +26,9 @@ public static class AppointmentFacilityResolver
                                       (!assignment.DepartmentId.HasValue || assignment.DepartmentId == department.Id ||
                                        (db.DoctorSpecialties.Any(s => s.DoctorId == doctorId && s.SpecialtyId == specialtyId && !s.IsPrimary) &&
                                         db.Departments.Any(home => home.Id == assignment.DepartmentId && home.FacilityId == facility.Id && home.IsActive)))
-                                select new { facility.Id, facility.Name, assignment.IsPrimary }).ToListAsync(ct);
+                                select new { facility.Id, facility.Name, facility.Address, assignment.IsPrimary }).ToListAsync(ct);
         return candidates.GroupBy(x => x.Id)
-            .Select(group => new EligibleAppointmentFacility(group.Key, group.First().Name, group.Any(x => x.IsPrimary)))
+            .Select(group => new EligibleAppointmentFacility(group.Key, group.First().Name, group.Any(x => x.IsPrimary), group.First().Address))
             .OrderBy(x => x.Id).ToList();
     }
 }

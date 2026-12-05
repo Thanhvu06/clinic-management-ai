@@ -169,7 +169,7 @@ public partial class BillingService
             }
 
             var patName = v.Patient.UserId.HasValue && userMap.TryGetValue(v.Patient.UserId.Value, out var pn) ? pn : (v.Patient.FullName ?? "Bệnh nhân");
-            var docName = v.AssignedDoctor != null && userMap.TryGetValue(v.AssignedDoctor.UserId, out var dn) ? dn : "Bác sĩ";
+            var docName = v.AssignedDoctor != null && userMap.TryGetValue(v.AssignedDoctor.UserId, out var dn) && !string.IsNullOrWhiteSpace(dn) ? dn : "Chưa phân công";
 
             result.Add(new UnbilledVisitDto
             {

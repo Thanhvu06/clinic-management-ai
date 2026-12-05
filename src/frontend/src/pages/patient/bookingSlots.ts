@@ -4,6 +4,9 @@ import type { ApiResponse } from '../../types';
 export interface BookingSlot {
     slotId: number;
     doctorId: number;
+    facilityId?: number;
+    facilityName?: string;
+    facilityAddress?: string;
     slotDate: string;
     startTime: string;
     endTime: string;

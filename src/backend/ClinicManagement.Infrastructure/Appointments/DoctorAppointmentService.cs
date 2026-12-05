@@ -717,17 +717,7 @@ public partial class DoctorAppointmentService : IDoctorAppointmentService
         if (appointment.Status == AppointmentStatus.Completed || appointment.Status == AppointmentStatus.Cancelled || appointment.Status == AppointmentStatus.NoShow)
             throw new BusinessException("INVALID_STATE", "Không thể chỉnh sửa dấu hiệu sinh tồn cho lịch hẹn đã kết thúc.");
 
-        if (request.Weight.HasValue && request.Weight.Value <= 0)
-            throw new BusinessException("VALIDATION_ERROR", "Cân nặng phải lớn hơn 0.");
-
-        if (request.Height.HasValue && request.Height.Value <= 0)
-            throw new BusinessException("VALIDATION_ERROR", "Chiều cao phải lớn hơn 0.");
-
-        if (request.BloodPressureSystolic.HasValue != request.BloodPressureDiastolic.HasValue)
-            throw new BusinessException("VALIDATION_ERROR", "Huyết áp tâm thu và tâm trương phải cùng có hoặc cùng để trống.");
-
-        if (request.SpO2.HasValue && (request.SpO2.Value < 0 || request.SpO2.Value > 100))
-            throw new BusinessException("VALIDATION_ERROR", "Chỉ số SpO2 phải nằm trong khoảng 0 - 100%.");
+        VitalSignsValidation.Validate(request);
 
         var vitals = appointment.VitalSigns;
         var computedBmi = AppointmentVitalSigns.CalculateBmi(request.Weight, request.Height);
@@ -1237,17 +1227,7 @@ public partial class DoctorAppointmentService : IDoctorAppointmentService
         if (visit.Status == VisitStatus.Completed || visit.Status == VisitStatus.Cancelled)
             throw new BusinessException("INVALID_STATE", "Không thể chỉnh sửa dấu hiệu sinh tồn cho lượt khám đã kết thúc.");
 
-        if (request.Weight.HasValue && request.Weight.Value <= 0)
-            throw new BusinessException("VALIDATION_ERROR", "Cân nặng phải lớn hơn 0.");
-
-        if (request.Height.HasValue && request.Height.Value <= 0)
-            throw new BusinessException("VALIDATION_ERROR", "Chiều cao phải lớn hơn 0.");
-
-        if (request.BloodPressureSystolic.HasValue != request.BloodPressureDiastolic.HasValue)
-            throw new BusinessException("VALIDATION_ERROR", "Huyết áp tâm thu và tâm trương phải cùng có hoặc cùng để trống.");
-
-        if (request.SpO2.HasValue && (request.SpO2.Value < 0 || request.SpO2.Value > 100))
-            throw new BusinessException("VALIDATION_ERROR", "Chỉ số SpO2 phải nằm trong khoảng 0 - 100%.");
+        VitalSignsValidation.Validate(request);
 
         var vitals = visit.VitalSigns ?? (visit.AppointmentId.HasValue
             ? await _dbContext.AppointmentVitalSigns.FirstOrDefaultAsync(v => v.AppointmentId == visit.AppointmentId.Value)

@@ -4,6 +4,7 @@ import { Button, Input, Select, Modal } from 'antd';
 import { PageHeader, DataTable, LoadingState, EmptyState, InlineError } from '../../components/common';
 import type { DataTableColumn } from '../../components/common';
 import styles from './ReceptionAppointments.module.css';
+import { useConfirmReceptionAppointment } from './useConfirmReceptionAppointment';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import axiosClient from '../../api/axiosClient';
 import { patientVisitApi } from '../../api/patientVisitApi';
@@ -51,7 +52,6 @@ export const ReceptionAppointments: React.FC = () => {
 
     // Detail Modal
     const [modal, setModal] = useState<{ isOpen: boolean, apt: ReceptionAppointment | null }>({ isOpen: false, apt: null });
-    const [actionLoading, setActionLoading] = useState(false);
     const [history, setHistory] = useState<any[]>([]);
     const [historyLoading, setHistoryLoading] = useState(false);
     const [historyError, setHistoryError] = useState('');
@@ -213,36 +213,17 @@ export const ReceptionAppointments: React.FC = () => {
         });
     }, [departments, modal, selectedDepartmentId, setSelection]);
 
-    const { showAlert, showConfirm } = useDialog();
+    const { showAlert } = useDialog();
+    const { confirmAppointment, confirmingId } = useConfirmReceptionAppointment();
 
-    const handleConfirm = async () => {
-        const apt = modal.apt;
-        if (!apt) return;
-        
-        showConfirm('Xác nhận lịch hẹn này hợp lệ và đã sẵn sàng cho bác sĩ?', async () => {
-            setActionLoading(true);
-            try {
-                const res = await axiosClient.post<any, ApiResponse<any>>(`/reception/appointments/${apt.id}/confirm`, {});
-                if (res.success) {
-                    showAlert('Đã xác nhận lịch hẹn.', 'Thành công', 'success');
-                    // Update local state temporarily for fast UI or refetch all
-                    setModal({ ...modal, apt: { ...apt, status: 'Confirmed' } });
-                    fetchHistory(apt.id);
-                    fetchAppointments();
-                }
-            } catch (error: any) {
-                if (error?.errorCode === 'INVALID_APPOINTMENT_STATUS') {
-                    showAlert('Trạng thái lịch hẹn không hợp lệ (có thể đã được người khác xử lý). Dữ liệu sẽ được làm mới.', 'Thông báo', 'warning');
-                    fetchAppointments();
-                    setModal({ isOpen: false, apt: null });
-                } else {
-                    showAlert(error?.message || 'Có lỗi xảy ra.', 'Lỗi', 'error');
-                }
-            } finally {
-                setActionLoading(false);
-            }
-        }, 'Xác nhận lịch hẹn', { tone: 'primary' });
-    };
+    const handleConfirm = (apt: ReceptionAppointment) => confirmAppointment(apt.id, () => {
+        setModal(current => current.apt?.id === apt.id ? { ...current, apt: { ...current.apt, status: 'Confirmed' } } : current);
+        if (modal.apt?.id === apt.id) void fetchHistory(apt.id);
+        void fetchAppointments();
+    }, () => {
+        void fetchAppointments();
+        setModal(current => current.apt?.id === apt.id ? { isOpen: false, apt: null } : current);
+    });
 
     const handleCheckIn = async (apt: ReceptionAppointment) => {
         setSelection({
@@ -303,6 +284,7 @@ export const ReceptionAppointments: React.FC = () => {
         { header: 'Bác sĩ & chuyên khoa', accessor: apt => <><div className={styles.primaryText}>{apt.doctorName}</div><div className={styles.secondaryText}>{apt.specialtyName}</div></> },
         { header: 'Trạng thái', accessor: apt => <AppointmentStatusBadge status={apt.status} /> },
         { header: 'Thao tác', align: 'right', className: styles.actionsCell, accessor: apt => <>
+            {apt.status === 'Pending' && <Button type="primary" onClick={() => handleConfirm(apt)} disabled={confirmingId !== null}>{confirmingId === apt.id ? 'Đang xác nhận...' : 'Xác nhận'}</Button>}
             {apt.status === 'Confirmed' && <Button type="primary" className={styles.checkInButton} onClick={() => handleCheckIn(apt)} disabled={checkingInId === apt.id || apt.appointmentDate !== toLocalDateString()} title={apt.appointmentDate !== toLocalDateString() ? `Chỉ tiếp nhận vào ngày khám ${apt.appointmentDate.split('-').reverse().join('/')}` : undefined} ><UserCheck size={14} aria-hidden="true" />{checkingInId === apt.id ? 'Đang tiếp nhận...' : 'Tiếp nhận'}</Button>}
             <Button onClick={() => openDetail(apt)} ><Eye size={14} aria-hidden="true" />Chi tiết</Button>
         </> },
@@ -322,7 +304,7 @@ export const ReceptionAppointments: React.FC = () => {
             <div className={styles.secondaryText}>Tổng cộng: {totalItems} lịch hẹn</div>
             {modal.isOpen && modal.apt && <Modal open onCancel={closeDetail} width={600} className={styles.detailModal} mask={{closable:false}} keyboard closable={{'aria-label':'Đóng chi tiết lịch hẹn'}} title={<>Chi tiết lịch hẹn <span className={styles.detailCode}>{modal.apt.appointmentCode}</span></>} footer={<>
                 <Button onClick={closeDetail}>Đóng</Button>
-                {modal.apt.status === 'Pending' && <Button type="primary" onClick={handleConfirm} disabled={actionLoading}>{actionLoading ? 'Đang xử lý...' : 'Xác nhận lịch hẹn'}</Button>}
+                {modal.apt.status === 'Pending' && <Button type="primary" onClick={() => modal.apt && handleConfirm(modal.apt)} disabled={confirmingId !== null}>{confirmingId === modal.apt.id ? 'Đang xác nhận...' : 'Xác nhận lịch hẹn'}</Button>}
                 {modal.apt.status === 'Confirmed' && <Button type="primary" className={`${styles.checkInButton} ${styles.modalCheckInButton}`} onClick={() => handleCheckIn(modal.apt!)} disabled={checkingInId === modal.apt.id || modal.apt.appointmentDate !== toLocalDateString()} title={modal.apt.appointmentDate !== toLocalDateString() ? `Chỉ tiếp nhận vào ngày khám ${modal.apt.appointmentDate.split('-').reverse().join('/')}` : undefined} ><UserCheck size={16} aria-hidden="true" />{checkingInId === modal.apt.id ? 'Đang tiếp nhận...' : 'Tiếp nhận & cấp STT'}</Button>}
             </>}>
                 <div className={styles.detailGrid}>
