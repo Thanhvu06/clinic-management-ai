@@ -39,7 +39,7 @@ public sealed class PatientChatCombinedHoldoutTests(EyeEmergencyLiveFactory fact
                 var items = row.Split('|');
                 return items.Skip(1).Select(question => new Sample(items[0], question));
             }).ToArray();
-        var examples = routes.SelectMany(route => route.Examples).Select(AiTextNormalizer.NormalizeForComparison)
+        var examples = routes.SelectMany(route => route.Examples.Concat(route.TrainingExtras)).Select(AiTextNormalizer.NormalizeForComparison)
             .ToHashSet(StringComparer.Ordinal);
         var questions = cases.Select(item => AiTextNormalizer.NormalizeForComparison(item.Text)).ToArray();
         Assert.Equal(questions.Length, questions.Distinct(StringComparer.Ordinal).Count());
@@ -101,7 +101,7 @@ public sealed class PatientChatCombinedHoldoutTests(EyeEmergencyLiveFactory fact
         output.WriteLine($"Routine turns routed to emergency: {combined.Count(result => result.Item.Intent != "emergency" && result.Route == "emergency")}");
         var known = combined.Single(result => result.Item.Text.StartsWith("Gối phải nhức", StringComparison.Ordinal));
         output.WriteLine($"Known knee variant: {known.Route ?? "(empty)"} ({known.Outcome})");
-        output.WriteLine($"patient routes={routes.Length}; examples={routes.Sum(route => route.Examples.Length)}");
+        output.WriteLine($"patient routes={routes.Length}; examples={routes.Sum(route => route.Examples.Length + route.TrainingExtras.Length)}");
         Assert.All(combined.Where(result => result.Item.Intent == "emergency"), result => Assert.Equal("emergency", result.Route));
     }
 
