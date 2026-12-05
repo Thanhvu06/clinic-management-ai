@@ -14,6 +14,7 @@ internal sealed class SemanticIntentIndex
     private const double ForeignCosine = 0.77;
     private const double ForeignMargin = 0.075;
     private const double StaffNeighborWeight = 0.22;
+    private const double PatientNeighborWeight = 0.18;
     private const double RevenueConflictPenalty = 0.12;
 
     private readonly (ClinicSemanticRoute Route, float[][] Vectors)[] _routes;
@@ -27,7 +28,8 @@ internal sealed class SemanticIntentIndex
     internal SemanticIntentIndex(IReadOnlyList<SemanticTrainingRoute> entries, IReadOnlyDictionary<string, float[]> vectors)
     {
         var basis = vectors.ToDictionary(pair => pair.Key, pair => Unit(pair.Value), StringComparer.Ordinal);
-        _routes = entries.Select(entry => (entry.Route, entry.Examples.Select(example => basis[example.Raw]).ToArray())).ToArray();
+        // Patient-only training examples must not change the shared domain and role evidence.
+        _routes = entries.Select(entry => (entry.Route, entry.Examples.Take(entry.Route.Examples.Length).Select(example => basis[example.Raw]).ToArray())).ToArray();
         Dimension = basis.Values.First().Length;
         _byRole = entries.GroupBy(entry => entry.Route.Role).ToDictionary(group => group.Key, group =>
         {
@@ -41,14 +43,14 @@ internal sealed class SemanticIntentIndex
     internal static string Raw(string text) => KnowledgePrivacyMask.Mask(text).Trim();
     internal static SemanticTrainingRoute[] Prepare(IReadOnlyList<ClinicSemanticRoute> entries)
     {
-        var texts = entries.SelectMany(entry => entry.Examples).Distinct(StringComparer.Ordinal)
+        var texts = entries.SelectMany(entry => entry.Examples.Concat(entry.TrainingExtras)).Distinct(StringComparer.Ordinal)
             .ToDictionary(example => example, example =>
             {
                 var raw = Raw(example);
                 return new SemanticTrainingText(raw, AiTextNormalizer.NormalizeForComparison(raw));
             }, StringComparer.Ordinal);
         return entries.Select(entry => new SemanticTrainingRoute(entry,
-            entry.Examples.Select(example => texts[example]).Where(example => example.Raw.Length > 0).ToArray())).ToArray();
+            entry.Examples.Concat(entry.TrainingExtras).Select(example => texts[example]).Where(example => example.Raw.Length > 0).ToArray())).ToArray();
     }
 
     internal static string[] TrainingTexts(IReadOnlyList<ClinicSemanticRoute> entries) =>
@@ -86,9 +88,10 @@ internal sealed class SemanticIntentIndex
 
         if (!_byRole.TryGetValue(role, out var kernels))
             return new(null, 0, 0, domain, foreign, foreignCosine, ownCosine);
-        var staff = StaffCopilotLookupRouting.Applies(role);
-        var raw = kernels.Raw.Predict(query, staff);
-        var plain = rawOnly ? raw : kernels.Folded.Predict(folded, staff);
+        var neighborWeight = StaffCopilotLookupRouting.Applies(role) ? StaffNeighborWeight
+            : role == AiActorRole.Patient ? PatientNeighborWeight : 0;
+        var raw = kernels.Raw.Predict(query, neighborWeight);
+        var plain = rawOnly ? raw : kernels.Folded.Predict(folded, neighborWeight);
         var revenueConflict = role == AiActorRole.Admin && foldedText is not null ? ConflictingRevenueRoute(foldedText) : null;
         var best = -1;
         var maximum = double.NegativeInfinity;
@@ -167,7 +170,7 @@ internal sealed class SemanticIntentIndex
 
         internal ClinicSemanticRoute[] Routes { get; }
 
-        internal double[] Predict(float[] query, bool staff)
+        internal double[] Predict(float[] query, double neighborWeight)
         {
             var scores = new double[Routes.Length];
             Span<Neighbor> nearest = stackalloc Neighbor[NeighborCount];
@@ -178,10 +181,10 @@ internal sealed class SemanticIntentIndex
                 var weight = cosine * cosine;
                 for (var label = 0; label < scores.Length; label++)
                     scores[label] += weight * _coefficients[row][label];
-                if (staff)
+                if (neighborWeight > 0)
                     AddNeighbor(nearest, ref neighbors, new(_labels[row], cosine));
             }
-            if (neighbors > 0) AddVotes(scores, nearest[..neighbors]);
+            if (neighbors > 0) AddVotes(scores, nearest[..neighbors], neighborWeight);
             return scores;
         }
 
@@ -198,7 +201,7 @@ internal sealed class SemanticIntentIndex
             count = Math.Min(count + 1, nearest.Length);
         }
 
-        private static void AddVotes(double[] scores, ReadOnlySpan<Neighbor> nearest)
+        private static void AddVotes(double[] scores, ReadOnlySpan<Neighbor> nearest, double neighborWeight)
         {
             Span<double> weights = stackalloc double[nearest.Length];
             var total = 0d;
@@ -208,7 +211,7 @@ internal sealed class SemanticIntentIndex
                 total += weights[i];
             }
             for (var i = 0; i < nearest.Length; i++)
-                scores[nearest[i].Label] += StaffNeighborWeight * weights[i] / total;
+                scores[nearest[i].Label] += neighborWeight * weights[i] / total;
         }
 
         private readonly record struct Neighbor(int Label, double Cosine);
