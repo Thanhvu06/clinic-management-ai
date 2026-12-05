@@ -67,19 +67,19 @@ public sealed partial class RoleCopilotToolHandler
 
     private async Task<AiToolExecutionResult> CompareStaffRevenueAsync(string query, CancellationToken ct)
     {
-        var terms = Regex.Split(query, @"\b(?:so voi|voi)\b", RegexOptions.CultureInvariant);
         var today = _clock.VietnamToday;
-        if (terms.Length != 2 || StaffCopilotPeriod.Parse(terms[0], today, usePreviousYearForFutureMonth: true) is not { IsDefault: false } requested)
+        if (StaffCopilotParameters.RevenuePeriods(query) is not { } terms ||
+            StaffCopilotPeriod.Parse(terms.First, today, usePreviousYearForFutureMonth: true) is not { IsDefault: false } requested)
             return AiToolExecutionResult.Failed("STAFF_DATE_UNRECOGNIZED", "Hãy cho biết hai kỳ cần so sánh doanh thu.");
-        var phrase = StaffCopilotPeriod.Phrase(terms[0]);
-        var requestedPrevious = Regex.IsMatch(terms[1], @"\bky truoc\b", RegexOptions.CultureInvariant)
+        var phrase = StaffCopilotPeriod.Phrase(terms.First);
+        var requestedPrevious = Regex.IsMatch(terms.Second, @"\bky truoc\b", RegexOptions.CultureInvariant)
             ? phrase switch
             {
                 "quy nay" => StaffCopilotPeriod.Parse("quy truoc", today),
                 "thang nay" => StaffCopilotPeriod.Parse("thang truoc", today),
                 _ => PreviousPeriod(requested)
             }
-            : StaffCopilotPeriod.Parse(terms[1], today, usePreviousYearForFutureMonth: true) is { IsDefault: false } named ? named : null;
+            : StaffCopilotPeriod.Parse(terms.Second, today, usePreviousYearForFutureMonth: true) is { IsDefault: false } named ? named : null;
         if (requestedPrevious is null)
             return AiToolExecutionResult.Failed("STAFF_DATE_UNRECOGNIZED", "Hãy cho biết hai kỳ cần so sánh doanh thu.");
 

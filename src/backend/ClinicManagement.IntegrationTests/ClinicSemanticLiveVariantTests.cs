@@ -24,6 +24,7 @@ public sealed class ClinicSemanticLiveVariantTests(ClinicLiveRoutingFactory fact
         ("admin", "doanh thu quy nay va quy truoc chenh lech bao nhieu", "admin.compare_revenue"),
         ("admin", "Tuần sau có bác sĩ nào xin nghỉ không?", "admin.list_leaves_by_date"),
         ("admin", "Tuần tới chuyên khoa nào được đặt nhiều nhất?", "admin.department_occupancy"),
+        ("reception", "Danh sách khách hẹn hôm nay vẫn chưa có mặt", "reception.list_appointments_by_date"),
     ];
 
     [Fact]
@@ -34,6 +35,7 @@ public sealed class ClinicSemanticLiveVariantTests(ClinicLiveRoutingFactory fact
         Assert.True(await factory.Services.GetRequiredService<ClinicSemanticRouter>().BuildIndexAsync(default));
         using var patient = await CreateAuthenticatedClientAsync("pat1@test.com");
         using var doctor = await CreateAuthenticatedClientAsync("doc@test.com");
+        using var reception = await CreateAuthenticatedClientAsync("rec@test.com");
         using var admin = await CreateAuthenticatedClientAsync("admin@test.com");
         var hits = 0;
         foreach (var (role, question, expected) in Cases)
@@ -42,6 +44,7 @@ public sealed class ClinicSemanticLiveVariantTests(ClinicLiveRoutingFactory fact
             {
                 "patient" => await ClinicCombinedRoutingTests.PatientRouteAsync(patient, question),
                 "doctor" => await ClinicCombinedRoutingTests.StaffRouteAsync(doctor, question),
+                "reception" => await ClinicCombinedRoutingTests.StaffRouteAsync(reception, question),
                 _ => await ClinicCombinedRoutingTests.StaffRouteAsync(admin, question)
             };
             if (route == expected) hits++;
