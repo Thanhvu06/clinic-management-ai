@@ -22,3 +22,34 @@ Dữ liệu tính theo ngày chạy (giờ Việt Nam) với random cố định
 - 14 ngày tới: lịch đã xác nhận phủ khoảng 50% slot, 5 lịch chờ xác nhận, 3 yêu cầu đổi/hủy; 2 đơn nghỉ phép chờ duyệt; 3 thuốc dưới mức đặt hàng lại.
 
 Chạy QA trên DB khảo sát như DB QA thường: `DemoSeed__Enabled=false`, `DemoSeed__SlotCoverageOnly=true` để worker chỉ bổ sung ca, slot cho các ngày mới.
+
+## Khôi phục LocalDB `MSSQLLocalDB`
+
+Triệu chứng: `sqllocaldb info MSSQLLocalDB` báo `Stopped` trong khi `sqlservr.exe` của instance vẫn chạy, `sqllocaldb start` hoặc chuỗi `(localdb)\mssqllocaldb` báo lỗi, chỉ nối được qua named pipe `np:\\.\pipe\LOCALDB#<id>\tsql\query`.
+Không dùng pipe trong cấu hình lâu dài: `<id>` đổi sau mỗi lần instance khởi động lại.
+
+Nguyên nhân đã gặp (12/2026): tiến trình gọi LocalDB API từ môi trường bị hạn chế (shell sandbox của agent) hoặc lúc máy quá tải tiến trình (nhiều agent chạy test song song) không đọc được cấu hình instance trong registry và không khởi tạo được tiến trình.
+Application event log có `SQLLocalDB 17.0` mã 262 ("Unexpected error occurred while trying to access the LocalDB instance registry configuration") và mã 528 với lỗi Windows 575.
+Lúc đó trạng thái instance (`HKCU\Software\Microsoft\Microsoft SQL Server\UserInstances\{GUID}`, giá trị `InstanceProcessId`) lệch với `sqlservr.exe` thật nên LocalDB API coi instance đã dừng.
+
+Chạy các bước dưới trong PowerShell thường (không sandbox), dừng trước mọi backend, test đang nối LocalDB:
+
+```powershell
+Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'SQLLocalDB 17.0' } -MaxEvents 20
+(Get-ItemProperty 'HKCU:\Software\Microsoft\Microsoft SQL Server\UserInstances\*').InstanceProcessId
+Get-CimInstance Win32_Process -Filter "Name='sqlservr.exe'" | Select-Object ProcessId, CommandLine
+sqllocaldb stop MSSQLLocalDB -k
+sqllocaldb start MSSQLLocalDB
+sqlcmd -S "(localdb)\mssqllocaldb" -E -Q "select name, state_desc from sys.databases"
+```
+
+Nếu `stop -k` không dừng được, dừng đúng tiến trình `sqlservr.exe` có `-sLOCALDB#` và thư mục `Instances\mssqllocaldb` trong dòng lệnh, rồi `start` lại.
+Sau khi chạy lại, `InstanceProcessId` phải trùng PID `sqlservr.exe` và `sqllocaldb info MSSQLLocalDB` báo `Running`.
+
+Nếu vẫn lỗi thì tạo lại instance; file `.mdf`/`.ldf` của DB người dùng (gồm `ClinicCare_QA_Manual_20261125`, `ClinicCare_QA_Survey_*`) giữ nguyên, chỉ detach rồi attach lại:
+
+1. Khi còn nối được (kể cả qua pipe), ghi lại đường dẫn file: `select db_name(database_id), physical_name from sys.master_files where database_id > 4`.
+2. Detach từng DB người dùng: `exec sp_detach_db N'<tên DB>'`.
+3. `sqllocaldb stop MSSQLLocalDB -k`, `sqllocaldb delete MSSQLLocalDB`, `sqllocaldb create MSSQLLocalDB -s`.
+4. Attach lại từng DB: `create database [<tên DB>] on (filename = N'<file .mdf>'), (filename = N'<file .ldf>') for attach`.
+5. Kiểm tra lại bằng `sqlcmd` ở trên, rồi đổi mọi chuỗi kết nối về `Server=(localdb)\mssqllocaldb`.
