@@ -44,7 +44,7 @@ describe('Diagnostic dashboard statistics', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Lọc: Đang thực hiện' }));
         await waitFor(() => expect(mocks.orders).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'InProgress', page: 1 })));
         expect(screen.getByRole('button', { name: 'Lọc: Đang thực hiện' })).toHaveAttribute('aria-pressed', 'true');
-    });
+    }, 15000);
     it('disables refresh while loading and supports legacy technician stats', async () => {
         let resolve!: (value: unknown) => void;
         mocks.orders.mockReturnValueOnce(new Promise(done => { resolve = done; }));

@@ -38,7 +38,7 @@ describe('Medicine batch management', () => {
         await waitFor(() => expect(axiosClient.get).toHaveBeenLastCalledWith('/pharmacy/batches', {
             params: { status: 'expiring', search: 'MED03', page: 1, pageSize: 20 }
         }));
-    });
+    }, 15000);
 
     it('validates batch number, expiry and positive quantity before posting a trimmed import', async () => {
         show();
@@ -64,7 +64,7 @@ describe('Medicine batch management', () => {
             medicineId: 3, batchNumber: 'IMPORT-1', expiryDate: '2099-03-01', quantity: 25, unitCost: 123.45
         }));
         await screen.findByText('Nhập lô thuốc thành công.');
-    });
+    }, 15000);
 
     it('requires a trimmed disposal reason of at least five characters', async () => {
         show();

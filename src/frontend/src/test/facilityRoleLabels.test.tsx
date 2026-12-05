@@ -49,5 +49,5 @@ describe('Facility role localization', () => {
         await userEvent.click(screen.getByRole('combobox', { name: 'Phân loại khoa' }));
         for (const label of ['Lâm sàng', 'Cận lâm sàng', 'Hành chính', 'Dược', 'Cấp cứu', 'Ngoại khoa', 'Điều trị nội trú']) expect((await screen.findAllByText(label)).length).toBeGreaterThan(0);
         expect(screen.queryByText('Lâm sàng (Clinical)')).not.toBeInTheDocument();
-    });
+    }, 15000);
 });

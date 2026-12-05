@@ -48,7 +48,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 it('keeps the saved CBC table stable while typing 150 characters into the X-ray result', async () => {
     const error = vi.spyOn(console, 'error');
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     mount();
     const table = await screen.findByRole('table', { name: 'Chỉ số đã lưu: Tổng phân tích máu' });
     const textarea = screen.getByRole('textbox', { name: /Kết quả chi tiết/ });
@@ -66,7 +66,7 @@ it('keeps the saved CBC table stable while typing 150 characters into the X-ray 
 }, 20000);
 
 it('keeps both CBC tables stable during X-ray typing and still updates edited numeric values', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     mount();
     await screen.findByRole('table', { name: 'Chỉ số đã lưu: Tổng phân tích máu' });
     await user.click(screen.getByRole('button', { name: 'Xem/Sửa kết quả' }));

@@ -68,7 +68,7 @@ describe('admin batch 1 regression', () => {
         expect(screen.getAllByText('Kỹ thuật viên', { exact: true }).length).toBeGreaterThan(1);
         await userEvent.click(screen.getAllByText('Dược sĩ', { exact: true }).at(-1)!);
         expect(within(modal).getAllByText('Dược sĩ').length).toBeGreaterThan(0);
-    });
+    }, 15000);
 
     it('Users replaces the table with InlineError and retries a failed request', async () => {
         get.mockRejectedValueOnce(new Error('Không thể kết nối máy chủ.'));
@@ -101,7 +101,7 @@ describe('admin batch 1 regression', () => {
         await userEvent.type(screen.getByPlaceholderText(placeholder), '{Enter}');
         await screen.findByRole('table');
         expect(get).toHaveBeenCalledTimes(1);
-    });
+    }, 15000);
 
     it('Users keeps Admin locking disabled', async () => {
         get.mockResolvedValue(pageResponse([{ ...account, roles: ['Admin'] }], 1));

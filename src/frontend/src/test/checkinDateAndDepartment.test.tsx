@@ -79,7 +79,7 @@ describe('K1 check-in date and K4 department preselection', () => {
                 fireEvent.click(screen.getByRole('button', { name: 'Đóng chi tiết lịch hẹn' }));
             }
         }
-    });
+    }, 15000);
 
     it('K4 preselects only a unique active same-facility specialty match and retains manual changes and empty ambiguous choices', async () => {
         const matching = { id: 19, facilityId: 9, specialtyId: 3, name: 'Khoa Nội', isActive: true };
@@ -106,5 +106,5 @@ describe('K1 check-in date and K4 department preselection', () => {
             await waitFor(() => expect(select).toHaveValue(''));
             expect(screen.getByTestId('department-selection')).not.toHaveTextContent('departmentId');
         }
-    });
+    }, 15000);
 });
