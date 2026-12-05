@@ -22,13 +22,7 @@ internal sealed record StaffPeriodComparison(
 
     public static StaffPeriodComparison Build(StaffCopilotPeriod current, StaffCopilotPeriod previous, DateOnly today, string? currentPhrase = null)
     {
-        var unit = currentPhrase switch
-        {
-            "quy nay" => PeriodUnit.Quarter,
-            "thang nay" => PeriodUnit.Month,
-            "tuan nay" => PeriodUnit.Week,
-            _ => UnitOf(current)
-        };
+        var unit = ResolveUnit(current, currentPhrase);
         if (unit is null || today < current.From || today >= NaturalEnd(current.From, unit.Value))
             return new(current, previous, previous, null);
         var elapsed = today.DayNumber - current.From.DayNumber + 1;
@@ -43,6 +37,29 @@ internal sealed record StaffPeriodComparison(
         earliest is not { } start || start <= previous.From ? null
             : start > previous.To ? $"Kỳ trước chưa có dữ liệu (dữ liệu trong hệ thống bắt đầu từ {Full(start)})"
             : $"Kỳ trước chỉ có dữ liệu từ {Full(start)}";
+
+    /// <summary>Null when the previous period has data; otherwise the sentence that replaces the 0 baseline and its percentage.</summary>
+    public static string? NoPreviousDataNote(DateOnly? earliest, DateOnly comparedUntil, StaffCopilotPeriod current,
+        StaffCopilotPeriod previous, string? currentPhrase = null)
+    {
+        if (earliest is { } start && start <= comparedUntil) return null;
+        var name = previous.To.AddDays(1) != current.From ? "Kỳ so sánh" : ResolveUnit(current, currentPhrase) switch
+        {
+            PeriodUnit.Week => "Tuần trước",
+            PeriodUnit.Month => "Tháng trước",
+            PeriodUnit.Quarter => "Quý trước",
+            _ => "Kỳ trước"
+        };
+        return $"{name} chưa có dữ liệu để so sánh" + (earliest is { } first ? $" (dữ liệu bắt đầu từ {Full(first)})" : "");
+    }
+
+    private static PeriodUnit? ResolveUnit(StaffCopilotPeriod current, string? currentPhrase) => currentPhrase switch
+    {
+        "quy nay" => PeriodUnit.Quarter,
+        "thang nay" => PeriodUnit.Month,
+        "tuan nay" => PeriodUnit.Week,
+        _ => UnitOf(current)
+    };
 
     private enum PeriodUnit { Week, Month, Quarter }
 
