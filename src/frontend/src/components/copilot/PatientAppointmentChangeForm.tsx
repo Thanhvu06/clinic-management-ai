@@ -6,6 +6,7 @@ import type { ApiResponse } from '../../types';
 import type { AiToolExecutionResult } from '../../types/ai';
 import { formatDateOnly } from '../../utils/formatters';
 import { getApiErrorMessage } from '../../utils/apiError';
+import { DateField } from '../common/DateField';
 import { InlineError } from '../common/InlineError';
 
 interface Slot {
@@ -105,13 +106,13 @@ export function PatientAppointmentChangeForm({ data }: { data: PatientAppointmen
     return <form onSubmit={event => { event.preventDefault(); void prepare(); }}>
         <Space orientation="vertical" size="small">
             {reschedule && <>
-                <Input type="date" aria-label="Ngày mới" value={day} disabled={preparing}
-                    onChange={event => {
-                        setDay(event.target.value);
+                <DateField aria-label="Ngày mới" value={day} disabled={preparing}
+                    onChange={date => {
+                        setDay(date);
                         setSlotId(undefined);
                         setSlots([]);
                         setSlotError('');
-                        setLoadingSlots(Boolean(event.target.value));
+                        setLoadingSlots(Boolean(date));
                     }} />
                 {day && (loadingSlots ? <p role="status">Đang tải khung giờ…</p>
                     : slotError ? <InlineError message={slotError} onRetry={() => { setSlotError(''); setLoadingSlots(true); setRetryCount(count => count + 1); }} />
