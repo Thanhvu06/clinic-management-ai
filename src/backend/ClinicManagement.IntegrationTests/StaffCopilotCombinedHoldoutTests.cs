@@ -39,7 +39,7 @@ public sealed class StaffCopilotCombinedHoldoutTests(ClinicLiveRoutingFactory fa
         using var receptionist = await CreateAuthenticatedClientAsync("rec@test.com");
         using var admin = await CreateAuthenticatedClientAsync("admin@test.com");
         var appointmentId = await CreateDoctorAppointmentAsync();
-        var router = factory.Services.GetRequiredService<ClinicSemanticRouter>();
+        var router = Factory.Services.GetRequiredService<ClinicSemanticRouter>();
 
         Task<string?> RunCopilotAsync(Question item) => item.Role switch
         {
@@ -89,7 +89,7 @@ public sealed class StaffCopilotCombinedHoldoutTests(ClinicLiveRoutingFactory fa
 
     private async Task<long> CreateDoctorAppointmentAsync()
     {
-        using var scope = factory.Services.CreateScope();
+        using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var clock = scope.ServiceProvider.GetRequiredService<IDateTimeProvider>();
         var doctor = await db.Doctors.SingleAsync(item => item.UserId == DoctorId);

@@ -14,7 +14,7 @@ public sealed class StaffCopilotFilterTests(CustomWebApplicationFactory factory)
     [Fact]
     public async Task Doctor_afternoon_filters_appointments_and_walk_ins_using_Vietnam_time()
     {
-        using var scope = factory.Services.CreateScope();
+        using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var clock = scope.ServiceProvider.GetRequiredService<IDateTimeProvider>();
         var day = clock.VietnamToday;
@@ -45,7 +45,7 @@ public sealed class StaffCopilotFilterTests(CustomWebApplicationFactory factory)
     [Fact]
     public async Task Reception_unarrived_requires_a_confirmed_appointment_without_a_visit()
     {
-        using var scope = factory.Services.CreateScope();
+        using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var day = scope.ServiceProvider.GetRequiredService<IDateTimeProvider>().VietnamToday;
         var facility = await FacilityAsync(db, ReceptionistId);
@@ -76,7 +76,7 @@ public sealed class StaffCopilotFilterTests(CustomWebApplicationFactory factory)
     [InlineData("doanh thu quy nay va quy truoc chenh lech bao nhieu")]
     public async Task Admin_compares_the_named_quarters(string question)
     {
-        using var scope = factory.Services.CreateScope();
+        using var scope = Factory.Services.CreateScope();
         var today = scope.ServiceProvider.GetRequiredService<IDateTimeProvider>().VietnamToday;
         var quarterStart = new DateOnly(today.Year, (today.Month - 1) / 3 * 3 + 1, 1);
         using var admin = await CreateAuthenticatedClientAsync("admin@test.com");
