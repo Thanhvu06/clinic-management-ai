@@ -744,7 +744,8 @@ public class AppointmentService : IAppointmentService
 
         var queryable = from a in _dbContext.Appointments
                         join p in _dbContext.Patients on a.PatientId equals p.Id
-                        join pu in _dbContext.Users on p.UserId equals pu.Id
+                        join pu in _dbContext.Users on p.UserId equals (Guid?)pu.Id into patientUsers
+                        from pu in patientUsers.DefaultIfEmpty()
                         join s in _dbContext.Specialties on a.SpecialtyId equals s.Id
                         join d in _dbContext.Doctors on a.DoctorId equals d.Id
                         join du in _dbContext.Users on d.UserId equals du.Id
@@ -759,11 +760,20 @@ public class AppointmentService : IAppointmentService
                             SpecialtyName = s.Name,
                             DoctorName = (string.IsNullOrWhiteSpace(d.AcademicTitle) ? "" : d.AcademicTitle + ". ") + du.FullName,
                             Status = a.Status.ToString(),
-                            FullName = pu.FullName,
-                            PhoneNumber = pu.PhoneNumber
+                            PatientName = p.FullName,
+                            AccountName = pu != null ? pu.FullName : null,
+                            PatientPhone = p.PhoneNumber,
+                            AccountPhone = pu != null ? pu.PhoneNumber : null
                         };
 
-        var items = await queryable.Take(10).ToListAsync();
+        var rows = await queryable.Take(10).ToListAsync();
+        // Hồ sơ bệnh nhân là nguồn chính vì bệnh nhân đăng ký tại quầy không có tài khoản.
+        var items = rows.Select(x => new
+        {
+            x.AppointmentCode, x.AppointmentDate, x.StartTime, x.EndTime, x.SpecialtyName, x.DoctorName, x.Status,
+            FullName = string.IsNullOrWhiteSpace(x.PatientName) ? x.AccountName : x.PatientName,
+            PhoneNumber = string.IsNullOrWhiteSpace(x.PatientPhone) ? x.AccountPhone : x.PatientPhone
+        });
 
         return items.Where(x => NormalizeLookupPhone(x.PhoneNumber) == cleanPhone).Select(x => new AppointmentLookupDto
         {
