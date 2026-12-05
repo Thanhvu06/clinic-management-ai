@@ -32,30 +32,38 @@ public sealed partial class RoleCopilotToolHandler
         var days = period.To.DayNumber - period.From.DayNumber + 1;
         if (period.From.DayNumber < days + 1)
             return StaffTable(period, "Không có khoảng ngày trước đó tương ứng với kỳ đã chọn.", []);
-        var comparison = StaffPeriodComparison.Build(period, new StaffCopilotPeriod(period.From.AddDays(-days), period.From.AddDays(-1)), _clock.VietnamToday);
+        var requestedPrevious = new StaffCopilotPeriod(period.From.AddDays(-days), period.From.AddDays(-1));
+        var comparison = StaffPeriodComparison.Build(period, requestedPrevious, _clock.VietnamToday);
         var previous = comparison.Previous;
         var current = await LoadOverviewAsync(comparison.Current, ct);
         var baseline = await LoadOverviewAsync(previous, ct);
-        var note = StaffPeriodComparison.DataStartNote(await EarliestCareDateAsync(ct), previous);
+        var earliest = await EarliestCareDateAsync(ct);
+        var noData = StaffPeriodComparison.NoPreviousDataNote(earliest, previous.To, period, requestedPrevious);
+        var note = noData ?? StaffPeriodComparison.DataStartNote(earliest, previous);
+        StaffLookupRow Row(string name, decimal value, decimal before, bool money = false) => noData is null
+            ? OverviewRow(name, value, before, money)
+            : new([name, money ? Money(value) : NumberText((int)value), NoDataCell, "—"]);
         var compared = new StaffLookupTable($"So với kỳ trước ({Date(previous.From)} – {Date(previous.To)})" +
             (comparison.IsPartial ? $" · {comparison.CurrentLabel.ToLower(Vietnamese)}, cùng số ngày" : "") + (note is null ? "" : $" · {note}"),
             ["Chỉ số", "Kỳ này", "Kỳ trước", "Thay đổi"],
             [
-                OverviewRow("Lịch hẹn", current.Appointments, baseline.Appointments),
-                OverviewRow("Lượt khám", current.Visits, baseline.Visits),
-                OverviewRow("Doanh thu", current.Revenue, baseline.Revenue, money: true),
-                OverviewRow("Lịch hẹn đã hủy", current.Cancelled, baseline.Cancelled),
-                OverviewRow("Lịch hẹn vắng mặt", current.NoShows, baseline.NoShows)
+                Row("Lịch hẹn", current.Appointments, baseline.Appointments),
+                Row("Lượt khám", current.Visits, baseline.Visits),
+                Row("Doanh thu", current.Revenue, baseline.Revenue, money: true),
+                Row("Lịch hẹn đã hủy", current.Cancelled, baseline.Cancelled),
+                Row("Lịch hẹn vắng mặt", current.NoShows, baseline.NoShows)
             ]);
         var tables = new List<StaffLookupTable> { compared };
         if (comparison.IsPartial)
         {
             var full = await LoadOverviewAsync(comparison.FullPrevious, ct);
+            var fullEmpty = noData is not null && full == new StaffOverview(0, 0, 0, 0, 0);
+            string Cell(string value) => fullEmpty ? NoDataCell : value;
             tables.Add(new($"Tham khảo: {comparison.FullPreviousLabel}", ["Chỉ số", "Cả kỳ trước"],
             [
-                new(["Lịch hẹn", NumberText(full.Appointments)]), new(["Lượt khám", NumberText(full.Visits)]),
-                new(["Doanh thu", Money(full.Revenue)]), new(["Lịch hẹn đã hủy", NumberText(full.Cancelled)]),
-                new(["Lịch hẹn vắng mặt", NumberText(full.NoShows)])
+                new(["Lịch hẹn", Cell(NumberText(full.Appointments))]), new(["Lượt khám", Cell(NumberText(full.Visits))]),
+                new(["Doanh thu", Cell(Money(full.Revenue))]), new(["Lịch hẹn đã hủy", Cell(NumberText(full.Cancelled))]),
+                new(["Lịch hẹn vắng mặt", Cell(NumberText(full.NoShows))])
             ]));
         }
         return StaffTable(period,
