@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PatientAppointments } from '../pages/patient/PatientAppointments';
 import { PackageRegistration } from '../pages/patient/PackageRegistration';
 import '../theme/browserCompat';
+import { closeCalendar, enterDate, isCalendarDayDisabled, openCalendar } from './dateFieldInput';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), showAlert: vi.fn(), showConfirm: vi.fn() }));
 vi.mock('../api/axiosClient', () => ({ default: { get: mocks.get, post: mocks.post } }));
@@ -26,7 +27,7 @@ const defaultGet = async (url: string) => {
 };
 const reviewPackage = async (phone = '0901 234 567') => {
     fireEvent.click(await screen.findByRole('button', { name: 'Tiếp tục bước 2' }));
-    fireEvent.change(screen.getByLabelText('Ngày khám mong muốn'), { target: { value: '2026-10-13' } });
+    enterDate(screen.getByLabelText('Ngày khám mong muốn'), '2026-10-13');
     fireEvent.change(screen.getByLabelText('Số điện thoại liên hệ'), { target: { value: phone } });
     fireEvent.click(screen.getByRole('button', { name: 'Xem lại thông tin' }));
     await screen.findByRole('heading', { name: 'Xác nhận thông tin đăng ký' });
@@ -93,10 +94,13 @@ describe('Patient appointments batch 2', () => {
         mountAppointments();
         fireEvent.click(await screen.findByRole('button', { name: 'Đổi lịch' }));
         const date = screen.getByLabelText('Chọn ngày khám mới');
-        expect(date).toHaveAttribute('type', 'date');
-        expect(date).toHaveAttribute('min', '2026-10-12');
-        fireEvent.change(date, { target: { value: '2026-10-13' } });
-        fireEvent.change(date, { target: { value: '2026-10-14' } });
+        expect(date).toHaveAttribute('placeholder', 'dd/MM/yyyy');
+        const calendar = await openCalendar(date);
+        expect(isCalendarDayDisabled(calendar, '2026-10-11')).toBe(true);
+        expect(isCalendarDayDisabled(calendar, '2026-10-12')).toBe(false);
+        closeCalendar(date);
+        enterDate(date, '2026-10-13');
+        enterDate(date, '2026-10-14');
         await act(async () => resolveB(ok([{ slotId: 22, startTime: '15:00', endTime: '15:30' }])));
         await act(async () => resolveA(ok([{ slotId: 21, startTime: '14:00', endTime: '14:30' }])));
         expect(screen.getByRole('button', { name: '15:00 - 15:30' })).toBeInTheDocument();
@@ -108,13 +112,13 @@ describe('Patient appointments batch 2', () => {
         mountAppointments();
         fireEvent.click(await screen.findByRole('button', { name: 'Đổi lịch' }));
         const date = screen.getByLabelText('Chọn ngày khám mới');
-        fireEvent.change(date, { target: { value: '2026-10-13' } });
-        fireEvent.change(date, { target: { value: '2026-10-14' } });
+        enterDate(date, '2026-10-13');
+        enterDate(date, '2026-10-14');
         await screen.findByRole('button', { name: '15:00 - 15:30' });
         await act(async () => rejectA({ message: 'Lỗi ngày cũ' }));
         expect(screen.queryByText('Lỗi ngày cũ')).not.toBeInTheDocument();
         const calls = mocks.get.mock.calls.length;
-        fireEvent.change(date, { target: { value: '2026-10-10' } });
+        enterDate(date, '2026-10-10');
         expect(screen.getByText('Vui lòng chọn ngày từ ngày mai trở đi.')).toBeInTheDocument();
         expect(mocks.get).toHaveBeenCalledTimes(calls);
     });
@@ -190,8 +194,12 @@ describe('Package registration batch 2', () => {
     it('rejects manually entered past dates and preserves the native date minimum', async () => {
         mountPackage(); fireEvent.click(await screen.findByRole('button', { name: 'Tiếp tục bước 2' }));
         const date = screen.getByLabelText('Ngày khám mong muốn');
-        expect(date).toHaveAttribute('type', 'date'); expect(date).toHaveAttribute('min', '2026-10-12');
-        fireEvent.change(date, { target: { value: '2026-10-10' } });
+        expect(date).toHaveAttribute('placeholder', 'dd/MM/yyyy');
+        const calendar = await openCalendar(date);
+        expect(isCalendarDayDisabled(calendar, '2026-10-11')).toBe(true);
+        expect(isCalendarDayDisabled(calendar, '2026-10-12')).toBe(false);
+        closeCalendar(date);
+        enterDate(date, '2026-10-10');
         fireEvent.change(screen.getByLabelText('Số điện thoại liên hệ'), { target: { value: '0901234567' } });
         fireEvent.click(screen.getByRole('button', { name: 'Xem lại thông tin' }));
         expect(await screen.findByText('Ngày khám mong muốn phải từ ngày mai trở đi.')).toBeInTheDocument();

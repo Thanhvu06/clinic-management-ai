@@ -10,6 +10,7 @@ import { diagnosticApi } from '../api/diagnosticApi';
 import axiosClient from '../api/axiosClient';
 import type { ApiResponse, RevenueReportDto } from '../types';
 import type { FacilityDto, DepartmentDto, RoomDto, BedDto, StaffFacilityAssignmentDto } from '../api/organizationApi';
+import { toDisplayDate } from './dateFieldInput';
 
 const dialog = vi.hoisted(() => ({ showAlert: vi.fn(), showConfirm: vi.fn() }));
 vi.mock('../contexts/DialogContext', () => ({ useDialog: () => dialog }));
@@ -51,10 +52,10 @@ function fillFacility() {
 }
 async function changeDate(name: string, value: string) {
     const input = screen.getByLabelText(name);
-    fireEvent.change(input, { target: { value } });
+    fireEvent.change(input, { target: { value: toDisplayDate(value) } });
     fireEvent.keyDown(input, { key: 'Enter', code: 'Enter' });
     fireEvent.blur(input);
-    await waitFor(() => expect(input).toHaveValue(value));
+    await waitFor(() => expect(input).toHaveValue(toDisplayDate(value)));
 }
 beforeEach(() => {
     vi.resetAllMocks();
@@ -173,7 +174,7 @@ describe('Admin Billing batch 3', () => {
         const today = new Date(); const from = new Date(today); from.setDate(from.getDate() - 30);
         const date = (value: Date) => [value.getFullYear(), String(value.getMonth() + 1).padStart(2, '0'), String(value.getDate()).padStart(2, '0')].join('-');
         await waitFor(() => expect(billingApi.admin.getRevenueReport).toHaveBeenCalledWith(date(from), date(today)));
-        await waitFor(() => expect(screen.getByLabelText('Từ ngày')).toHaveValue(date(from)));
+        await waitFor(() => expect(screen.getByLabelText('Từ ngày')).toHaveValue(toDisplayDate(date(from))));
     });
     it('rejects an inverted date range without requesting a report', async () => {
         showBilling(); await screen.findByText('45 lượt');

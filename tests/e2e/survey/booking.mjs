@@ -17,10 +17,13 @@ export async function openSlotSelection(page) {
 
 export async function showSlots(page, day) {
     const field = page.getByLabel('Chọn ngày khám');
-    if (await field.inputValue() !== day) {
-        await assertLoaded(page, response => response.url().includes('/available-slots') && response.url().includes(day), () => field.fill(day));
+    if (await field.inputValue() !== displayDate(day)) {
+        await assertLoaded(page, response => response.url().includes('/available-slots') && response.url().includes(day), async () => {
+            await field.fill(displayDate(day));
+            await field.press('Enter');
+        });
     }
-    await expect(field).toHaveValue(day);
+    await expect(field).toHaveValue(displayDate(day));
 }
 
 export async function formBooking(page, { actor = 'patient', day = date(1), time = '10:00', reason = 'Đặt lịch khảo sát qua biểu mẫu' } = {}) {
@@ -40,7 +43,7 @@ export async function formBooking(page, { actor = 'patient', day = date(1), time
         await expect(button(page, '12:00')).toHaveCount(0);
         await button(page, time).click();
         await expect(button(page, time)).toHaveAttribute('aria-pressed', 'true');
-        await expect(page.getByLabel('Chọn ngày khám')).toHaveValue(day);
+        await expect(page.getByLabel('Chọn ngày khám')).toHaveValue(displayDate(day));
     });
     return test.step('Xác nhận và xem lịch chờ với mã LH', async () => {
         await page.getByLabel('Triệu chứng hoặc lý do thăm khám').fill(reason);

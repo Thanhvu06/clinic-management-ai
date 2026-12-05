@@ -4,6 +4,8 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BookAppointment } from '../pages/patient/BookAppointment';
 import { ChatProvider } from '../contexts/ChatContext';
+import dayjs from 'dayjs';
+import { enterDate } from './dateFieldInput';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), showAlert: vi.fn(), send: vi.fn(), clear: vi.fn(), flow: {} as Record<string, unknown>, menu: [] }));
 vi.mock('../api/axiosClient', () => ({ default: { get: mocks.get, post: mocks.post } }));
@@ -31,7 +33,7 @@ const selectDoctor = async () => {
 };
 const review = async () => {
     await selectDoctor();
-    fireEvent.change(screen.getByLabelText('Chọn ngày khám'), { target: { value: slot.slotDate } });
+    enterDate(screen.getByLabelText('Chọn ngày khám'), slot.slotDate);
     fireEvent.click(await screen.findByRole('button', { name: '08:00' }));
     fireEvent.change(screen.getByLabelText(/Triệu chứng hoặc lý do thăm khám/), { target: { value: 'Khám sức khỏe định kỳ' } });
     fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Xác nhận/ }));
@@ -164,7 +166,7 @@ describe('BookAppointment batch 3', () => {
         mount(<BookAppointment />, '/patient/book?revisitRequestId=7');
         expect(await screen.findByRole('status')).toHaveTextContent('đề xuất tái khám');
         await selectDoctor(); const calls = mocks.get.mock.calls.length;
-        fireEvent.change(screen.getByLabelText('Chọn ngày khám'), { target: { value: '2030-01-06' } });
+        enterDate(screen.getByLabelText('Chọn ngày khám'), '2030-01-06');
         expect(screen.queryByText('Phòng khám không mở lịch bác sĩ vào Chủ nhật.')).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: '08:00' })).not.toBeInTheDocument();
         await act(async () => {});
@@ -207,7 +209,8 @@ describe('BookAppointment batch 3', () => {
     });
     it('B11 native date/reason IDs, min, character help and 10/500 validation stay intact', async () => {
         mount(); await selectDoctor(); const date = screen.getByLabelText('Chọn ngày khám'); const reason = screen.getByLabelText(/Triệu chứng hoặc lý do/);
-        expect(date).toHaveAttribute('id', 'slotDate'); expect(date).toHaveAttribute('type', 'date'); expect(date).toHaveAttribute('min'); expect(reason).toHaveAttribute('id', 'reason');
+        expect(date).toHaveAttribute('id', 'slotDate'); expect(date).toHaveAttribute('placeholder', 'dd/MM/yyyy'); expect(reason).toHaveAttribute('id', 'reason');
+        enterDate(date, dayjs().subtract(1, 'day').format('YYYY-MM-DD')); expect(date).toHaveAttribute('aria-invalid', 'true');
         fireEvent.change(reason, { target: { value: 'Đau' } }); expect(await screen.findByText('Lý do khám phải có tối thiểu 10 ký tự.')).toBeInTheDocument();
         expect(screen.getByText('Tối thiểu 10 ký tự, tối đa 500 ký tự. (3/500 ký tự)')).toBeInTheDocument();
         fireEvent.change(reason, { target: { value: 'a'.repeat(501) } }); expect(await screen.findByText('Lý do khám vượt quá 500 ký tự.')).toBeInTheDocument();

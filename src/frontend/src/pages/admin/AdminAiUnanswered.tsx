@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Input, Select, Typography } from 'antd';
+import { Button, Select, Typography } from 'antd';
+import { DateField } from '../../components/common/DateField';
 import { Download } from 'lucide-react';
 import { aiUnansweredApi, type UnansweredFilter, type UnansweredOutcome, type UnansweredReport } from '../../api/aiUnansweredApi';
 import { DataTable, EmptyState, FilterBar, InlineError, LoadingState, MetricStrip, PageHeader } from '../../components/common';
@@ -118,13 +119,13 @@ export function AdminAiUnanswered() {
         <FilterBar onReset={reset}>
             <label className={styles.field}>
                 <span className={styles.fieldLabel}>Từ ngày</span>
-                <Input type="date" className={styles.dateInput} value={draft.fromDate} max={draft.toDate || undefined}
-                    onChange={event => update({ fromDate: event.target.value })} />
+                <DateField aria-label="Từ ngày" className={styles.dateInput} value={draft.fromDate} max={draft.toDate || undefined} allowOutOfRange
+                    onChange={fromDate => update({ fromDate })} />
             </label>
             <label className={styles.field}>
                 <span className={styles.fieldLabel}>Đến ngày</span>
-                <Input type="date" className={styles.dateInput} value={draft.toDate} min={draft.fromDate || undefined}
-                    onChange={event => update({ toDate: event.target.value })} />
+                <DateField aria-label="Đến ngày" className={styles.dateInput} value={draft.toDate} min={draft.fromDate || undefined} allowOutOfRange
+                    onChange={toDate => update({ toDate })} />
             </label>
             <div className={styles.field}>
                 <span className={styles.fieldLabel} id="ai-unanswered-role">Vai trò</span>

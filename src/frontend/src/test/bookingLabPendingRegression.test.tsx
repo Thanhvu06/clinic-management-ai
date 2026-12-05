@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BookAppointment } from '../pages/patient/BookAppointment';
 import { PatientAppointments } from '../pages/patient/PatientAppointments';
 import { LabSupervisorDashboard } from '../pages/lab/LabSupervisorDashboard';
+import { enterDate } from './dateFieldInput';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), queue: vi.fn(), alert: vi.fn(), removeAttempt: vi.fn(),
     chat: { pendingSpecialtyId: null, setPendingSpecialtyId: vi.fn(), activeDraft: null, setActiveDraft: vi.fn(), openChat: vi.fn() } }));
@@ -38,7 +39,7 @@ describe('Booking server rejection banner', () => {
         fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Chọn bác sĩ/ }));
         fireEvent.click(await screen.findByRole('button', { name: /Nguyễn Minh Khải/ }));
         fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Chọn giờ khám/ }));
-        fireEvent.change(screen.getByLabelText('Chọn ngày khám'), { target: { value: '2030-01-02' } });
+        enterDate(screen.getByLabelText('Chọn ngày khám'), '2030-01-02');
         fireEvent.click(await screen.findByRole('button', { name: '14:00' }));
         fireEvent.change(screen.getByLabelText(/Triệu chứng hoặc lý do thăm khám/), { target: { value: 'Khám tim mạch và kiểm tra huyết áp' } });
         fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Xác nhận/ }));

@@ -1,4 +1,4 @@
-import { acknowledge, appointment, assertLoaded, button, confirmed, date, expect, login, remember, state, test } from './fixture.mjs';
+import { acknowledge, appointment, assertLoaded, button, confirmed, date, displayDate, expect, login, remember, state, test } from './fixture.mjs';
 
 export async function requestChange(page) {
     const day = date(3);
@@ -12,8 +12,11 @@ export async function requestChange(page) {
         const dialog = page.getByRole('dialog', { name: /Đổi lịch khám/ });
         await expect(dialog).toBeVisible();
         await assertLoaded(page, response => response.url().includes('/available-slots') && response.url().includes('fromDate=' + day),
-            () => dialog.getByLabel('Chọn ngày khám mới').fill(day));
-        await expect(dialog.getByLabel('Chọn ngày khám mới')).toHaveValue(day);
+            async () => {
+                await dialog.getByLabel('Chọn ngày khám mới').fill(displayDate(day));
+                await dialog.getByLabel('Chọn ngày khám mới').press('Enter');
+            });
+        await expect(dialog.getByLabel('Chọn ngày khám mới')).toHaveValue(displayDate(day));
         await expect(button(dialog, time)).toBeVisible();
         await button(dialog, time).click();
         await dialog.getByLabel('Lý do đổi lịch').fill(reason);

@@ -1,5 +1,5 @@
 import { ensureExamination } from './examination.mjs';
-import { acknowledge, button, currency, date, expect, heading, login, remember, row, shortCode, signInAs, state, test, walkInPatient, withPage } from './fixture.mjs';
+import { acknowledge, button, currency, date, displayDate, expect, heading, login, remember, row, shortCode, signInAs, state, test, walkInPatient, withPage } from './fixture.mjs';
 
 const service = 'Siêu âm ổ bụng tổng quát';
 const medicine = 'Paracetamol 500mg';
@@ -54,8 +54,8 @@ export function revenueRoute() {
 
 export async function revenue(page) {
     await expect(heading(page, 'Doanh thu & biểu phí')).toBeVisible();
-    await expect(page.getByLabel('Từ ngày')).toHaveValue(date().slice(0, 7) + '-01');
-    await expect(page.getByLabel('Đến ngày')).toHaveValue(date());
+    await expect(page.getByLabel('Từ ngày')).toHaveValue(displayDate(date().slice(0, 7) + '-01'));
+    await expect(page.getByLabel('Đến ngày')).toHaveValue(displayDate(date()));
     const label = page.getByText('Tổng thực thu', { exact: true });
     await expect(label).toBeVisible();
     return currency(await label.locator('..').locator('[data-tone]').innerText());

@@ -17,6 +17,7 @@ import { AppointmentStatusBadge } from '../../components/common/AppointmentStatu
 import { EmptyState } from '../../components/common/EmptyState';
 import { LoadingState } from '../../components/common/LoadingState';
 import { InlineError } from '../../components/common/InlineError';
+import { DateField } from '../../components/common/DateField';
 import { getApiErrorMessage } from '../../utils/apiError';
 import { cancelsImmediately, cancelDialogCopy } from './patientCancelPolicy';
 interface Appointment {
@@ -451,7 +452,7 @@ export const PatientAppointments: React.FC = () => {
                     <div>Lịch hiện tại: <strong>{formatDateOnly(rescheduleModal.app?.appointmentDate)} ({rescheduleModal.app?.startTime?.substring(0, 5)} - {rescheduleModal.app?.endTime?.substring(0, 5)})</strong></div>
                 </div>
                 <Form layout="vertical">
-                    <Form.Item label="Chọn ngày khám mới" htmlFor="reschedule-date" required><Input type="date" id="reschedule-date" className={styles.dateInput} min={tomorrowStr} value={rescheduleModal.targetDate} onChange={event => handleTargetDateChange(event.target.value)} disabled={rescheduling} /></Form.Item>
+                    <Form.Item label="Chọn ngày khám mới" htmlFor="reschedule-date" required><DateField id="reschedule-date" className={styles.dateInput} min={tomorrowStr} allowOutOfRange value={rescheduleModal.targetDate} onChange={handleTargetDateChange} disabled={rescheduling} /></Form.Item>
                     <Form.Item label="Chọn ca khám mới" htmlFor="reschedule-slots" required>
                         <div id="reschedule-slots">
                             {rescheduleModal.loadingSlots ? <LoadingState message="Đang tìm ca khám trống..." height="120px" /> : rescheduleModal.inlineError ? null : rescheduleModal.availableSlots.length === 0 ? <Alert type="error" title="Bác sĩ không có ca khám trống trong ngày này. Vui lòng chọn ngày khác." /> : <div className={styles.slots}>

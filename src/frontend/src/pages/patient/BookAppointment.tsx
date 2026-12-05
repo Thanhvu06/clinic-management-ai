@@ -2,6 +2,7 @@ import { ChatConsultationLink } from '../../components/chat/ChatConsultationLink
 import { getApiErrorMessage } from '../../utils/apiError';
 import { isBookingRejected } from './bookingRejection';
 import { loadBookingSlots, type BookingSlot } from './bookingSlots';
+import { DateField } from '../../components/common/DateField';
 import { InlineError } from '../../components/common/InlineError';
 import { toLocalDateString, formatDateOnly } from '../../utils/formatters';
 import React, { useState, useEffect, useRef } from "react";
@@ -14,10 +15,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import axiosClient from "../../api/axiosClient";
 import styles from "./BookAppointment.module.css";
 import type { ApiResponse } from "../../types";
-import { 
-    User, Clock, Stethoscope,
-    ArrowRight, ArrowLeft, Calendar
-} from "lucide-react";
+import { User, Clock, Stethoscope, ArrowRight, ArrowLeft, Calendar } from "lucide-react";
 import {
     useChatContext,
     readPersistedBookingAttempt,
@@ -934,7 +932,7 @@ export const BookAppointment: React.FC = () => {
                         <p className={styles.stepSubtitle}>Lịch trống của {formatDoctorName(selectedDoc?.academicTitle, selectedDoc?.fullName)}</p>
                         <Form layout="vertical" component="div">
                             <Form.Item className={styles.dateField} label="Chọn ngày khám" htmlFor="slotDate" required>
-                                <Input type="date" id="slotDate" min={toLocalDateString()} value={slotDate} onChange={e => handleSlotDateChange(e.target.value)} />
+                                <DateField id="slotDate" min={toLocalDateString()} value={slotDate} onChange={handleSlotDateChange} />
                             </Form.Item>
                             <Form.Item label="Khung giờ khám còn trống" required>
                                 {loadingSlots ? <div className={styles.loadingPanel}><Spin /><span>Đang kiểm tra lịch trống của bác sĩ...</span></div>

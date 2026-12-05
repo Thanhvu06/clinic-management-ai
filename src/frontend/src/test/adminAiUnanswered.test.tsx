@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminAiUnanswered } from '../pages/admin/AdminAiUnanswered';
 import type { UnansweredReport } from '../api/aiUnansweredApi';
 import '../theme/browserCompat';
+import { enterDate } from './dateFieldInput';
 
 const mocks = vi.hoisted(() => ({ report: vi.fn(), exportCsv: vi.fn() }));
 vi.mock('../api/aiUnansweredApi', () => ({ aiUnansweredApi: { report: mocks.report, exportCsv: mocks.exportCsv } }));
@@ -36,7 +37,7 @@ describe('Admin unanswered questions page', () => {
         mount();
         const table = await screen.findByRole('table', { name: 'Nhóm câu hỏi chưa trả lời được' });
         expect(mocks.report).toHaveBeenCalledWith({ fromDate: '2026-11-30', toDate: '2026-12-06', role: '', outcome: '' });
-        expect(screen.getByLabelText('Từ ngày')).toHaveValue('2026-11-30');
+        expect(screen.getByLabelText('Từ ngày')).toHaveValue('30/11/2026');
         expect(screen.getByText('Từ 30/11/2026 đến 06/12/2026 · Dữ liệu cá nhân đã được che, tự xóa sau 90 ngày')).toBeInTheDocument();
         const first = within(table).getByText('Bảng lương của [TÊN] tuần này?').closest('tr')!;
         expect(first).toHaveTextContent('3');
@@ -51,12 +52,12 @@ describe('Admin unanswered questions page', () => {
     it('filters by role and outcome and rejects an inverted range without calling the API', async () => {
         mount();
         await screen.findByRole('table', { name: 'Nhóm câu hỏi chưa trả lời được' });
-        fireEvent.change(screen.getByLabelText('Từ ngày'), { target: { value: '2026-12-07' } });
+        enterDate(screen.getByLabelText('Từ ngày'), '2026-12-07');
         fireEvent.click(screen.getByRole('button', { name: 'Xem' }));
         expect(screen.getByRole('alert')).toHaveTextContent('Từ ngày phải trước hoặc bằng đến ngày.');
         expect(mocks.report).toHaveBeenCalledTimes(1);
 
-        fireEvent.change(screen.getByLabelText('Từ ngày'), { target: { value: '2026-12-01' } });
+        enterDate(screen.getByLabelText('Từ ngày'), '2026-12-01');
         fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Loại' }));
         fireEvent.click(await screen.findByTitle('Lỗi'));
         fireEvent.click(screen.getByRole('button', { name: 'Xem' }));

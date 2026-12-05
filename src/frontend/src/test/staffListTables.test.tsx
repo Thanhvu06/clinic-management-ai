@@ -15,6 +15,7 @@ import { PharmacyInventory } from '../pages/pharmacy/PharmacyInventory';
 import { ReceptionBilling } from '../pages/reception/ReceptionBilling';
 import type { DoctorScheduleDayDto, RevenueReportDto } from '../types';
 import '../theme/browserCompat';
+import { enterDate, toDisplayDate } from './dateFieldInput';
 
 const dialog = vi.hoisted(() => ({ showAlert: vi.fn(), showConfirm: vi.fn(), showToast: vi.fn() }));
 vi.mock('../api/axiosClient', () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
@@ -183,12 +184,12 @@ describe('AdminBilling date range', () => {
         expect(billingApi.admin.getRevenueReport).toHaveBeenCalledWith(isoDate(from), isoDate(today));
         const fromInput = screen.getByLabelText('Từ ngày');
         const toInput = screen.getByLabelText('Đến ngày');
-        expect(fromInput).toHaveAttribute('type', 'date');
-        expect(toInput).toHaveAttribute('type', 'date');
-        expect(fromInput).toHaveValue(isoDate(from));
+        expect(fromInput).toHaveAttribute('placeholder', 'dd/MM/yyyy');
+        expect(toInput).toHaveAttribute('placeholder', 'dd/MM/yyyy');
+        expect(fromInput).toHaveValue(toDisplayDate(isoDate(from)));
         expect(container.querySelector('.ant-picker')).toBeNull();
-        fireEvent.change(fromInput, { target: { value: '2026-09-01' } });
-        fireEvent.change(toInput, { target: { value: '2026-09-30' } });
+        enterDate(fromInput, '2026-09-01');
+        enterDate(toInput, '2026-09-30');
         fireEvent.click(screen.getByRole('button', { name: 'Xem báo cáo' }));
         await waitFor(() => expect(billingApi.admin.getRevenueReport).toHaveBeenLastCalledWith('2026-09-01', '2026-09-30'));
     });

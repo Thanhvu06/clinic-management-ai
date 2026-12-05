@@ -6,6 +6,7 @@ import { MainLayout } from '../layouts/MainLayout';
 import { LabTurnaroundReport } from '../pages/lab/LabTurnaroundReport';
 import type { DiagnosticTurnaroundReportDto } from '../types/diagnostic';
 import '../theme/browserCompat';
+import { enterDate } from './dateFieldInput';
 
 const mocks = vi.hoisted(() => ({ report: vi.fn(), copilot: vi.fn(), logout: vi.fn() }));
 vi.mock('../api/diagnosticApi', () => ({ diagnosticApi: { getTurnaroundReport: mocks.report } }));
@@ -61,8 +62,8 @@ describe('Lab turnaround report', () => {
         expect(await screen.findByText('DX-SLOW-9')).toBeInTheDocument();
         expect(mocks.report).toHaveBeenCalledTimes(1);
         expect(mocks.report).toHaveBeenCalledWith({ from: '2026-10-10', to: '2026-10-16' });
-        expect(screen.getByLabelText('Từ ngày')).toHaveValue('2026-10-10');
-        expect(screen.getByLabelText('Đến ngày')).toHaveValue('2026-10-16');
+        expect(screen.getByLabelText('Từ ngày')).toHaveValue('10/10/2026');
+        expect(screen.getByLabelText('Đến ngày')).toHaveValue('16/10/2026');
 
         expect(within(card('Số phiếu hoàn tất')).getByText('12')).toBeInTheDocument();
         expect(within(card('Trung vị tổng TAT (phút)')).getByText('41,5')).toBeInTheDocument();
@@ -128,17 +129,17 @@ describe('Lab turnaround report', () => {
     it('validates the date range on the client without calling the API', async () => {
         mount();
         await screen.findByText('DX-SLOW-9');
-        fireEvent.change(screen.getByLabelText('Từ ngày'), { target: { value: '2026-10-17' } });
+        enterDate(screen.getByLabelText('Từ ngày'), '2026-10-17');
         fireEvent.click(screen.getByRole('button', { name: 'Xem' }));
         expect(screen.getByRole('alert')).toHaveTextContent('Từ ngày phải trước hoặc bằng Đến ngày.');
 
-        fireEvent.change(screen.getByLabelText('Từ ngày'), { target: { value: '2026-09-15' } });
+        enterDate(screen.getByLabelText('Từ ngày'), '2026-09-15');
         fireEvent.click(screen.getByRole('button', { name: 'Xem' }));
         expect(screen.getByRole('alert')).toHaveTextContent('Khoảng thời gian tối đa là 31 ngày.');
         expect(mocks.report).toHaveBeenCalledTimes(1);
 
         // 31 days inclusive is accepted.
-        fireEvent.change(screen.getByLabelText('Từ ngày'), { target: { value: '2026-09-16' } });
+        enterDate(screen.getByLabelText('Từ ngày'), '2026-09-16');
         fireEvent.click(screen.getByRole('button', { name: 'Xem' }));
         await waitFor(() => expect(mocks.report).toHaveBeenCalledTimes(2));
         expect(mocks.report).toHaveBeenLastCalledWith({ from: '2026-09-16', to: '2026-10-16' });
@@ -148,8 +149,8 @@ describe('Lab turnaround report', () => {
     it('requests the report with the chosen dates and category', async () => {
         mount();
         await screen.findByText('DX-SLOW-9');
-        fireEvent.change(screen.getByLabelText('Từ ngày'), { target: { value: '2026-10-01' } });
-        fireEvent.change(screen.getByLabelText('Đến ngày'), { target: { value: '2026-10-05' } });
+        enterDate(screen.getByLabelText('Từ ngày'), '2026-10-01');
+        enterDate(screen.getByLabelText('Đến ngày'), '2026-10-05');
         fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Loại dịch vụ' }));
         fireEvent.click(await screen.findByTitle('Siêu âm'));
         // Changing filters alone does not reload; "Xem" applies them.
