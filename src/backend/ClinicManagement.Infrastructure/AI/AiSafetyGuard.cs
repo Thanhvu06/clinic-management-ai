@@ -126,7 +126,7 @@ public sealed partial class AiSafetyGuard(PatientEmergencySemanticGate? semantic
                 return deterministic;
         }
 
-        if (semantic is null)
+        if (semantic is null || IsPureOperationalRequest(message))
             return deterministic;
 
         return await semantic.ClassifyAsync(message, ct) switch
