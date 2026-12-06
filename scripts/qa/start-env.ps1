@@ -7,6 +7,7 @@ param(
     [string]$Name,
     [string]$RunRoot = 'E:\test-thu',
     [string]$UploadsRoot,
+    [string]$SqlServer,
     [switch]$Rebuild,
     [int]$TimeoutSeconds = 180
 )
@@ -141,7 +142,7 @@ foreach ($port in $BackendPort, $FrontendPort) {
     if (Test-PortListening $port) { throw "Cổng $port đang bận; dừng môi trường cũ bằng scripts/qa/stop-env.ps1 trước." }
 }
 
-$server = Resolve-LocalDbServer $Database
+$server = if ($SqlServer) { $SqlServer } else { Resolve-LocalDbServer $Database }
 Write-Step "LocalDB: $server, DB $Database"
 if (-not $UploadsRoot) { $UploadsRoot = Join-Path (Join-Path $RunRoot 'uploads') $Database }
 Initialize-Uploads $UploadsRoot $server $Database $Worktree
@@ -171,6 +172,7 @@ $backendEnv = @{
     ConnectionStrings__ClinicManagementDb = $connection
     DemoSeed__Enabled = 'false'
     DemoSeed__SlotCoverageOnly = 'true'
+    DemoSeed__SurveyDataset = if ($Database -cmatch '^ClinicCare_QA_Survey_\d{8}$') { 'true' } else { 'false' }
     Rag__IsEnabled = 'true'
     Storage__MedicineImagesPath = Join-Path $UploadsRoot 'medicines'
     Storage__DiagnosticAttachmentsPath = Join-Path $UploadsRoot 'diagnostics'

@@ -8,7 +8,8 @@ namespace ClinicManagement.Infrastructure.Persistence;
 internal static class DevelopmentDemoTopUpSlots
 {
     internal static async Task EnsureAsync(AppDbContext db, long[] doctorIds, DateOnly today, DateOnly lastDay, CancellationToken ct,
-        IClinicOperatingHoursPolicy? operatingHours = null)
+        IClinicOperatingHoursPolicy? operatingHours = null,
+        Func<long, DateOnly, IReadOnlyList<(TimeOnly Start, TimeOnly End)>>? fallbackShifts = null)
     {
         var hours = operatingHours ?? db.OperatingHours;
         var schedules = (await db.DoctorWorkSchedules.Where(x => doctorIds.Contains(x.DoctorId) && x.WorkDate >= today && x.WorkDate <= lastDay)
@@ -23,7 +24,7 @@ internal static class DevelopmentDemoTopUpSlots
             var shifts = SlotWorkingHours.ExplicitShifts(hours, day);
             if (shifts is null)
             {
-                shifts = hours.GetSeedShifts(date).ToArray();
+                shifts = (fallbackShifts?.Invoke(doctorId, date) ?? hours.GetSeedShifts(date)).ToArray();
                 foreach (var (start, end) in shifts)
                 {
                     if (day.Any(s => s.StartTime == start && s.EndTime == end)) continue;
