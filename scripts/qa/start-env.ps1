@@ -9,6 +9,7 @@ param(
     [string]$UploadsRoot,
     [string]$SqlServer,
     [switch]$Rebuild,
+    [switch]$EnableGemini,
     [int]$TimeoutSeconds = 180
 )
 
@@ -167,7 +168,22 @@ $backendUrl = "http://localhost:$BackendPort"
 $frontendUrl = "http://localhost:$FrontendPort"
 $connection = "Server=$server;Database=$Database;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True"
 
+$geminiKey = if ($EnableGemini) {
+    $processGeminiKey = [Environment]::GetEnvironmentVariable('GEMINI_API_KEY', 'Process')
+    if ([string]::IsNullOrWhiteSpace($processGeminiKey)) {
+        [Environment]::GetEnvironmentVariable('GEMINI_API_KEY', 'User')
+    } else {
+        $processGeminiKey
+    }
+}
+$geminiEnabled = $EnableGemini -and -not [string]::IsNullOrWhiteSpace($geminiKey)
+if ($EnableGemini -and -not $geminiEnabled) {
+    Write-Warning 'Thiếu GEMINI_API_KEY trong môi trường Windows. Backend sẽ dùng chế độ nội bộ.'
+}
 $backendEnv = @{
+    AiProvider__PatientChatOnly = 'true'
+    AiProvider__IsEnabled = if ($geminiEnabled) { 'true' } else { 'false' }
+    GEMINI_API_KEY = if ($geminiEnabled) { $geminiKey } else { $null }
     ASPNETCORE_ENVIRONMENT = 'Development'
     ConnectionStrings__ClinicManagementDb = $connection
     DemoSeed__Enabled = 'false'
@@ -177,7 +193,7 @@ $backendEnv = @{
     Storage__MedicineImagesPath = Join-Path $UploadsRoot 'medicines'
     Storage__DiagnosticAttachmentsPath = Join-Path $UploadsRoot 'diagnostics'
 }
-$frontendEnv = @{ VITE_API_BASE_URL = $backendUrl }
+$frontendEnv = @{ VITE_API_BASE_URL = $backendUrl; GEMINI_API_KEY = $null }
 
 # Windows PowerShell 5.1 Start-Process has no -Environment; children inherit the current process environment.
 function Start-Hidden([string]$File, [string[]]$Arguments, [string]$WorkDir, [hashtable]$Environment, [string]$LogName) {
@@ -205,7 +221,7 @@ Set-Content -Path (Join-Path $runFolder 'frontend-pid.txt') -Value $frontendProc
 
 [ordered]@{
     commit = $commit; worktree = $Worktree; database = $Database; sqlServer = $server; uploads = $UploadsRoot
-    backendUrl = $backendUrl; frontendUrl = $frontendUrl; startedAt = (Get-Date).ToString('s')
+    backendUrl = $backendUrl; frontendUrl = $frontendUrl; geminiEnabled = $geminiEnabled; startedAt = (Get-Date).ToString('s')
 } | ConvertTo-Json | Set-Content -Path (Join-Path $runFolder 'env.json') -Encoding utf8
 
 $backendReady = Wait-Http "$backendUrl/api/v1/auth/login" $TimeoutSeconds
