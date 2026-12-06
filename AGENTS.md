@@ -57,6 +57,7 @@ Chỉ sửa khi prompt mở khóa rõ ràng. Đường dẫn dưới đây tính
 
 ## PR Guard
 - CI tự kiểm tra G1–G7 trên diff của PR.
+- G7 miễn file EF tự sinh theo mẫu `*ModelSnapshot*.cs` và `Migrations/*.Designer.cs`. Giữ model snapshot trong một file do EF sinh.
 - `allow-protected` mở G1; `allow-test-changes` mở G2; `allow-large-file` mở G7; G3 không mở được.
 - **Agent không bao giờ tự gắn label, trừ khi prompt ghi đích danh tên label cần gắn.**
 - Guard đỏ thì sửa code, không lách.

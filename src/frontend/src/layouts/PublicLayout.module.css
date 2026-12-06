@@ -376,7 +376,10 @@
 }
 
 @media (max-width: 768px) {
-    /* Nút trợ lý nổi (60px, cách đáy 24px) che góc phải dưới; chừa chỗ để cuộn hết trang vẫn đọc được chân trang. */
+    .mainContent {
+        padding-bottom: var(--cc-mobile-chat-clearance);
+    }
+
     .footer {
         padding-bottom: calc(var(--cc-space-xl) * 3 + var(--cc-space-md));
     }

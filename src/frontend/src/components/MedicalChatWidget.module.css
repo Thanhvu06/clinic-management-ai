@@ -103,6 +103,18 @@
 .wizardOptions { margin: 12px 0; }
 .messageArea > [data-review='true'] { order: 2; }
 .iconBtn:focus-visible, .actionBtn:focus-visible, .quickPromptChip:focus-visible, .textLink:focus-visible, .sendBtn:focus-visible, .textarea:focus-visible { outline: 2px solid var(--cc-color-public-accent); outline-offset: 2px; }
+@media (max-width: 768px) {
+    .widgetContainer:has(> .launcher) {
+        right: var(--cc-space-md);
+        bottom: var(--cc-mobile-chat-bottom);
+    }
+
+    .launcher {
+        width: var(--cc-mobile-chat-size);
+        height: var(--cc-mobile-chat-size);
+    }
+}
+
 @media (max-width: 600px) {
     .chatWindow { inset: 0; width: 100vw; max-width: 100vw; height: 100dvh; border: 0; border-radius: 0; }
     .header { padding: 8px 12px; }

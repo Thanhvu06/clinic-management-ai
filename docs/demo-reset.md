@@ -21,7 +21,9 @@ Dữ liệu tính theo ngày chạy (giờ Việt Nam) với random cố định
 - Hôm nay (ngày làm việc, sau 07:30): 4 người chờ khám của doctor@; lịch chờ xác nhận trong ngày ở giờ còn trống.
 - 14 ngày tới: lịch đã xác nhận phủ khoảng 50% slot, 5 lịch chờ xác nhận, 3 yêu cầu đổi/hủy; 2 đơn nghỉ phép chờ duyệt; 3 thuốc dưới mức đặt hàng lại.
 
-Chạy QA trên DB khảo sát như DB QA thường: `DemoSeed__Enabled=false`, `DemoSeed__SlotCoverageOnly=true` để worker chỉ bổ sung ca, slot cho các ngày mới.
+Chạy DB khảo sát đã có dữ liệu bằng `scripts/qa/start-env.ps1`. Script bật chế độ khảo sát cho DB có tên `ClinicCare_QA_Survey_yyyyMMdd`. Khi khởi động thủ công, đặt `DemoSeed__Enabled=false`, `DemoSeed__SlotCoverageOnly=true` và `DemoSeed__SurveyDataset=true`.
+
+Worker chạy khi API khởi động và lúc 00:05 giờ Việt Nam mỗi ngày. Worker bổ sung ca và slot theo lịch khảo sát đến ít nhất tám tuần tính từ ngày chạy. Khi ngày cuối rơi vào Chủ Nhật, worker phủ đến ngày mở cửa tiếp theo. Bác sĩ Tai Mũi Họng Nguyễn Thị Minh Anh (`bacsi.11@cliniccare.local`, mật khẩu mẫu `Demo@12345`) có ca cùng ngày giờ với BS Phạm Văn Hùng để dùng khi chuyển bác sĩ. Chạy lại chỉ thêm dữ liệu còn thiếu và giữ nguyên lịch hẹn, ca đã có và trạng thái đặt slot.
 
 ## Khôi phục LocalDB `MSSQLLocalDB`
 

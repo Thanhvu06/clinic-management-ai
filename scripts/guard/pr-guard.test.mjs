@@ -307,3 +307,21 @@ test('Invalid revisions fail closed rather than passing the guard', t => {
     assert.equal(result.status, 2);
     assert.match(result.output, /PR Guard error:/);
 });
+
+test('G7 exempts EF snapshots and migration designers only', t => {
+    const generated = [
+        'Persistence/Migrations/AppDbContextModelSnapshot.cs',
+        'Persistence/Migrations/AppDbContextModelSnapshot.Patient.cs',
+        'Persistence/Migrations/20261206000000_NewMigration.Designer.cs',
+    ];
+    const handwritten = [
+        'Persistence/Migrations/20261206000000_NewMigration.cs',
+        'Persistence/Report.Designer.cs',
+        'Persistence/ModelSnapshotNotes/Report.cs',
+    ];
+    const base = '// existing line\n'.repeat(1001);
+    const run = scenario(t,
+        Object.fromEntries([...generated, ...handwritten].map(path => [path, base])),
+        Object.fromEntries([...generated, ...handwritten].map(path => [path, base + '// added line\n'])));
+    expectCodes(run(), handwritten.map(() => 'G7'));
+});

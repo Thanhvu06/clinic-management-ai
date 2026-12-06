@@ -321,7 +321,7 @@
 
     .content {
         padding: var(--cc-space-md);
-        padding-bottom: calc(var(--cc-space-xl) * 4);
+        padding-bottom: var(--cc-mobile-chat-clearance);
     }
 }
 

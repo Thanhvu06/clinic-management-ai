@@ -85,6 +85,11 @@ function antdImports(source) {
     return imports;
 }
 
+function isEfGenerated(path) {
+    return /(?:^|\/)[^/]*ModelSnapshot[^/]*\.cs$/.test(path) ||
+        /(?:^|\/)Migrations\/[^/]+\.Designer\.cs$/.test(path);
+}
+
 function lineCount(source) {
     if (!source) return 0;
     return source.split('\n').length - (source.endsWith('\n') ? 1 : 0);
@@ -139,7 +144,8 @@ function main() {
 
         const previous = status === 'A' ? '' : readAt(base, oldPath);
         const current = readAt(head, path);
-        if (/\.(?:ts|tsx|cs)$/.test(path) && lineCount(previous) > 1000 && lineCount(current) > lineCount(previous) &&
+        if (/\.(?:ts|tsx|cs)$/.test(path) && !isEfGenerated(path) &&
+            lineCount(previous) > 1000 && lineCount(current) > lineCount(previous) &&
             !labels.has('allow-large-file')) {
             report(path, 1001, 'G7 LARGE_FILE', `File grew from ${lineCount(previous)} to ${lineCount(current)} lines; requires allow-large-file.`);
         }
