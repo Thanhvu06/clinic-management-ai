@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -23,6 +24,7 @@ public class AuthenticationService : IAuthenticationService
     private readonly AppDbContext _dbContext;
     private readonly IConfiguration _configuration;
     private readonly IHostEnvironment _environment;
+    private readonly ILogger<AuthenticationService> _logger;
     private readonly ClinicManagement.Application.Mpi.Interfaces.IMrnGenerator _mrnGenerator;
 
     public AuthenticationService(
@@ -31,6 +33,7 @@ public class AuthenticationService : IAuthenticationService
         AppDbContext dbContext,
         IConfiguration configuration,
         IHostEnvironment environment,
+        ILogger<AuthenticationService> logger,
         ClinicManagement.Application.Mpi.Interfaces.IMrnGenerator mrnGenerator)
     {
         _userManager = userManager;
@@ -38,6 +41,7 @@ public class AuthenticationService : IAuthenticationService
         _dbContext = dbContext;
         _configuration = configuration;
         _environment = environment;
+        _logger = logger;
         _mrnGenerator = mrnGenerator;
     }
 
@@ -207,38 +211,17 @@ public class AuthenticationService : IAuthenticationService
         return (new JwtSecurityTokenHandler().WriteToken(token), expiresAt);
     }
 
-    private bool IsDevelopmentOrDemo()
+    public async Task ForgotPasswordAsync(ForgotPasswordRequest request)
     {
-        if (_environment.IsProduction())
-        {
-            return false;
-        }
+        if (!_environment.IsDevelopment() && !_environment.IsEnvironment("Demo") && !_environment.IsEnvironment("Testing"))
+            return;
 
-        return _environment.IsDevelopment()
-            || _environment.IsEnvironment("Demo")
-            || _environment.IsEnvironment("Testing");
-    }
+        var user = await _userManager.FindByEmailAsync(request.Email.Trim());
+        if (user is not { IsActive: true })
+            return;
 
-    public async Task<ForgotPasswordResponse> ForgotPasswordAsync(ForgotPasswordRequest request)
-    {
-        var email = request.Email?.Trim() ?? string.Empty;
-        var user = await _userManager.FindByEmailAsync(email);
-        if (user == null || !user.IsActive)
-        {
-            return new ForgotPasswordResponse { ResetToken = null };
-        }
-
-        var isDevOrDemo = IsDevelopmentOrDemo();
-        string? token = null;
-        if (isDevOrDemo)
-        {
-            token = await _userManager.GeneratePasswordResetTokenAsync(user);
-        }
-
-        return new ForgotPasswordResponse
-        {
-            ResetToken = token
-        };
+        var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+        _logger.LogInformation("Password reset token for {Email}: {ResetToken}", user.Email, token);
     }
 
     public const string ResetPasswordGenericFailureMessage =

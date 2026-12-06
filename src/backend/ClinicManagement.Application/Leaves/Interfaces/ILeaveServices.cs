@@ -15,8 +15,8 @@ public interface IDoctorLeaveService
 
 public interface IAdminLeaveService
 {
-    Task<PagedResult<LeaveRequestDto>> GetLeaveRequestsAsync(long? doctorId, string? status, int page, int pageSize);
-    Task<LeaveRequestDto> GetLeaveRequestByIdAsync(long id);
+    Task<PagedResult<AdminLeaveRequestDto>> GetLeaveRequestsAsync(long? doctorId, string? status, int page, int pageSize);
+    Task<AdminLeaveRequestDto> GetLeaveRequestByIdAsync(long id);
     Task ApproveLeaveRequestAsync(long id, AdminProcessLeaveRequestDto request);
     Task RejectLeaveRequestAsync(long id, AdminProcessLeaveRequestDto request);
 }

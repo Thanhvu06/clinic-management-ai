@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Mail, Lock, KeyRound, X, CheckCircle, AlertCircle } from 'lucide-react';
 import axiosClient from '../api/axiosClient';
-import type { ApiResponse, ForgotPasswordRequest, ForgotPasswordResponse, ResetPasswordRequest } from '../types';
+import type { ApiResponse, ForgotPasswordRequest, ResetPasswordRequest } from '../types';
 import styles from './ForgotPasswordModal.module.css';
 
 interface ForgotPasswordModalProps {
@@ -46,17 +46,14 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
 
         setLoading(true);
         try {
-            const res = await axiosClient.post<ForgotPasswordRequest, ApiResponse<ForgotPasswordResponse>>('/auth/forgot-password', {
+            const res = await axiosClient.post<ForgotPasswordRequest, ApiResponse<void>>('/auth/forgot-password', {
                 email: trimmedEmail
             });
 
-            const resetToken = res.data?.resetToken;
-            if (res.success && typeof resetToken === 'string' && resetToken.trim().length > 0) {
-                setToken(resetToken.trim());
-                setSuccessMsg(res.message || 'Mã xác thực đặt lại mật khẩu đã được tạo thành công.');
+            if (res.success) {
+                setToken('');
+                setSuccessMsg('Nếu email tồn tại, hướng dẫn đặt lại mật khẩu đã được gửi');
                 setStep('reset');
-            } else if (res.success) {
-                setSuccessMsg(res.message || 'Nếu email tồn tại trong hệ thống, hướng dẫn đặt lại mật khẩu đã được xử lý.');
             } else {
                 setErrorMsg(res.message || 'Không thể gửi yêu cầu đặt lại mật khẩu.');
             }

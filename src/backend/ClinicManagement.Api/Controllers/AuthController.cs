@@ -59,8 +59,8 @@ public class AuthController : ControllerBase
     [EnableRateLimiting("AuthPolicy")]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request)
     {
-        var response = await _authService.ForgotPasswordAsync(request);
-        return Ok(ApiResponse<ForgotPasswordResponse>.Ok(response, "Nếu email tồn tại trong hệ thống, hướng dẫn đặt lại mật khẩu đã được xử lý."));
+        await _authService.ForgotPasswordAsync(request);
+        return Ok(ApiResponse.Ok("Nếu email tồn tại, hướng dẫn đặt lại mật khẩu đã được gửi"));
     }
 
     [HttpPost("reset-password")]

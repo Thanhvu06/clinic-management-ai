@@ -4,12 +4,16 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Threading.Tasks;
+using ClinicManagement.Infrastructure.Authentication;
 using ClinicManagement.Infrastructure.Identity;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+using Moq;
 using Xunit;
 
 namespace ClinicManagement.IntegrationTests;
@@ -42,7 +46,7 @@ public class AuthTests : IntegrationTestBase
     }
 
     [Fact]
-    public async Task Given_ValidUserInDemoMode_When_ForgotPassword_Then_ReturnsValidResetToken()
+    public async Task Given_ValidUserInTesting_When_ForgotPassword_Then_TokenIsNotExposed()
     {
         var email = await CreateUniqueUserAsync();
         var response = await Client.PostAsJsonAsync("/api/v1/auth/forgot-password", new { email });
@@ -51,22 +55,21 @@ public class AuthTests : IntegrationTestBase
         var json = await response.Content.ReadAsStringAsync();
         using var doc = JsonDocument.Parse(json);
         Assert.True(doc.RootElement.GetProperty("success").GetBoolean());
-        Assert.Equal("Nếu email tồn tại trong hệ thống, hướng dẫn đặt lại mật khẩu đã được xử lý.", doc.RootElement.GetProperty("message").GetString());
+        Assert.Equal("Nếu email tồn tại, hướng dẫn đặt lại mật khẩu đã được gửi", doc.RootElement.GetProperty("message").GetString());
 
-        var data = doc.RootElement.GetProperty("data");
-        Assert.True(data.TryGetProperty("resetToken", out var tokenProp));
-        var token = tokenProp.GetString();
-        Assert.False(string.IsNullOrWhiteSpace(token));
+        Assert.False(doc.RootElement.TryGetProperty("data", out _));
+        Assert.False(doc.RootElement.TryGetProperty("resetToken", out _));
     }
 
     [Fact]
     public async Task Given_ValidResetToken_When_ResetPassword_Then_SuccessAndCanLoginWithNewPassword()
     {
         var email = await CreateUniqueUserAsync();
-        var forgotRes = await Client.PostAsJsonAsync("/api/v1/auth/forgot-password", new { email });
-        var forgotJson = await forgotRes.Content.ReadAsStringAsync();
-        using var forgotDoc = JsonDocument.Parse(forgotJson);
-        var token = forgotDoc.RootElement.GetProperty("data").GetProperty("resetToken").GetString()!;
+        using var scope = Factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = await userManager.FindByEmailAsync(email);
+        Assert.NotNull(user);
+        var token = await userManager.GeneratePasswordResetTokenAsync(user);
 
         var newPassword = "NewValidPassword@2026";
         var resetRes = await Client.PostAsJsonAsync("/api/v1/auth/reset-password", new
@@ -166,11 +169,10 @@ public class AuthTests : IntegrationTestBase
         var json = await response.Content.ReadAsStringAsync();
         using var doc = JsonDocument.Parse(json);
         Assert.True(doc.RootElement.GetProperty("success").GetBoolean());
-        Assert.Equal("Nếu email tồn tại trong hệ thống, hướng dẫn đặt lại mật khẩu đã được xử lý.", doc.RootElement.GetProperty("message").GetString());
+        Assert.Equal("Nếu email tồn tại, hướng dẫn đặt lại mật khẩu đã được gửi", doc.RootElement.GetProperty("message").GetString());
 
-        var data = doc.RootElement.GetProperty("data");
-        Assert.True(data.TryGetProperty("resetToken", out var tokenProp));
-        Assert.Equal(JsonValueKind.Null, tokenProp.ValueKind);
+        Assert.False(doc.RootElement.TryGetProperty("data", out _));
+        Assert.False(doc.RootElement.TryGetProperty("resetToken", out _));
     }
 
     [Fact]
@@ -183,11 +185,10 @@ public class AuthTests : IntegrationTestBase
         var json = await response.Content.ReadAsStringAsync();
         using var doc = JsonDocument.Parse(json);
         Assert.True(doc.RootElement.GetProperty("success").GetBoolean());
-        Assert.Equal("Nếu email tồn tại trong hệ thống, hướng dẫn đặt lại mật khẩu đã được xử lý.", doc.RootElement.GetProperty("message").GetString());
+        Assert.Equal("Nếu email tồn tại, hướng dẫn đặt lại mật khẩu đã được gửi", doc.RootElement.GetProperty("message").GetString());
 
-        var data = doc.RootElement.GetProperty("data");
-        Assert.True(data.TryGetProperty("resetToken", out var tokenProp));
-        Assert.Equal(JsonValueKind.Null, tokenProp.ValueKind);
+        Assert.False(doc.RootElement.TryGetProperty("data", out _));
+        Assert.False(doc.RootElement.TryGetProperty("resetToken", out _));
     }
 
     [Fact]
@@ -217,11 +218,48 @@ public class AuthTests : IntegrationTestBase
         var json = await response.Content.ReadAsStringAsync();
         using var doc = JsonDocument.Parse(json);
         Assert.True(doc.RootElement.GetProperty("success").GetBoolean());
-        Assert.Equal("Nếu email tồn tại trong hệ thống, hướng dẫn đặt lại mật khẩu đã được xử lý.", doc.RootElement.GetProperty("message").GetString());
+        Assert.Equal("Nếu email tồn tại, hướng dẫn đặt lại mật khẩu đã được gửi", doc.RootElement.GetProperty("message").GetString());
 
-        var data = doc.RootElement.GetProperty("data");
-        Assert.True(data.TryGetProperty("resetToken", out var tokenProp));
-        Assert.Equal(JsonValueKind.Null, tokenProp.ValueKind);
+        Assert.False(doc.RootElement.TryGetProperty("data", out _));
+        Assert.False(doc.RootElement.TryGetProperty("resetToken", out _));
+    }
+
+    [Fact]
+    public async Task DevelopmentForgotPasswordReturnsIdenticalResponsesForActiveMissingAndInactiveAccounts()
+    {
+        var activeEmail = await CreateUniqueUserAsync();
+        var inactiveEmail = await CreateUniqueUserAsync(isActive: false);
+        var logger = new Mock<ILogger<AuthenticationService>>();
+        using var developmentFactory = Factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Development");
+            builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(
+                new Dictionary<string, string?> { ["DemoSeed:Enabled"] = "false", ["DemoSeed:SlotCoverageOnly"] = "false" }));
+            builder.ConfigureTestServices(services => services.AddSingleton(logger.Object));
+        });
+        using var client = developmentFactory.CreateClient();
+        Assert.True(developmentFactory.Services.GetRequiredService<IHostEnvironment>().IsDevelopment());
+
+        var active = await client.PostAsJsonAsync("/api/v1/auth/forgot-password", new { email = activeEmail });
+        var missing = await client.PostAsJsonAsync("/api/v1/auth/forgot-password", new { email = "missing@test.invalid" });
+        var inactive = await client.PostAsJsonAsync("/api/v1/auth/forgot-password", new { email = inactiveEmail });
+        Assert.Equal(HttpStatusCode.OK, active.StatusCode);
+        Assert.Equal(active.StatusCode, missing.StatusCode);
+        Assert.Equal(active.StatusCode, inactive.StatusCode);
+        var body = await active.Content.ReadAsStringAsync();
+        Assert.Equal(body, await missing.Content.ReadAsStringAsync());
+        Assert.Equal(body, await inactive.Content.ReadAsStringAsync());
+
+        var log = Assert.Single(logger.Invocations, invocation => invocation.Method.Name == nameof(ILogger.Log));
+        var fields = Assert.IsAssignableFrom<IReadOnlyList<KeyValuePair<string, object?>>>(log.Arguments[2]);
+        Assert.Equal(activeEmail, fields.Single(field => field.Key == "Email").Value);
+        Assert.False(string.IsNullOrWhiteSpace(fields.Single(field => field.Key == "ResetToken").Value as string));
+
+        using var doc = JsonDocument.Parse(body);
+        Assert.True(doc.RootElement.GetProperty("success").GetBoolean());
+        Assert.Equal("Nếu email tồn tại, hướng dẫn đặt lại mật khẩu đã được gửi", doc.RootElement.GetProperty("message").GetString());
+        Assert.False(doc.RootElement.TryGetProperty("data", out _));
+        Assert.False(doc.RootElement.TryGetProperty("resetToken", out _));
     }
 
     [Theory]

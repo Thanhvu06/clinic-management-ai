@@ -24,14 +24,14 @@ public class AdminLeaveController : ControllerBase
     public async Task<IActionResult> GetLeaveRequests([FromQuery] long? doctorId, [FromQuery] string? status, [FromQuery] int page = 1, [FromQuery] int pageSize = 10)
     {
         var result = await _adminLeaveService.GetLeaveRequestsAsync(doctorId, status, page, pageSize);
-        return Ok(ApiResponse<PagedResult<LeaveRequestDto>>.Ok(result));
+        return Ok(ApiResponse<PagedResult<AdminLeaveRequestDto>>.Ok(result));
     }
 
     [HttpGet("{id}")]
     public async Task<IActionResult> GetLeaveRequestById(long id)
     {
         var result = await _adminLeaveService.GetLeaveRequestByIdAsync(id);
-        return Ok(ApiResponse<LeaveRequestDto>.Ok(result));
+        return Ok(ApiResponse<AdminLeaveRequestDto>.Ok(result));
     }
 
     [HttpPost("{id}/approve")]

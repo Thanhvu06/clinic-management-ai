@@ -79,8 +79,8 @@ public class MedicineCatalogTests : IntegrationTestBase, IClassFixture<MedicineC
         var medicine = await Medicine();
         foreach (var id in new[] { category, long.MaxValue })
         {
-            Assert.Equal(HttpStatusCode.BadRequest, (await Client.PostAsJsonAsync("/api/v1/admin/medicines", new { code = Guid.NewGuid().ToString(), name = "Bad", unit = "Viên", categoryId = id })).StatusCode);
-            Assert.Equal(HttpStatusCode.BadRequest, (await Client.PutAsJsonAsync($"/api/v1/admin/medicines/{medicine}", new { name = "Bad", unit = "Viên", categoryId = id })).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await Client.PostAsJsonAsync("/api/v1/admin/medicines", new { code = Guid.NewGuid().ToString(), name = "Bad", unit = "Viên", unitPrice = 1000, categoryId = id })).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await Client.PutAsJsonAsync($"/api/v1/admin/medicines/{medicine}", new { name = "Bad", unit = "Viên", unitPrice = 1000, categoryId = id })).StatusCode);
         }
     }
 
@@ -138,10 +138,10 @@ public class MedicineCatalogTests : IntegrationTestBase, IClassFixture<MedicineC
     public async Task LegacyCreateDefaultsToRxAndExplicitNullClearsAddedFields()
     {
         await AuthenticateAsync("admin@test.com");
-        var created = await Client.PostAsJsonAsync("/api/v1/admin/medicines", new { code = Guid.NewGuid().ToString(), name = "Legacy", unit = "Viên" });
+        var created = await Client.PostAsJsonAsync("/api/v1/admin/medicines", new { code = Guid.NewGuid().ToString(), name = "Legacy", unit = "Viên", unitPrice = 1000 });
         Assert.True((await Json(created)).GetProperty("data").GetProperty("isPrescriptionRequired").GetBoolean());
         var id = await Medicine(await Category());
-        var cleared = await Client.PutAsJsonAsync($"/api/v1/admin/medicines/{id}", new { name = "Cleared", unit = "Viên", categoryId = (long?)null, strength = (string?)null, activeIngredient = (string?)null });
+        var cleared = await Client.PutAsJsonAsync($"/api/v1/admin/medicines/{id}", new { name = "Cleared", unit = "Viên", unitPrice = 1000, categoryId = (long?)null, strength = (string?)null, activeIngredient = (string?)null });
         var data = (await Json(cleared)).GetProperty("data");
         Assert.Equal(JsonValueKind.Null, data.GetProperty("categoryId").ValueKind);
         Assert.Equal(JsonValueKind.Null, data.GetProperty("strength").ValueKind);

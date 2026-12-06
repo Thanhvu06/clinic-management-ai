@@ -16,6 +16,12 @@ public class LeaveRequestDto
     public string? AdminNote { get; set; }
 }
 
+public sealed class AdminLeaveRequestDto : LeaveRequestDto
+{
+    public int AffectedAppointmentsCount { get; set; }
+    public List<AffectedAppointmentDto>? AffectedAppointments { get; set; }
+}
+
 public class CreateLeaveRequestDto : IValidatableObject
 {
     [Required]

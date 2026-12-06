@@ -4,6 +4,8 @@ import { getApiErrorMessage } from '../../utils/apiError';
 import type { ApiResponse } from '../../types';
 import { User, CheckCircle, XCircle, Eye } from 'lucide-react';
 import { Alert, Button, Descriptions, Form, Input, Modal, Select, Space } from 'antd';
+import { Link } from 'react-router-dom';
+import { formatDateOnly } from '../../utils/formatters';
 import { PageHeader, FilterBar, DataTable, Pagination, StatusBadge, EmptyState, LoadingState, InlineError } from '../../components/common';
 import styles from './AdminLeaves.module.css';
 import { useDialog } from '../../contexts/DialogContext';
@@ -17,7 +19,25 @@ interface LeaveRequest {
     reason: string;
     status: string;
     adminNote: string | null;
+    affectedAppointmentsCount?: number;
+    affectedAppointments?: AffectedAppointment[];
 }
+
+interface AffectedAppointment {
+    id: number;
+    appointmentCode: string;
+    patientName: string;
+    date: string;
+    startTime: string;
+    endTime: string;
+}
+
+type LeavePreview =
+    | { status: 'loading' }
+    | { status: 'error', message: string }
+    | { status: 'ready', appointments: AffectedAppointment[] };
+
+const formatLeaveTime = (value: string) => `${formatDateOnly(value)} ${value.slice(11, 16)}`;
 
 export const AdminLeaves: React.FC = () => {
     const { showAlert, showConfirm } = useDialog();
@@ -40,6 +60,11 @@ export const AdminLeaves: React.FC = () => {
     const [modal, setModal] = useState<{ isOpen: boolean, req: LeaveRequest | null }>({ isOpen: false, req: null });
     const [adminNote, setAdminNote] = useState('');
     const [actionLoading, setActionLoading] = useState(false);
+    const [preview, setPreview] = useState<LeavePreview>({ status: 'ready', appointments: [] });
+    const [previewAttempt, setPreviewAttempt] = useState(0);
+    const previewId = modal.req?.status === 'Pending' && modal.req.affectedAppointmentsCount !== undefined
+        ? modal.req.id : undefined;
+    const canApprove = preview.status === 'ready' && preview.appointments.length === 0;
 
     const fetchDoctors = async () => {
         setDoctorsLoading(true);
@@ -86,15 +111,58 @@ export const AdminLeaves: React.FC = () => {
         fetchRequests();
     }, [fetchRequests]);
 
-    const handleProcess = async (action: 'approve' | 'reject') => {
-        if (!modal.req) return;
+    useEffect(() => {
+        if (previewId === undefined) return;
+        const controller = new AbortController();
+        const fallback = 'Không thể tải lịch hẹn bị ảnh hưởng.';
+        async function loadPreview() {
+            try {
+                const res = await axiosClient.get<unknown, ApiResponse<LeaveRequest>>(
+                    `/admin/leave-requests/${previewId}`, { signal: controller.signal });
+                if (controller.signal.aborted) return;
+                if (!res.success || !res.data?.affectedAppointments) {
+                    setPreview({ status: 'error', message: fallback });
+                    return;
+                }
+                const { affectedAppointments } = res.data;
+                setPreview({ status: 'ready', appointments: affectedAppointments });
+                setRequests(current => current.map(request => request.id === previewId
+                    ? { ...request, affectedAppointmentsCount: affectedAppointments.length } : request));
+                if (res.data.status !== 'Pending') {
+                    setModal(current => current.req?.id === previewId ? { ...current, req: res.data! } : current);
+                }
+            } catch (error) {
+                if (!controller.signal.aborted)
+                    setPreview({ status: 'error', message: getApiErrorMessage(error, fallback) });
+            }
+        }
+        void loadPreview();
+        return () => controller.abort();
+    }, [previewId, previewAttempt]);
+
+    const refreshPreview = () => {
+        setPreview({ status: 'loading' });
+        setPreviewAttempt(attempt => attempt + 1);
+    };
+
+    const openModal = (request: LeaveRequest) => {
+        const needsPreview = request.status === 'Pending' && request.affectedAppointmentsCount !== undefined;
+        setPreview(needsPreview ? { status: 'loading' } : { status: 'ready', appointments: [] });
+        setModal({ isOpen: true, req: request });
+        setAdminNote('');
+        setFormError('');
+    };
+
+    const handleProcess = (action: 'approve' | 'reject') => {
+        if (!modal.req || actionLoading || (action === 'approve' && !canApprove)) return;
+        const requestId = modal.req.id;
         
         showConfirm(`Bạn có chắc chắn muốn ${action === 'approve' ? 'duyệt' : 'từ chối'} yêu cầu này?`, async () => {
             setActionLoading(true);
             setFormError('');
             setFormErrorType('error');
             try {
-                const res = await axiosClient.post<any, ApiResponse<any>>(`/admin/leave-requests/${modal.req!.id}/${action}`, {
+                const res = await axiosClient.post<any, ApiResponse<any>>(`/admin/leave-requests/${requestId}/${action}`, {
                     adminNote
                 });
                 if (res.success) {
@@ -106,6 +174,7 @@ export const AdminLeaves: React.FC = () => {
                 if (error?.errorCode === 'LEAVE_HAS_AFFECTED_APPOINTMENTS') {
                     setFormError(getApiErrorMessage(error, error?.message || 'Không thể tải chi tiết lịch hẹn bị ảnh hưởng.'));
                     setFormErrorType('warning');
+                    if (previewId !== undefined) refreshPreview();
                 } else {
                     setFormError(error?.message || 'Có lỗi xảy ra.');
                     setFormErrorType('error');
@@ -113,19 +182,7 @@ export const AdminLeaves: React.FC = () => {
             } finally {
                 setActionLoading(false);
             }
-        });
-    };
-
-    const formatDate = (dateString: string) => {
-        try {
-            const date = new Date(dateString);
-            return new Intl.DateTimeFormat('vi-VN', { 
-                year: 'numeric', month: '2-digit', day: '2-digit',
-                hour: '2-digit', minute: '2-digit'
-            }).format(date);
-        } catch {
-            return dateString;
-        }
+        }, 'Xác nhận', { tone: action === 'approve' ? 'primary' : 'danger' });
     };
 
     const getStatusBadge = (status: string) => {
@@ -160,34 +217,53 @@ export const AdminLeaves: React.FC = () => {
                     <div className={styles.leaveTable}>
                         <DataTable data={requests} keyExtractor={request => request.id} columns={[
                             { header: 'Bác sĩ', accessor: request => <div className={styles.leaveDoctor}><User size={16} />{request.doctorName}</div> },
-                            { header: 'Thời gian nghỉ', accessor: request => <><div>Từ: {formatDate(request.startDateTime)}</div><div>Đến: {formatDate(request.endDateTime)}</div></> },
+                            { header: 'Thời gian nghỉ', accessor: request => <><div>Từ: {formatLeaveTime(request.startDateTime)}</div><div>Đến: {formatLeaveTime(request.endDateTime)}</div></> },
                             { header: 'Trạng thái', accessor: request => getStatusBadge(request.status) },
-                            { header: 'Thao tác', align: 'right', accessor: request => <Button size="small" icon={<Eye size={14} />} onClick={() => { setModal({ isOpen: true, req: request }); setAdminNote(''); setFormError(''); }}>Chi tiết</Button> }
+                            { header: 'Lịch hẹn bị ảnh hưởng', align: 'right', accessor: request => request.status === 'Pending' ? request.affectedAppointmentsCount ?? 0 : '—' },
+                            { header: 'Thao tác', align: 'right', accessor: request => <Button size="small" icon={<Eye size={14} />} onClick={() => openModal(request)}>Chi tiết</Button> }
                         ]} />
                     </div>
                     <Pagination page={page} totalPages={Math.ceil(totalItems / 10)} totalRecords={totalItems} onPageChange={setPage} />
                 </>}
             {!loading && !loadError && <div className={styles.leaveTotal}>Tổng cộng: {totalItems} yêu cầu</div>}
-            <Modal title="Chi tiết yêu cầu nghỉ" open={modal.isOpen} onCancel={closeModal} footer={null} destroyOnHidden
+            <Modal title="Chi tiết yêu cầu nghỉ" open={modal.isOpen} onCancel={closeModal} footer={null} destroyOnHidden width={720}
                 mask={{ closable: !actionLoading }} closable={!actionLoading} keyboard={!actionLoading}>
                 {modal.req && <>
-                    {formError && <Alert className={styles.leaveFormError} type={formErrorType} title={formError} showIcon />}
+                    {formError && (formErrorType !== 'warning' || previewId === undefined) && <Alert className={styles.leaveFormError} type={formErrorType} title={formError} showIcon />}
                     <Descriptions column={1} items={[
                         { key: 'doctor', label: 'Bác sĩ', children: <strong>{modal.req.doctorName}</strong> },
-                        { key: 'time', label: 'Thời gian', children: <strong>{formatDate(modal.req.startDateTime)} - {formatDate(modal.req.endDateTime)}</strong> },
+                        { key: 'time', label: 'Thời gian', children: <strong>{formatLeaveTime(modal.req.startDateTime)} - {formatLeaveTime(modal.req.endDateTime)}</strong> },
                         { key: 'status', label: 'Trạng thái', children: getStatusBadge(modal.req.status) }
                     ]} />
                     <div className={styles.leaveReasonBox}><span className={styles.leaveNoteLabel}>Lý do xin nghỉ:</span>{modal.req.reason}</div>
                     {modal.req.adminNote && <div className={styles.leaveAdminNoteBox}><span className={styles.leaveNoteLabel}>Ghi chú quản trị:</span>{modal.req.adminNote}</div>}
                     {modal.req.status === 'Pending' ? <>
+                        {preview.status === 'loading' && <LoadingState message="Đang tải lịch hẹn bị ảnh hưởng..." />}
+                        {preview.status === 'error' && <InlineError message={preview.message} onRetry={refreshPreview} />}
+                        {preview.status === 'ready' && (preview.appointments.length > 0
+                            ? <>
+                                <Alert type="warning" showIcon className={styles.leaveFormError}
+                                    title={`Có ${preview.appointments.length} lịch hẹn bị ảnh hưởng. Cần giải quyết lịch hẹn trước khi duyệt.`}
+                                    action={<Button size="small" onClick={refreshPreview}>Làm mới</Button>} />
+                                <div className={styles.leaveTable}>
+                                    <DataTable ariaLabel="Lịch hẹn bị ảnh hưởng" data={preview.appointments} keyExtractor={appointment => appointment.id} columns={[
+                                        { header: 'Mã lịch', accessor: appointment => appointment.appointmentCode },
+                                        { header: 'Bệnh nhân', accessor: appointment => appointment.patientName },
+                                        { header: 'Giờ khám', accessor: appointment => `${formatDateOnly(appointment.date)} ${appointment.startTime.slice(0, 5)}–${appointment.endTime.slice(0, 5)}` },
+                                        { header: 'Thao tác', accessor: appointment => <Link target="_blank" rel="noopener"
+                                            to={`/reception/change-requests?appointmentId=${appointment.id}&status=Pending`}>Xử lý {appointment.appointmentCode}</Link> },
+                                    ]} />
+                                </div>
+                            </>
+                            : previewId !== undefined && <EmptyState title="Không có lịch hẹn bị ảnh hưởng." />)}
                         <Form layout="vertical">
                             <Form.Item label="Ghi chú xử lý (tùy chọn)" htmlFor="leaveAdminNote">
                                 <Input.TextArea id="leaveAdminNote" rows={2} value={adminNote} onChange={e => setAdminNote(e.target.value)} placeholder="Ghi chú thêm về quyết định duyệt/từ chối..." />
                             </Form.Item>
                         </Form>
                         <Space className={styles.leaveActions}>
-                            <Button danger icon={<XCircle size={18} />} loading={actionLoading} disabled={actionLoading} onClick={() => handleProcess('reject')}>Từ chối</Button>
-                            <Button type="primary" icon={<CheckCircle size={18} />} loading={actionLoading} disabled={actionLoading} onClick={() => handleProcess('approve')}>Duyệt yêu cầu</Button>
+                            <Button danger icon={<XCircle size={18} />} disabled={actionLoading} onClick={() => handleProcess('reject')}>{actionLoading ? 'Từ chối…' : 'Từ chối'}</Button>
+                            <Button type="primary" icon={<CheckCircle size={18} />} disabled={actionLoading || !canApprove} onClick={() => handleProcess('approve')}>{actionLoading ? 'Duyệt yêu cầu…' : 'Duyệt yêu cầu'}</Button>
                         </Space>
                     </> : <div className={styles.leaveActions}><Button disabled={actionLoading} onClick={closeModal}>Đóng</Button></div>}
                 </>}
