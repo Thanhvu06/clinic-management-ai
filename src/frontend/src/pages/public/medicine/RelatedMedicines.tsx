@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Pill } from 'lucide-react';
-import { medicineApi, medicineImageUrl } from '../../../api/medicineApi';
+import { medicineApi } from '../../../api/medicineApi';
+import { MedicineThumb } from '../../../components/medicines/MedicineThumb';
 import type { PublicMedicineDto } from '../../../types';
 import { InlineError } from '../../../components/common/InlineError';
 import { getApiErrorMessage } from '../../../utils/apiError';
@@ -37,9 +37,7 @@ export function RelatedMedicines({ medicine }: { medicine: PublicMedicineDto }) 
         {loading ? <p role="status">Đang tải thuốc cùng nhóm...</p> : error ? <InlineError message={error} onRetry={() => {
             setError(''); setLoading(true); setAttempt(value => value + 1);
         }} /> : <div className={card.grid}>{items.map(item => <Link key={item.id} to={`/medicines/${item.id}`} className={card.card}>
-            <div className={card.imageArea}>{item.imageUrl
-                ? <img src={medicineImageUrl(item.imageUrl)} alt={`Thuốc ${item.name}`} loading="lazy" width={240} height={240} />
-                : <Pill size={36} strokeWidth={1} aria-hidden="true" />}
+            <div className={card.imageArea}><MedicineThumb name={item.name} imageUrl={item.imageUrl} />
                 {item.isPrescriptionRequired && <div className={card.labels}><span className={card.label}>Cần đơn bác sĩ</span></div>}
             </div>
             <div className={card.body}><h3 className={card.name}>{item.name}</h3>

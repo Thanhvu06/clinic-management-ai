@@ -151,10 +151,12 @@ export const AdminUsers: React.FC = () => {
                 : users.length === 0 ? <EmptyState title="Không tìm thấy tài khoản nào phù hợp." /> : <>
                     <div className={styles.userTable}>
                         <DataTable data={users} keyExtractor={user => user.id} columns={[
-                            { header: 'Họ và tên', accessor: user => <><Typography.Text strong>{user.fullName}</Typography.Text><div className={styles.userJoined}>Tham gia: {formatDateOnly(user.createdAt)}</div></> },
-                            { header: 'Thông tin liên hệ', accessor: user => <div className={styles.userContact}><div>{user.email}</div><Typography.Text type="secondary">{user.phoneNumber}</Typography.Text></div> },
+                            { header: 'Họ và tên', accessor: user => <><Typography.Text strong>{user.fullName}</Typography.Text><div className={styles.userJoined}>Tham gia: {formatDateOnly(user.createdAt)}</div>
+                                <div className={styles.userCompactInfo}><div className={styles.userEmail} title={user.email}>{user.email}</div>
+                                    <Tag color={user.isActive ? 'success' : 'error'}>{user.isActive ? 'Đang hoạt động' : 'Đã khóa'}</Tag></div></> },
+                            { header: 'Thông tin liên hệ', className: styles.userSecondaryCol, accessor: user => <div className={styles.userContact}><div className={styles.userEmail} title={user.email}>{user.email}</div><Typography.Text type="secondary">{user.phoneNumber}</Typography.Text></div> },
                             { header: 'Vai trò', accessor: user => <div className={styles.userRoles}>{user.roles.map(role => <Tag key={role}>{translateRole(role)}</Tag>)}</div> },
-                            { header: 'Trạng thái', accessor: user => <Tag color={user.isActive ? 'success' : 'error'}>{user.isActive ? 'Đang hoạt động' : 'Đã khóa'}</Tag> },
+                            { header: 'Trạng thái', className: styles.userSecondaryCol, accessor: user => <Tag color={user.isActive ? 'success' : 'error'}>{user.isActive ? 'Đang hoạt động' : 'Đã khóa'}</Tag> },
                             { header: 'Thao tác', align: 'right', accessor: user => <Button size="small" type="text"
                                 onClick={() => toggleStatus(user.id, user.isActive)} disabled={user.roles.includes('Admin')}
                                 title={user.roles.includes('Admin') ? 'Không thể khóa tài khoản quản trị viên' : ''}>{user.isActive ? 'Khóa' : 'Mở khóa'}</Button> }

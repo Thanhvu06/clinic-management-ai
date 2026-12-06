@@ -4,6 +4,21 @@
     width: 170px;
 }
 
+/* 9 trạng thái không vừa màn hẹp: cho vuốt ngang trong khung lọc thay vì tràn ra ngoài mép phải. */
+.statusScroll {
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: var(--cc-space-xxs);
+}
+
+.statusScroll :global(.ant-segmented) {
+    max-width: none;
+}
+
 .patientMeta {
     font-size: 0.78rem;
     color: var(--cc-color-text-muted);

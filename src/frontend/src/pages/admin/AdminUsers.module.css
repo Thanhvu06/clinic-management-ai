@@ -2,7 +2,15 @@
 .userSearch { width: 320px; max-width: 100%; }
 .userFilter { width: 200px; }
 .userTable { overflow-x: auto; }
-.userContact { overflow-wrap: anywhere; }
+.userContact { max-width: 260px; }
+/* Email không có chỗ ngắt tự nhiên; cắt bằng dấu ba chấm, đầy đủ trong title. */
+.userEmail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.userCompactInfo { display: none; }
+@media (max-width: 600px) {
+    .userSecondaryCol { display: none; }
+    .userCompactInfo { display: flex; flex-direction: column; align-items: flex-start; gap: var(--cc-space-xxs); margin-top: var(--cc-space-xxs); }
+    .userCompactInfo .userEmail { max-width: 42vw; color: var(--cc-color-text-secondary); }
+}
 .userJoined, .userTotal { color: var(--cc-color-text-secondary); }
 .userTotal { margin-top: var(--cc-space-md); }
 .userRoles { display: flex; flex-wrap: wrap; gap: var(--cc-space-xxs); }

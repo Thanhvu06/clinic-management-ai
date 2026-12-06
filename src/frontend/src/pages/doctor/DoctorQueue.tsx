@@ -323,7 +323,9 @@ export const DoctorQueue: React.FC = () => {
                 onSearchChange={setSearchTerm}
                 searchPlaceholder="Tìm theo tên bệnh nhân, mã khám, SĐT..."
             >
-                <Segmented options={statusTabOptions} value={statusFilter} onChange={(val) => setStatusFilter(String(val))} />
+                <div className={styles.statusScroll} data-testid="queue-status-scroll">
+                    <Segmented options={statusTabOptions} value={statusFilter} onChange={(val) => setStatusFilter(String(val))} />
+                </div>
             </FilterBar>
 
             {loading ? (
