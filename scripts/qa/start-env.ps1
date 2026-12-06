@@ -6,6 +6,7 @@ param(
     [Parameter(Mandatory)][string]$Worktree,
     [string]$Name,
     [string]$RunRoot = 'E:\test-thu',
+    [string]$UploadsRoot,
     [switch]$Rebuild,
     [int]$TimeoutSeconds = 180
 )
@@ -65,6 +66,44 @@ function Resolve-LocalDbServer([string]$DatabaseName) {
     throw "Không nối được LocalDB tới DB $DatabaseName. Xem mục Khôi phục LocalDB trong docs/demo-reset.md."
 }
 
+# Uploads live outside the worktree so a new worktree for the same DB keeps the files the DB points to.
+function Initialize-Uploads([string]$Root, [string]$Server, [string]$DatabaseName, [string]$WorktreePath) {
+    $medicines = Join-Path $Root 'medicines'
+    New-Item -ItemType Directory -Force -Path $medicines, (Join-Path $Root 'diagnostics') | Out-Null
+
+    $oldUploads = Join-Path $WorktreePath 'src\backend\ClinicManagement.Api\uploads'
+    foreach ($kind in 'medicines', 'diagnostics') {
+        $source = Join-Path $oldUploads $kind
+        if (-not (Test-Path $source)) { continue }
+        $destination = Join-Path $Root $kind
+        Get-ChildItem -Path $source -File | Where-Object { -not (Test-Path (Join-Path $destination $_.Name)) } |
+            Copy-Item -Destination $destination
+    }
+
+    $rows = Invoke-Sql $Server "use [$DatabaseName]; select Code + '|' + ImagePath from Medicines where ImagePath is not null"
+    if ($null -eq $rows) { Write-Warning "Không đọc được ImagePath của bảng Medicines trong $DatabaseName; bỏ qua khôi phục ảnh thuốc."; return }
+    $seedImages = Join-Path $WorktreePath 'src\backend\ClinicManagement.Api\SeedData\medicine-images'
+    $restored = 0
+    $missing = @()
+    foreach ($row in @($rows -split "`n" | Where-Object { $_ -match '\|' })) {
+        $code, $imagePath = $row.Trim() -split '\|', 2
+        if ($imagePath -notmatch '^[A-Za-z0-9_-]+\.(png|jpg|webp)$') { $missing += "$code ($imagePath)"; continue }
+        $extension = $Matches[1]
+        $target = Join-Path $medicines $imagePath
+        if (Test-Path $target) { continue }
+        $names = if ($extension -eq 'jpg') { "$code.jpg", "$code.jpeg" } else { @("$code.$extension") }
+        $source = $names | ForEach-Object { Join-Path $seedImages $_ } | Where-Object { Test-Path $_ } | Select-Object -First 1
+        if ($code -match '^MED\d{2}$' -and $source) {
+            Copy-Item -Path $source -Destination $target
+            $restored++
+        } else {
+            $missing += "$code ($imagePath)"
+        }
+    }
+    Write-Step "Uploads: $Root (khôi phục $restored ảnh thuốc từ SeedData)"
+    if ($missing.Count -gt 0) { Write-Warning "Thiếu ảnh thuốc không khôi phục được: $($missing -join ', ')" }
+}
+
 function Assert-Ollama {
     $url = 'http://localhost:11434/api/tags'
     try { $tags = Invoke-RestMethod -Uri $url -TimeoutSec 5 } catch { $tags = $null }
@@ -104,6 +143,8 @@ foreach ($port in $BackendPort, $FrontendPort) {
 
 $server = Resolve-LocalDbServer $Database
 Write-Step "LocalDB: $server, DB $Database"
+if (-not $UploadsRoot) { $UploadsRoot = Join-Path (Join-Path $RunRoot 'uploads') $Database }
+Initialize-Uploads $UploadsRoot $server $Database $Worktree
 Assert-Ollama
 
 $builtCommit = if (Test-Path $buildStamp) { (Get-Content $buildStamp -Raw).Trim() } else { '' }
@@ -131,6 +172,8 @@ $backendEnv = @{
     DemoSeed__Enabled = 'false'
     DemoSeed__SlotCoverageOnly = 'true'
     Rag__IsEnabled = 'true'
+    Storage__MedicineImagesPath = Join-Path $UploadsRoot 'medicines'
+    Storage__DiagnosticAttachmentsPath = Join-Path $UploadsRoot 'diagnostics'
 }
 $frontendEnv = @{ VITE_API_BASE_URL = $backendUrl }
 
@@ -159,7 +202,7 @@ $frontendProcess = Start-Hidden 'node' @('node_modules/vite/bin/vite.js', '--hos
 Set-Content -Path (Join-Path $runFolder 'frontend-pid.txt') -Value $frontendProcess.Id -Encoding ascii
 
 [ordered]@{
-    commit = $commit; worktree = $Worktree; database = $Database; sqlServer = $server
+    commit = $commit; worktree = $Worktree; database = $Database; sqlServer = $server; uploads = $UploadsRoot
     backendUrl = $backendUrl; frontendUrl = $frontendUrl; startedAt = (Get-Date).ToString('s')
 } | ConvertTo-Json | Set-Content -Path (Join-Path $runFolder 'env.json') -Encoding utf8
 
@@ -171,6 +214,7 @@ if (-not $frontendReady) { Write-Warning "Frontend chưa trả lời; xem $runFo
 Write-Host ''
 Write-Host "Commit:   $commit ($Worktree)"
 Write-Host "DB:       $Database @ $server"
+Write-Host "Uploads:  $UploadsRoot"
 Write-Host "Backend:  $backendUrl (PID $($backend.Id))"
 Write-Host "Frontend: $frontendUrl/login (PID $($frontendProcess.Id))"
 Write-Host "Log/PID:  $runFolder"

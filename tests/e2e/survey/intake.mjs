@@ -5,7 +5,13 @@ export async function intake(page, { name = walkInPatient, phone = walkInPhone }
     await test.step('Tra cứu hồ sơ cho lượt vãng lai', async () => {
         await expect(heading(page, 'Tiếp nhận người bệnh')).toBeVisible();
         await page.getByPlaceholder(/Nhập mã bệnh án, số CCCD/).fill(phone);
+        // The result list renders only after the MPI search returns; its first, uncached query on CI has taken longer than the expect timeout.
+        const search = page.waitForResponse(response => response.request().method() === 'GET'
+            && new URL(response.url()).pathname.endsWith('/api/v1/mpi/patients'));
         await button(page, 'Tìm hồ sơ').click();
+        const found = await search;
+        expect(found.ok(), 'Tra cứu MPI phải thành công').toBe(true);
+        expect((await found.json()).data.items.some(item => item.phoneNumber === phone), 'MPI phải trả về hồ sơ ' + phone).toBe(true);
         const choose = button(page, 'Chọn hồ sơ này');
         await expect(choose).toBeVisible();
         await expect(page.getByText(name, { exact: false }).first()).toBeVisible();

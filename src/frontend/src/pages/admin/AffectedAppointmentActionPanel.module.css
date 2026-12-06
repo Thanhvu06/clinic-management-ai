@@ -1,0 +1,7 @@
+.panel { margin-top: var(--cc-space-md); padding: var(--cc-space-md); border: 1px solid var(--cc-color-border); border-radius: var(--cc-radius-md); }
+.panelTitle { margin-bottom: var(--cc-space-sm); font-weight: 600; }
+.panelError { margin-bottom: var(--cc-space-sm); }
+.choices { display: flex; flex-direction: column; gap: var(--cc-space-xs); margin-bottom: var(--cc-space-md); }
+.dateInput { max-width: 220px; }
+.noteField { margin-bottom: var(--cc-space-sm); }
+.panelActions { display: flex; justify-content: flex-end; }

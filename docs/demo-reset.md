@@ -76,4 +76,6 @@ Dừng theo PID đã ghi (`-Name` lấy thư mục chạy mới nhất của wor
 .\scripts\qa\stop-env.ps1 -Name webtest-<commit7>
 ```
 
-Tham số thêm của `start-env.ps1`: `-Rebuild` build lại backend dù commit không đổi, `-Name` đặt tên thư mục chạy, `-RunRoot` đổi thư mục gốc log.
+Tham số thêm của `start-env.ps1`: `-Rebuild` build lại backend dù commit không đổi, `-Name` đặt tên thư mục chạy, `-RunRoot` đổi thư mục gốc log, `-UploadsRoot` đổi thư mục tệp tải lên.
+
+Ảnh thuốc và tệp đính kèm cận lâm sàng nằm ngoài worktree, mặc định `<RunRoot>\uploads\<tên DB>\medicines` và `...\diagnostics`, nên đổi worktree không mất ảnh. Mỗi lần chạy, script chép tệp còn trong `uploads` của worktree sang đó (nếu có) và khôi phục ảnh thuốc MED01–MED30 mà DB đang trỏ tới nhưng thiếu file, lấy từ `SeedData/medicine-images` và đặt đúng tên file DB lưu; không sửa DB.

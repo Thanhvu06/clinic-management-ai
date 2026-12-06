@@ -67,4 +67,5 @@ public class AffectedAppointmentDto
     public TimeOnly EndTime { get; set; }
     public string PatientName { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
+    public bool HasPendingChangeRequest { get; set; }
 }
