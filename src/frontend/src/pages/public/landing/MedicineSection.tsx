@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Pill } from 'lucide-react';
-import { medicineImageUrl } from '../../../api/medicineApi';
+import { MedicineThumb } from '../../../components/medicines/MedicineThumb';
 import type { PublicMedicineDto } from '../../../types';
 import shared from './LandingSections.module.css';
 import styles from './MedicineSection.module.css';
@@ -16,9 +15,7 @@ export function MedicineSection({ medicines }: { medicines: PublicMedicineDto[] 
                 <h2 id="landing-medicines-title">Thuốc tại nhà thuốc phòng khám</h2><Link to="/medicines">Xem bảng giá thuốc</Link>
             </div>
             <div className={styles.grid}>{featured.map(medicine => <Link key={medicine.id} to={`/medicines/${medicine.id}`} className={styles.card}>
-                <div className={styles.imageArea}>{medicine.imageUrl
-                    ? <img src={medicineImageUrl(medicine.imageUrl)} alt={`Thuốc ${medicine.name}`} loading="lazy" width={240} height={240} />
-                    : <Pill size={36} strokeWidth={1} aria-hidden="true" />}
+                <div className={styles.imageArea}><MedicineThumb name={medicine.name} imageUrl={medicine.imageUrl} />
                     {(medicine.isPrescriptionRequired || medicine.availability === 'out_of_stock') && <div className={styles.labels}>
                         {medicine.isPrescriptionRequired && <span className={styles.label}>Cần đơn bác sĩ</span>}
                         {medicine.availability === 'out_of_stock' && <span className={styles.unavailable}>Hết hàng</span>}

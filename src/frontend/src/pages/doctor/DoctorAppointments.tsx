@@ -128,7 +128,6 @@ export const DoctorAppointments: React.FC = () => {
     const openModal = async (apt: DoctorAppointment, view: 'detail' | 'revisit' | 'noshow') => {
         setModal({ isOpen: true, apt, view });
         setNoShowReason('');
-        revisitForm.resetFields();
         setCurrentPrescription(null);
 
         await loadPrescription(apt.id);
@@ -431,7 +430,7 @@ export const DoctorAppointments: React.FC = () => {
                         )}
 
                         {modal.view === 'revisit' && (
-                            <Form form={revisitForm} layout="vertical" onFinish={handleRevisit}>
+                            <Form form={revisitForm} layout="vertical" preserve={false} onFinish={handleRevisit}>
                                 <Form.Item name="revisitDate" label="Ngày hẹn tái khám đề nghị" rules={[{ required: true, message: 'Vui lòng chọn ngày tái khám' }]}>
                                     <DateField className={styles.control1} />
                                 </Form.Item>

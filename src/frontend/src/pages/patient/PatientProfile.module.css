@@ -1,3 +1,7 @@
 .page { width: 100%; max-width: 1000px; margin: 0 auto; padding: var(--cc-space-lg) var(--cc-space-md); }
 .datePicker { width: 100%; }
 .actions { display: flex; justify-content: flex-end; gap: var(--cc-space-sm); }
+/* Trên màn hẹp nút trợ lý nổi nằm ở góc phải dưới; đưa nút lưu sang trái để không bị che. */
+@media (max-width: 768px) {
+    .actions { justify-content: flex-start; padding-bottom: var(--cc-space-md); }
+}
