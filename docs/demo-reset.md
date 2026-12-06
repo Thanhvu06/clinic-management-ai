@@ -53,3 +53,27 @@ Nếu vẫn lỗi thì tạo lại instance; file `.mdf`/`.ldf` của DB ngườ
 3. `sqllocaldb stop MSSQLLocalDB -k`, `sqllocaldb delete MSSQLLocalDB`, `sqllocaldb create MSSQLLocalDB -s`.
 4. Attach lại từng DB: `create database [<tên DB>] on (filename = N'<file .mdf>'), (filename = N'<file .ldf>') for attach`.
 5. Kiểm tra lại bằng `sqlcmd` ở trên, rồi đổi mọi chuỗi kết nối về `Server=(localdb)\mssqllocaldb`.
+
+## Khởi động lại môi trường QA một lệnh
+
+`scripts/qa/start-env.ps1` kiểm/bật LocalDB (tự chuyển sang named pipe nếu alias `(localdb)\mssqllocaldb` hỏng), kiểm/bật Ollama và model `bge-m3`, `qwen2.5:7b`, build backend Release khi commit của worktree đổi, `npm ci` khi thiếu `node_modules`, rồi chạy nền backend + frontend.
+Backend chạy Development, `DemoSeed__Enabled=false`, `DemoSeed__SlotCoverageOnly=true`, `Rag__IsEnabled=true`; worker hết hạn chạy mặc định; frontend nhận `VITE_API_BASE_URL` trỏ tới backend. Script không tạo hay xóa DB: DB phải có sẵn.
+PID, log và `env.json` ghi vào `E:\test-thu\<yyyyMMdd>-<tên worktree>\`. Cổng đang bận thì script dừng, không tự tắt tiến trình khác.
+
+Worktree lấy từ `origin/main` mới nhất, ví dụ `git worktree add --detach .worktrees/qa-<commit7> origin/main`. Chạy từ gốc repo trong PowerShell:
+
+```powershell
+# QA
+.\scripts\qa\start-env.ps1 -FrontendPort 5173 -BackendPort 5258 -Database ClinicCare_QA_Survey_20261203 -Worktree .worktrees\qa-<commit7>
+# Web test
+.\scripts\qa\start-env.ps1 -FrontendPort 5181 -BackendPort 5266 -Database ClinicCare_QA_Survey_20261206 -Worktree .worktrees\webtest-<commit7>
+```
+
+Dừng theo PID đã ghi (`-Name` lấy thư mục chạy mới nhất của worktree đó, hoặc truyền `-RunFolder`):
+
+```powershell
+.\scripts\qa\stop-env.ps1 -Name qa-<commit7>
+.\scripts\qa\stop-env.ps1 -Name webtest-<commit7>
+```
+
+Tham số thêm của `start-env.ps1`: `-Rebuild` build lại backend dù commit không đổi, `-Name` đặt tên thư mục chạy, `-RunRoot` đổi thư mục gốc log.
