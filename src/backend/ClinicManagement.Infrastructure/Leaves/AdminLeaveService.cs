@@ -134,7 +134,8 @@ public class AdminLeaveService : IAdminLeaveService
                                     Date = a.AppointmentDate,
                                     StartTime = a.StartTime,
                                     EndTime = a.EndTime,
-                                    Status = a.Status.ToString()
+                                    Status = a.Status.ToString(),
+                                    HasPendingChangeRequest = a.ChangeRequests.Any(r => r.Status == AppointmentChangeRequestStatus.Pending)
                                 }).ToListAsync();
 
         return candidates.Where(a => OverlapsLeave(a.Date, a.StartTime, a.EndTime, leave))

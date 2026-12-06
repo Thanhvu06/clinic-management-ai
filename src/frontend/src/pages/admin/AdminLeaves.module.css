@@ -12,3 +12,4 @@
 .leaveNoteLabel { display: block; margin-bottom: var(--cc-space-xxs); color: var(--cc-color-text-secondary); }
 .leaveFormError { margin-bottom: var(--cc-space-md); }
 .leaveActions { display: flex; justify-content: flex-end; }
+.affectedActions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-xs); }

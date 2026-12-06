@@ -17,7 +17,7 @@ it('previews affected appointments and only enables primary approval after they 
     };
     const appointment = {
         id: 15, appointmentCode: 'LH15', patientName: 'Bệnh nhân kiểm thử',
-        date: '2026-12-14', startTime: '09:00:00', endTime: '09:30:00',
+        date: '2026-12-14', startTime: '09:00:00', endTime: '09:30:00', hasPendingChangeRequest: true,
     };
     let appointments = [appointment];
     vi.mocked(axiosClient.get).mockImplementation(async url => ({

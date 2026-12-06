@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { CheckCircle, AlertTriangle, Info, XCircle } from 'lucide-react';
 import styles from './DialogContext.module.css';
@@ -56,6 +56,15 @@ export const DialogProvider: React.FC< { children: ReactNode }> = ({ children })
     });
     
     const [toasts, setToasts] = useState<Toast[]>([]);
+    const toastTimers = useRef(new Set<ReturnType<typeof setTimeout>>());
+
+    useEffect(() => {
+        const timers = toastTimers.current;
+        return () => {
+            timers.forEach(clearTimeout);
+            timers.clear();
+        };
+    }, []);
 
     const showAlert = useCallback((message: string, title: string = 'Thông báo', type: DialogType = 'info') => {
         setDialog({ isOpen: true, title, message, type, isConfirm: false, tone: 'danger' });
@@ -79,9 +88,11 @@ export const DialogProvider: React.FC< { children: ReactNode }> = ({ children })
     const showToast = useCallback((message: string, type: DialogType = 'success') => {
         const id = Math.random().toString(36).substr(2, 9);
         setToasts(prev => [...prev, { id, message, type }]);
-        setTimeout(() => {
+        const timer = setTimeout(() => {
+            toastTimers.current.delete(timer);
             setToasts(prev => prev.filter(t => t.id !== id));
         }, 3000);
+        toastTimers.current.add(timer);
     }, []);
 
     const closeDialog = () => {

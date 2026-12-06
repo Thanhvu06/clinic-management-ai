@@ -3,12 +3,13 @@ import axiosClient from '../../api/axiosClient';
 import { getApiErrorMessage } from '../../utils/apiError';
 import type { ApiResponse } from '../../types';
 import { User, CheckCircle, XCircle, Eye } from 'lucide-react';
-import { Alert, Button, Descriptions, Form, Input, Modal, Select, Space } from 'antd';
+import { Alert, Button, Descriptions, Form, Input, Modal, Select, Space, Typography } from 'antd';
 import { Link } from 'react-router-dom';
 import { formatDateOnly } from '../../utils/formatters';
 import { PageHeader, FilterBar, DataTable, Pagination, StatusBadge, EmptyState, LoadingState, InlineError } from '../../components/common';
 import styles from './AdminLeaves.module.css';
 import { useDialog } from '../../contexts/DialogContext';
+import { AffectedAppointmentActionPanel, type AffectedAppointmentAction } from './AffectedAppointmentActionPanel';
 
 interface LeaveRequest {
     id: number;
@@ -30,12 +31,23 @@ interface AffectedAppointment {
     date: string;
     startTime: string;
     endTime: string;
+    hasPendingChangeRequest?: boolean;
 }
 
 type LeavePreview =
     | { status: 'loading' }
     | { status: 'error', message: string }
     | { status: 'ready', appointments: AffectedAppointment[] };
+
+const actionLabels: Record<AffectedAppointmentAction, string> = { reassign: 'Chuyển bác sĩ', reschedule: 'Đổi giờ', cancel: 'Hủy lịch' };
+
+// Row actions use Typography.Link: antd Button inside table cells makes jsdom role queries take seconds per button.
+const ActionTrigger: React.FC<{ label: string, code: string, danger: boolean, disabled: boolean, onTrigger: () => void }> = ({ label, code, danger, disabled, onTrigger }) => {
+    const trigger = () => { if (!disabled) onTrigger(); };
+    return <Typography.Link role="button" tabIndex={disabled ? -1 : 0} aria-label={`${label} ${code}`} type={danger ? 'danger' : undefined}
+        disabled={disabled} onClick={trigger}
+        onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); trigger(); } }}>{label}</Typography.Link>;
+};
 
 const formatLeaveTime = (value: string) => `${formatDateOnly(value)} ${value.slice(11, 16)}`;
 
@@ -62,6 +74,10 @@ export const AdminLeaves: React.FC = () => {
     const [actionLoading, setActionLoading] = useState(false);
     const [preview, setPreview] = useState<LeavePreview>({ status: 'ready', appointments: [] });
     const [previewAttempt, setPreviewAttempt] = useState(0);
+    const [activeAction, setActiveAction] = useState<{ appointmentId: number, action: AffectedAppointmentAction } | null>(null);
+    const [actionNotice, setActionNotice] = useState('');
+    const [panelBusy, setPanelBusy] = useState(false);
+    const modalBusy = actionLoading || panelBusy;
     const previewId = modal.req?.status === 'Pending' && modal.req.affectedAppointmentsCount !== undefined
         ? modal.req.id : undefined;
     const canApprove = preview.status === 'ready' && preview.appointments.length === 0;
@@ -151,7 +167,19 @@ export const AdminLeaves: React.FC = () => {
         setModal({ isOpen: true, req: request });
         setAdminNote('');
         setFormError('');
+        setActiveAction(null);
+        setActionNotice('');
     };
+
+    const handleActionDone = (message: string) => {
+        setActiveAction(null);
+        setActionNotice(message);
+        setFormError('');
+        refreshPreview();
+    };
+
+    const activeAppointment = activeAction && preview.status === 'ready'
+        ? preview.appointments.find(appointment => appointment.id === activeAction.appointmentId) : undefined;
 
     const handleProcess = (action: 'approve' | 'reject') => {
         if (!modal.req || actionLoading || (action === 'approve' && !canApprove)) return;
@@ -196,7 +224,7 @@ export const AdminLeaves: React.FC = () => {
         }
     };
 
-    const closeModal = () => { if (!actionLoading) setModal({ isOpen: false, req: null }); };
+    const closeModal = () => { if (!modalBusy) setModal({ isOpen: false, req: null }); };
 
     return (
         <div className={styles.leavesPage}>
@@ -227,7 +255,7 @@ export const AdminLeaves: React.FC = () => {
                 </>}
             {!loading && !loadError && <div className={styles.leaveTotal}>Tổng cộng: {totalItems} yêu cầu</div>}
             <Modal title="Chi tiết yêu cầu nghỉ" open={modal.isOpen} onCancel={closeModal} footer={null} destroyOnHidden width={720}
-                mask={{ closable: !actionLoading }} closable={!actionLoading} keyboard={!actionLoading}>
+                mask={{ closable: !modalBusy }} closable={!modalBusy} keyboard={!modalBusy}>
                 {modal.req && <>
                     {formError && (formErrorType !== 'warning' || previewId === undefined) && <Alert className={styles.leaveFormError} type={formErrorType} title={formError} showIcon />}
                     <Descriptions column={1} items={[
@@ -238,6 +266,7 @@ export const AdminLeaves: React.FC = () => {
                     <div className={styles.leaveReasonBox}><span className={styles.leaveNoteLabel}>Lý do xin nghỉ:</span>{modal.req.reason}</div>
                     {modal.req.adminNote && <div className={styles.leaveAdminNoteBox}><span className={styles.leaveNoteLabel}>Ghi chú quản trị:</span>{modal.req.adminNote}</div>}
                     {modal.req.status === 'Pending' ? <>
+                        {actionNotice && <Alert className={styles.leaveFormError} type="success" showIcon title={actionNotice} />}
                         {preview.status === 'loading' && <LoadingState message="Đang tải lịch hẹn bị ảnh hưởng..." />}
                         {preview.status === 'error' && <InlineError message={preview.message} onRetry={refreshPreview} />}
                         {preview.status === 'ready' && (preview.appointments.length > 0
@@ -250,10 +279,18 @@ export const AdminLeaves: React.FC = () => {
                                         { header: 'Mã lịch', accessor: appointment => appointment.appointmentCode },
                                         { header: 'Bệnh nhân', accessor: appointment => appointment.patientName },
                                         { header: 'Giờ khám', accessor: appointment => `${formatDateOnly(appointment.date)} ${appointment.startTime.slice(0, 5)}–${appointment.endTime.slice(0, 5)}` },
-                                        { header: 'Thao tác', accessor: appointment => <Link target="_blank" rel="noopener"
-                                            to={`/reception/change-requests?appointmentId=${appointment.id}&status=Pending`}>Xử lý {appointment.appointmentCode}</Link> },
+                                        { header: 'Thao tác', accessor: appointment => <div className={styles.affectedActions}>
+                                            {(['reassign', 'reschedule', 'cancel'] as const).map(action => <ActionTrigger key={action}
+                                                label={actionLabels[action]} code={appointment.appointmentCode} danger={action === 'cancel'} disabled={modalBusy}
+                                                onTrigger={() => { setActionNotice(''); setActiveAction({ appointmentId: appointment.id, action }); }} />)}
+                                            {appointment.hasPendingChangeRequest && <Link target="_blank" rel="noopener"
+                                                to={`/reception/change-requests?appointmentId=${appointment.id}&status=Pending`}>Xử lý {appointment.appointmentCode}</Link>}
+                                        </div> },
                                     ]} />
                                 </div>
+                                {activeAction && activeAppointment && <AffectedAppointmentActionPanel
+                                    key={`${activeAction.appointmentId}-${activeAction.action}`} appointment={activeAppointment}
+                                    action={activeAction.action} onClose={() => setActiveAction(null)} onDone={handleActionDone} onBusyChange={setPanelBusy} />}
                             </>
                             : previewId !== undefined && <EmptyState title="Không có lịch hẹn bị ảnh hưởng." />)}
                         <Form layout="vertical">
@@ -262,8 +299,8 @@ export const AdminLeaves: React.FC = () => {
                             </Form.Item>
                         </Form>
                         <Space className={styles.leaveActions}>
-                            <Button danger icon={<XCircle size={18} />} disabled={actionLoading} onClick={() => handleProcess('reject')}>{actionLoading ? 'Từ chối…' : 'Từ chối'}</Button>
-                            <Button type="primary" icon={<CheckCircle size={18} />} disabled={actionLoading || !canApprove} onClick={() => handleProcess('approve')}>{actionLoading ? 'Duyệt yêu cầu…' : 'Duyệt yêu cầu'}</Button>
+                            <Button danger icon={<XCircle size={18} />} disabled={modalBusy} onClick={() => handleProcess('reject')}>{actionLoading ? 'Từ chối…' : 'Từ chối'}</Button>
+                            <Button type="primary" icon={<CheckCircle size={18} />} disabled={modalBusy || !canApprove} onClick={() => handleProcess('approve')}>{actionLoading ? 'Duyệt yêu cầu…' : 'Duyệt yêu cầu'}</Button>
                         </Space>
                     </> : <div className={styles.leaveActions}><Button disabled={actionLoading} onClick={closeModal}>Đóng</Button></div>}
                 </>}
