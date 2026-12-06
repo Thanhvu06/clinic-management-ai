@@ -112,15 +112,8 @@ builder.Services.AddAuthentication(options =>
     {
         OnTokenValidated = async context =>
         {
-            var subject = context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
-                ?? context.Principal?.FindFirst(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Sub)?.Value;
-            if (!Guid.TryParse(subject, out var userId))
-            {
-                context.Fail("Invalid user.");
-                return;
-            }
             var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
-            if (!await db.Users.AsNoTracking().AnyAsync(u => u.Id == userId && u.IsActive, context.HttpContext.RequestAborted))
+            if (!await SessionStamp.IsCurrentAsync(db, context.Principal, context.HttpContext.RequestAborted))
                 context.Fail("Invalid user.");
         },
         OnChallenge = context =>
@@ -155,6 +148,7 @@ builder.Services.AddAuthorization();
 builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
+builder.Services.AddScoped<IPasswordManagementService, PasswordManagementService>();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<IPatientService, PatientService>();
 builder.Services.AddScoped<ISpecialtyService, SpecialtyService>();

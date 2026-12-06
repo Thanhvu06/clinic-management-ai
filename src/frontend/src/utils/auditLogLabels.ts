@@ -17,6 +17,8 @@ export const auditActionLabels: Readonly<Record<string, string>> = {
     WithdrawLeaveRequest: 'Rút đơn nghỉ phép',
     ApproveLeaveRequest: 'Duyệt đơn nghỉ phép',
     RejectLeaveRequest: 'Từ chối đơn nghỉ phép',
+    ChangePassword: 'Đổi mật khẩu',
+    AdminResetPassword: 'Đặt lại mật khẩu tài khoản',
     CreateDiagnosticOrder: 'Chỉ định cận lâm sàng',
     SubmitDiagnosticResults: 'Gửi kết quả duyệt',
     ReviewDiagnosticResults: 'Công bố kết quả',
@@ -70,6 +72,7 @@ export const auditEntityLabels: Readonly<Record<string, string>> = {
     DiagnosticOrder: 'Phiếu chỉ định',
     DiagnosticOrderItem: 'Dịch vụ CLS',
     DevelopmentData: 'Dữ liệu hệ thống',
+    User: 'Tài khoản',
 };
 
 export const getAuditActionLabel = (code: string): string =>

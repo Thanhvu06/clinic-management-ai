@@ -154,7 +154,7 @@ internal static class RealisticDevelopmentSeed
                 invoice.HealthPackageRegistration = new HealthPackageRegistration
                 {
                     RegistrationCode = BusinessDisplay.RandomCode("REG", date.AddDays(-2), 8), PatientId = patient.Id,
-                    HealthPackageId = package.Id, PreferredDate = date, ContactPhone = patient.PhoneNumber ?? "0900000004",
+                    HealthPackageId = package.Id, PackagePrice = package.Price, PreferredDate = date, ContactPhone = patient.PhoneNumber ?? "0900000004",
                     Status = status == InvoiceStatus.Cancelled ? HealthPackageRegistrationStatus.Cancelled : HealthPackageRegistrationStatus.Confirmed, CreatedAt = time.AddDays(-2),
                 };
                 db.HealthPackageRegistrations.Add(invoice.HealthPackageRegistration);

@@ -373,6 +373,7 @@ public class BillingTests : IntegrationTestBase
             {
                 RegistrationCode = $"REG-{Guid.NewGuid():N}"[..15],
                 HealthPackageId = PackageEntityId,
+                PackagePrice = pkgPrice,
                 PatientId = Patient1EntityId,
                 PreferredDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(2)),
                 ContactPhone = "0900000004",

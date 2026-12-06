@@ -116,7 +116,7 @@ internal static class DemoActivityDevelopmentSeed
                     CreatedByUserId = receptionist, CreatedAtUtc = time, PaidAtUtc = time.AddMinutes(10), PaidByUserId = receptionist,
                     Subtotal = package.Price, TotalAmount = package.Price,
                     HealthPackageRegistration = new HealthPackageRegistration { RegistrationCode = BusinessDisplay.RandomCode("REG", date.AddDays(-2), 8),
-                        PatientId = patient.Id, HealthPackageId = package.Id, PreferredDate = date, ContactPhone = patient.PhoneNumber!,
+                        PatientId = patient.Id, HealthPackageId = package.Id, PackagePrice = package.Price, PreferredDate = date, ContactPhone = patient.PhoneNumber!,
                         Status = HealthPackageRegistrationStatus.Confirmed, CreatedAt = time.AddDays(-2), UpdatedAt = time.AddDays(-1) },
                     Payments = [new Payment { PaymentCode = BusinessDisplay.RandomCode("PAY", date, 8), Amount = package.Price,
                         Method = n % 2 == 0 ? PaymentMethod.Cash : PaymentMethod.ManualBankTransfer, Status = PaymentStatus.Succeeded,

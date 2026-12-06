@@ -7,6 +7,8 @@ import { PageHeader, FilterBar, DataTable, Pagination, StatusBadge, EmptyState, 
 import styles from './AdminHealthPackages.module.css';
 import { useDialog } from '../../contexts/DialogContext';
 import { parseIncludedServices } from '../../utils/formatters';
+import { getApiErrorMessage } from '../../utils/apiError';
+import { getPackageFormError } from './healthPackageFormRules';
 
 interface HealthPackage {
     id: number;
@@ -14,7 +16,7 @@ interface HealthPackage {
     name: string;
     description: string;
     targetAudience: string;
-    price: number;
+    price: number | null;
     includedServices: string[] | string;
     imageUrl?: string;
     isActive: boolean;
@@ -86,6 +88,11 @@ export const AdminHealthPackages: React.FC = () => {
             setFormError('Vui lòng nhập đối tượng phù hợp và mô tả ngắn.');
             return;
         }
+        const ruleError = getPackageFormError(modal.data.price, toServiceList(modal.data.includedServices));
+        if (ruleError) {
+            setFormError(ruleError);
+            return;
+        }
         setFormLoading(true);
 
         try {
@@ -94,7 +101,7 @@ export const AdminHealthPackages: React.FC = () => {
                     name: modal.data.name,
                     description: modal.data.description,
                     targetAudience: (modal.data.targetAudience ?? '').trim(),
-                    price: Number(modal.data.price),
+                    price: modal.data.price,
                     includedServices: toServiceList(modal.data.includedServices),
                     imageUrl: modal.data.imageUrl || '',
                     isActive: modal.data.isActive ?? true,
@@ -111,7 +118,7 @@ export const AdminHealthPackages: React.FC = () => {
                     name: modal.data.name,
                     description: modal.data.description,
                     targetAudience: (modal.data.targetAudience ?? '').trim(),
-                    price: Number(modal.data.price),
+                    price: modal.data.price,
                     includedServices: toServiceList(modal.data.includedServices),
                     imageUrl: modal.data.imageUrl || '',
                     isActive: modal.data.isActive ?? true,
@@ -124,7 +131,7 @@ export const AdminHealthPackages: React.FC = () => {
                 }
             }
         } catch (error: any) {
-            setFormError(error?.message || 'Có lỗi xảy ra khi lưu gói khám.');
+            setFormError(getApiErrorMessage(error, 'Có lỗi xảy ra khi lưu gói khám.'));
         } finally {
             setFormLoading(false);
         }
@@ -144,8 +151,8 @@ export const AdminHealthPackages: React.FC = () => {
         });
     };
 
-    const formatCurrency = (val: number) => {
-        return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val);
+    const formatCurrency = (val: number | null) => {
+        return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val ?? 0);
     };
 
     const closeModal = () => { if (!formLoading) setModal({ isOpen: false, isEdit: false, data: {} }); };
@@ -184,11 +191,11 @@ export const AdminHealthPackages: React.FC = () => {
                     <div className={styles.packageFormGrid}>
                         <Form.Item label="Mã gói (*)" htmlFor="packageCode"><Input id="packageCode" required disabled={modal.isEdit || formLoading} value={modal.data.code || ''} onChange={e => setModal({ ...modal, data: { ...modal.data, code: e.target.value } })} placeholder="VD: PKG-STANDARD" /></Form.Item>
                         <Form.Item label="Tên gói khám (*)" htmlFor="packageName"><Input id="packageName" required value={modal.data.name || ''} onChange={e => setModal({ ...modal, data: { ...modal.data, name: e.target.value } })} placeholder="VD: Gói khám sức khỏe tổng quát tiêu chuẩn" /></Form.Item>
-                        <Form.Item label="Giá niêm yết (VNĐ) (*)" htmlFor="packagePrice"><InputNumber className={styles.packageNumber} id="packagePrice" required min={0} step={50000} value={modal.data.price ?? 0} onChange={value => setModal({ ...modal, data: { ...modal.data, price: value ?? 0 } })} /></Form.Item>
+                        <Form.Item label="Giá niêm yết (VNĐ) (*)" htmlFor="packagePrice"><InputNumber className={styles.packageNumber} id="packagePrice" required step={50000} value={modal.data.price ?? null} onChange={value => setModal({ ...modal, data: { ...modal.data, price: value ?? null } })} /></Form.Item>
                         <Form.Item label="Đối tượng phù hợp (*)" htmlFor="packageTargetAudience"><Input id="packageTargetAudience" required maxLength={100} value={modal.data.targetAudience || ''} onChange={e => setModal({ ...modal, data: { ...modal.data, targetAudience: e.target.value } })} placeholder="VD: Nam & Nữ mọi lứa tuổi" /></Form.Item>
                     </div>
                     <Form.Item label="Mô tả ngắn (*)" htmlFor="packageDescription"><Input.TextArea id="packageDescription" required rows={2} value={modal.data.description || ''} onChange={e => setModal({ ...modal, data: { ...modal.data, description: e.target.value } })} placeholder="Mô tả lợi ích của gói khám..." /></Form.Item>
-                    <Form.Item label="Danh mục dịch vụ bao gồm (mỗi dịch vụ một dòng)" htmlFor="packageServices"><Input.TextArea id="packageServices" rows={3} value={typeof modal.data.includedServices === 'string' ? modal.data.includedServices : parseIncludedServices(modal.data.includedServices).join('\n')} onChange={e => setModal({ ...modal, data: { ...modal.data, includedServices: e.target.value } })} placeholder={'Khám tổng quát\nXét nghiệm máu 18 chỉ số\nSiêu âm bụng'} /></Form.Item>
+                    <Form.Item label="Danh mục dịch vụ bao gồm (*) (mỗi dịch vụ một dòng)" htmlFor="packageServices"><Input.TextArea id="packageServices" rows={3} value={typeof modal.data.includedServices === 'string' ? modal.data.includedServices : parseIncludedServices(modal.data.includedServices).join('\n')} onChange={e => setModal({ ...modal, data: { ...modal.data, includedServices: e.target.value } })} placeholder={'Khám tổng quát\nXét nghiệm máu 18 chỉ số\nSiêu âm bụng'} /></Form.Item>
                     <Form.Item label="Thứ tự ưu tiên hiển thị" htmlFor="packageSortOrder"><InputNumber className={styles.packageNumber} id="packageSortOrder" value={modal.data.sortOrder ?? 0} onChange={value => setModal({ ...modal, data: { ...modal.data, sortOrder: value ?? 0 } })} /></Form.Item>
                     <Form.Item><Checkbox checked={modal.data.isActive ?? true} onChange={e => setModal({ ...modal, data: { ...modal.data, isActive: e.target.checked } })}>Kích hoạt mở bán gói này</Checkbox></Form.Item>
                     <div className={styles.packageFormActions}><Button disabled={formLoading} onClick={closeModal}>Hủy</Button><Button type="primary" htmlType="submit" disabled={formLoading}>{formLoading ? 'Đang lưu...' : (modal.isEdit ? 'Lưu thay đổi' : 'Tạo gói khám')}</Button></div>

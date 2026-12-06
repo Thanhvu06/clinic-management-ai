@@ -17,6 +17,8 @@ public class HealthPackageRegistration
     public long HealthPackageId { get; set; }
     public long PatientId { get; set; }
 
+    public decimal PackagePrice { get; set; }
+
     public DateOnly PreferredDate { get; set; }
 
     [Required]

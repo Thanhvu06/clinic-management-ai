@@ -72,6 +72,8 @@ public class HealthPackageService : IHealthPackageService
 
     public async Task<HealthPackageDto> CreatePackageAsync(CreateHealthPackageRequest request, CancellationToken cancellationToken = default)
     {
+        var price = HealthPackageValidation.RequirePositivePrice(request.Price);
+        var includedServices = HealthPackageValidation.RequireServices(request.IncludedServices);
         var codeExists = await _dbContext.HealthPackages
             .AnyAsync(p => p.Code.ToLower() == request.Code.Trim().ToLower(), cancellationToken);
 
@@ -84,9 +86,9 @@ public class HealthPackageService : IHealthPackageService
             Name = request.Name.Trim(),
             TargetAudience = request.TargetAudience.Trim(),
             Description = request.Description.Trim(),
-            Price = request.Price,
+            Price = price,
             ImageUrl = request.ImageUrl?.Trim(),
-            IncludedServicesJson = JsonSerializer.Serialize(request.IncludedServices ?? new List<string>()),
+            IncludedServicesJson = JsonSerializer.Serialize(includedServices),
             IsActive = true,
             CreatedAt = DateTime.UtcNow
         };
@@ -103,12 +105,14 @@ public class HealthPackageService : IHealthPackageService
         if (package == null)
             throw new NotFoundException("Gói khám không tồn tại.");
 
+        var price = HealthPackageValidation.RequirePositivePrice(request.Price);
+        var includedServices = HealthPackageValidation.RequireServices(request.IncludedServices);
         package.Name = request.Name.Trim();
         package.TargetAudience = request.TargetAudience.Trim();
         package.Description = request.Description.Trim();
-        package.Price = request.Price;
+        package.Price = price;
         package.ImageUrl = request.ImageUrl?.Trim();
-        package.IncludedServicesJson = JsonSerializer.Serialize(request.IncludedServices ?? new List<string>());
+        package.IncludedServicesJson = JsonSerializer.Serialize(includedServices);
         package.IsActive = request.IsActive;
 
         await _dbContext.SaveChangesAsync(cancellationToken);

@@ -64,6 +64,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
 };
 
+export const useCurrentUserId = () => useContext(AuthContext)?.user?.userId;
+
 export const useAuth = () => {
     const context = useContext(AuthContext);
     if (context === undefined) {

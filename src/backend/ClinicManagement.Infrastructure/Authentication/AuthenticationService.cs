@@ -58,6 +58,20 @@ public class AuthenticationService : IAuthenticationService
         if (!result.Succeeded)
             throw new UnauthorizedException("Email/Số điện thoại hoặc mật khẩu không chính xác.");
 
+        return await BuildAuthResponseAsync(user);
+    }
+
+    public async Task<AuthResponse> IssueTokenAsync(Guid userId)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+        if (user is not { IsActive: true })
+            throw new UnauthorizedException("Tài khoản không tồn tại hoặc đã bị khóa.");
+
+        return await BuildAuthResponseAsync(user);
+    }
+
+    private async Task<AuthResponse> BuildAuthResponseAsync(ApplicationUser user)
+    {
         var roles = await _userManager.GetRolesAsync(user);
         
         long? profileId = null;
@@ -192,7 +206,8 @@ public class AuthenticationService : IAuthenticationService
             new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new Claim(JwtRegisteredClaimNames.Email, user.Email!),
             new Claim("name", user.FullName),
-            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            SessionStamp.CreateClaim(user.SecurityStamp)
         };
 
         foreach (var role in roles)

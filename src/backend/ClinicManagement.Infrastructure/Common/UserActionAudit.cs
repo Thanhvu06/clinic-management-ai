@@ -19,6 +19,8 @@ public static class UserActionAudit
     public const string WithdrawLeaveRequest = "WithdrawLeaveRequest";
     public const string ApproveLeaveRequest = "ApproveLeaveRequest";
     public const string RejectLeaveRequest = "RejectLeaveRequest";
+    public const string ChangePassword = "ChangePassword";
+    public const string AdminResetPassword = "AdminResetPassword";
 
     public static void Record(AppDbContext db, Guid? userId, string action, string entityName, long entityId, string description, DateTime utcNow) =>
         db.SystemAuditLogs.Add(new SystemAuditLog
