@@ -32,7 +32,7 @@ public class AdminLeaveService : IAdminLeaveService
         UserActionAudit.Record(_dbContext, _currentUser.UserId, action, nameof(DoctorLeaveRequest), leave.Id,
             $"{description} NP{leave.Id} ({leave.StartDateTime:dd/MM/yyyy HH:mm} - {leave.EndDateTime:dd/MM/yyyy HH:mm})", _dateTimeProvider.UtcNow);
 
-    public async Task<PagedResult<LeaveRequestDto>> GetLeaveRequestsAsync(long? doctorId, string? status, int page, int pageSize)
+    public async Task<PagedResult<AdminLeaveRequestDto>> GetLeaveRequestsAsync(long? doctorId, string? status, int page, int pageSize)
     {
         page = Math.Max(1, page);
         pageSize = pageSize < 1 ? 10 : Math.Min(pageSize, 100);
@@ -56,22 +56,14 @@ public class AdminLeaveService : IAdminLeaveService
         var totalItems = await query.CountAsync();
         var items = await query.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
 
-        var dtos = items.Select(x => new LeaveRequestDto
-        {
-            Id = x.l.Id,
-            DoctorId = x.l.DoctorId,
-            DoctorName = x.FullName,
-            StartDateTime = x.l.StartDateTime,
-            EndDateTime = x.l.EndDateTime,
-            Reason = x.l.Reason,
-            Status = x.l.Status.ToString(),
-            AdminNote = x.l.AdminNote
-        }).ToList();
+        var pending = items.Where(x => x.l.Status == DoctorLeaveRequestStatus.Pending).Select(x => x.l).ToList();
+        var counts = await GetAffectedCountsAsync(pending);
+        var dtos = items.Select(x => ToDto(x.l, x.FullName, counts.GetValueOrDefault(x.l.Id))).ToList();
 
-        return new PagedResult<LeaveRequestDto>(dtos, totalItems, page, pageSize);
+        return new PagedResult<AdminLeaveRequestDto>(dtos, totalItems, page, pageSize);
     }
 
-    public async Task<LeaveRequestDto> GetLeaveRequestByIdAsync(long id)
+    public async Task<AdminLeaveRequestDto> GetLeaveRequestByIdAsync(long id)
     {
         var item = await (from l in _dbContext.DoctorLeaveRequests
                           join d in _dbContext.Doctors on l.DoctorId equals d.Id
@@ -81,17 +73,72 @@ public class AdminLeaveService : IAdminLeaveService
 
         if (item == null) throw new NotFoundException("Yêu cầu không tồn tại.");
 
-        return new LeaveRequestDto
-        {
-            Id = item.l.Id,
-            DoctorId = item.l.DoctorId,
-            DoctorName = item.FullName,
-            StartDateTime = item.l.StartDateTime,
-            EndDateTime = item.l.EndDateTime,
-            Reason = item.l.Reason,
-            Status = item.l.Status.ToString(),
-            AdminNote = item.l.AdminNote
-        };
+        var affected = item.l.Status == DoctorLeaveRequestStatus.Pending
+            ? await GetAffectedAppointmentsAsync(item.l)
+            : [];
+        var result = ToDto(item.l, item.FullName, affected.Count);
+        result.AffectedAppointments = affected;
+        return result;
+    }
+
+    private static AdminLeaveRequestDto ToDto(DoctorLeaveRequest leave, string doctorName, int affectedCount) => new()
+    {
+        Id = leave.Id,
+        DoctorId = leave.DoctorId,
+        DoctorName = doctorName,
+        StartDateTime = leave.StartDateTime,
+        EndDateTime = leave.EndDateTime,
+        Reason = leave.Reason,
+        Status = leave.Status.ToString(),
+        AdminNote = leave.AdminNote,
+        AffectedAppointmentsCount = affectedCount
+    };
+
+    private IQueryable<Appointment> FindCandidateAppointments(long[] doctorIds, DateTime start, DateTime end)
+    {
+        var firstDate = DateOnly.FromDateTime(start);
+        var lastDate = DateOnly.FromDateTime(end);
+        return _dbContext.Appointments.AsNoTracking().Where(a => doctorIds.Contains(a.DoctorId)
+            && AppointmentStatusExtensions.HoldingSlotStatuses.Contains(a.Status)
+            && a.AppointmentDate >= firstDate
+            && a.AppointmentDate <= lastDate);
+    }
+
+    private static bool OverlapsLeave(DateOnly date, TimeOnly start, TimeOnly end, DoctorLeaveRequest leave) =>
+        date.ToDateTime(start) < leave.EndDateTime && date.ToDateTime(end) > leave.StartDateTime;
+
+    private async Task<Dictionary<long, int>> GetAffectedCountsAsync(List<DoctorLeaveRequest> pending)
+    {
+        if (pending.Count == 0)
+            return new();
+
+        var doctorIds = pending.Select(leave => leave.DoctorId).Distinct().ToArray();
+        var candidates = await FindCandidateAppointments(doctorIds, pending.Min(leave => leave.StartDateTime), pending.Max(leave => leave.EndDateTime))
+            .Select(a => new { a.DoctorId, a.AppointmentDate, a.StartTime, a.EndTime })
+            .ToListAsync();
+        var byDoctor = candidates.ToLookup(a => a.DoctorId);
+        return pending.ToDictionary(leave => leave.Id, leave => byDoctor[leave.DoctorId]
+            .Count(a => OverlapsLeave(a.AppointmentDate, a.StartTime, a.EndTime, leave)));
+    }
+
+    private async Task<List<AffectedAppointmentDto>> GetAffectedAppointmentsAsync(DoctorLeaveRequest leave)
+    {
+        var candidates = await (from a in FindCandidateAppointments([leave.DoctorId], leave.StartDateTime, leave.EndDateTime)
+                                join u in _dbContext.Users on a.Patient.UserId equals u.Id into users
+                                from user in users.DefaultIfEmpty()
+                                select new AffectedAppointmentDto
+                                {
+                                    Id = a.Id,
+                                    AppointmentCode = a.ShortCode ?? a.AppointmentCode,
+                                    PatientName = user != null ? user.FullName : a.Patient.FullName ?? "Bệnh nhân",
+                                    Date = a.AppointmentDate,
+                                    StartTime = a.StartTime,
+                                    EndTime = a.EndTime,
+                                    Status = a.Status.ToString()
+                                }).ToListAsync();
+
+        return candidates.Where(a => OverlapsLeave(a.Date, a.StartTime, a.EndTime, leave))
+            .OrderBy(a => a.AppointmentCode).ToList();
     }
 
     public async Task ApproveLeaveRequestAsync(long id, AdminProcessLeaveRequestDto request)
@@ -118,31 +165,13 @@ public class AdminLeaveService : IAdminLeaveService
             if (overlap)
                 throw new BusinessException("LEAVE_OVERLAP", "Bác sĩ đã có lịch nghỉ được duyệt trong thời gian này.");
 
-            // Check affected active appointments
-            var affectedAppointments = await _dbContext.Appointments
-                .Include(a => a.Patient)
-                .Where(a => a.DoctorId == leave.DoctorId 
-                         && AppointmentStatusExtensions.HoldingSlotStatuses.Contains(a.Status)
-                         && a.AppointmentDate >= DateOnly.FromDateTime(leave.StartDateTime.Date)
-                         && a.AppointmentDate <= DateOnly.FromDateTime(leave.EndDateTime.Date))
-                .ToListAsync();
-
-            // Refine in memory or DB based on Date+Time
-            var strictlyAffected = affectedAppointments.Where(a => 
+            var affectedAppointments = await GetAffectedAppointmentsAsync(leave);
+            if (affectedAppointments.Count > 0)
             {
-                var start = a.AppointmentDate.ToDateTime(a.StartTime);
-                var end = a.AppointmentDate.ToDateTime(a.EndTime);
-                return start < leave.EndDateTime && end > leave.StartDateTime;
-            }).OrderBy(a => a.DisplayCode).ToList();
-
-            if (strictlyAffected.Count > 0)
-            {
-                var patientUserIds = strictlyAffected.Where(a => a.Patient.UserId.HasValue).Select(a => a.Patient.UserId!.Value).Distinct().ToList();
-                var names = await _dbContext.Users.Where(u => patientUserIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.FullName);
-                var details = string.Join("; ", strictlyAffected.Select(a =>
-                    $"{a.DisplayCode} ({a.AppointmentDate:dd/MM/yyyy} {a.StartTime:HH:mm}–{a.EndTime:HH:mm}, {(a.Patient.UserId.HasValue && names.TryGetValue(a.Patient.UserId.Value, out var name) ? name : a.Patient.FullName ?? "Bệnh nhân")})"));
+                var details = string.Join("; ", affectedAppointments.Select(a =>
+                    $"{a.AppointmentCode} ({a.Date:dd/MM/yyyy} {a.StartTime:HH:mm}–{a.EndTime:HH:mm}, {a.PatientName})"));
                 throw new BusinessException("LEAVE_HAS_AFFECTED_APPOINTMENTS",
-                    $"Có {strictlyAffected.Count} lịch hẹn bị ảnh hưởng: {details}. Cần giải quyết lịch hẹn trước khi duyệt.");
+                    $"Có {affectedAppointments.Count} lịch hẹn bị ảnh hưởng: {details}. Cần giải quyết lịch hẹn trước khi duyệt.");
             }
 
             leave.Status = DoctorLeaveRequestStatus.Approved;

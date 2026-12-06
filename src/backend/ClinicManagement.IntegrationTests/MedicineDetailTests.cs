@@ -90,11 +90,11 @@ public class MedicineDetailTests(CustomWebApplicationFactory factory) : Integrat
     {
         await AuthenticateAsync(email);
         var id = await Create();
-        var payload = new Dictionary<string, object?> { ["name"] = "Updated detail", ["unit"] = "Viên", ["isActive"] = true };
+        var payload = new Dictionary<string, object?> { ["name"] = "Updated detail", ["unit"] = "Viên", ["unitPrice"] = 1000, ["isActive"] = true };
         foreach (var field in Fields) payload[field] = "Đã sửa " + field;
         var updated = await Data(await Client.PutAsJsonAsync($"/api/v1/admin/medicines/{id}", payload));
         foreach (var field in Fields) Assert.Equal(payload[field], updated.GetProperty(field).GetString());
-        var legacy = await Data(await Client.PutAsJsonAsync($"/api/v1/admin/medicines/{id}", new { name = "Legacy update", unit = "Viên" }));
+        var legacy = await Data(await Client.PutAsJsonAsync($"/api/v1/admin/medicines/{id}", new { name = "Legacy update", unit = "Viên", unitPrice = 1000 }));
         var stored = await Data(await Client.GetAsync($"/api/v1/public/medicines/{id}"));
         foreach (var field in Fields)
         {
@@ -121,7 +121,7 @@ public class MedicineDetailTests(CustomWebApplicationFactory factory) : Integrat
     {
         await AuthenticateAsync("admin@test.com");
         var id = await Create();
-        var payload = new Dictionary<string, object?> { ["code"] = "DETAIL-" + Guid.NewGuid().ToString("N"), ["name"] = "Boundary", ["unit"] = "Viên", [field] = new string('é', limit) };
+        var payload = new Dictionary<string, object?> { ["code"] = "DETAIL-" + Guid.NewGuid().ToString("N"), ["name"] = "Boundary", ["unit"] = "Viên", ["unitPrice"] = 1000, [field] = new string('é', limit) };
         await Data(await Client.PostAsJsonAsync("/api/v1/admin/medicines", payload));
         await Data(await Client.PutAsJsonAsync($"/api/v1/admin/medicines/{id}", payload));
         payload[field] = new string('é', limit + 1);

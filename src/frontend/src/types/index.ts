@@ -29,10 +29,6 @@ export interface ForgotPasswordRequest {
     email: string;
 }
 
-export interface ForgotPasswordResponse {
-    resetToken?: string | null;
-}
-
 export interface ResetPasswordRequest {
     email: string;
     token: string;

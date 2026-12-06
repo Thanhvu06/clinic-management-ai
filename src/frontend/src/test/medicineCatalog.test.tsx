@@ -6,7 +6,7 @@ import { AdminMedicines } from '../pages/admin/AdminMedicines';
 vi.mock('../api/axiosClient', () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
 vi.mock('../contexts/DialogContext', () => ({ useDialog: () => ({ showAlert: vi.fn() }) }));
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
-const medicine = { id: 7, code: 'MED01', name: 'Paracetamol', unit: 'Viên', stockQuantity: 200, reorderLevel: 40, isActive: true, isPrescriptionRequired: false, categoryId: 2, categoryName: 'Giảm đau' };
+const medicine = { id: 7, code: 'MED01', name: 'Paracetamol', unit: 'Viên', unitPrice: 5000, stockQuantity: 200, reorderLevel: 40, isActive: true, isPrescriptionRequired: false, categoryId: 2, categoryName: 'Giảm đau' };
 beforeEach(() => {
     URL.createObjectURL = vi.fn(() => 'blob:preview');
     URL.revokeObjectURL = vi.fn();
@@ -26,6 +26,7 @@ it('sends all catalog fields on create, selects active categories and uploads th
     fireEvent.click(screen.getByRole('button', { name: 'Thêm thuốc mới' }));
     fireEvent.change(screen.getByPlaceholderText('VD: PARA500'), { target: { value: 'NEW01' } });
     fireEvent.change(screen.getByPlaceholderText('VD: Paracetamol 500mg'), { target: { value: 'New medicine' } });
+    fireEvent.change(screen.getByLabelText('Đơn giá bán (VNĐ)'), { target: { value: '5000' } });
     for (const [label, value] of [['Hoạt chất', 'Paracetamol'], ['Hàm lượng', '500 mg'], ['Dạng bào chế', 'Viên nén'], ['Nhà sản xuất', 'Example'], ['Mô tả', 'Mô tả mẫu'], ['Hướng dẫn bảo quản', 'Khô ráo']])
         fireEvent.change(screen.getByLabelText(label), { target: { value } });
     fireEvent.change(screen.getByLabelText('Nhóm thuốc'), { target: { value: '2' } });

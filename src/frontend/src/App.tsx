@@ -132,6 +132,9 @@ function App() {
                                         <Route path="/reception/appointments" element={<ReceptionAppointments />} />
                                         <Route path="/reception/package-registrations" element={<ReceptionPackageRegistrations />} />
                                         <Route path="/reception/billing" element={<ReceptionBilling />} />
+                                    </Route>
+
+                                    <Route element={<RoleRoute roles={['Receptionist', 'Admin']} />}>
                                         <Route path="/reception/change-requests" element={<ReceptionChangeRequests />} />
                                     </Route>
 

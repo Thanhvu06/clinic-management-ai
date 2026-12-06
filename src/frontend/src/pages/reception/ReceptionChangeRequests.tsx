@@ -59,6 +59,8 @@ export const ReceptionChangeRequests: React.FC = () => {
     const [page, setPage] = useState(1);
     const [statusFilter, setStatusFilter] = useState(() => new URLSearchParams(window.location.search).get('status') === 'Pending' ? 'Pending' : '');
     const [typeFilter, setTypeFilter] = useState('');
+    const [linkedAppointmentId] = useState(() => Number(new URLSearchParams(window.location.search).get('appointmentId')));
+    const isAppointmentLink = Number.isSafeInteger(linkedAppointmentId) && linkedAppointmentId > 0;
     const [linkedRequestId] = useState(() => Number(new URLSearchParams(window.location.search).get('requestId')));
     const [linkError, setLinkError] = useState('');
     const [linkAttempt, setLinkAttempt] = useState(0);
@@ -82,6 +84,7 @@ export const ReceptionChangeRequests: React.FC = () => {
             });
             if (statusFilter) params.append('status', statusFilter);
             if (typeFilter) params.append('requestType', typeFilter);
+            if (isAppointmentLink) params.append('appointmentId', String(linkedAppointmentId));
 
             const res = await axiosClient.get<unknown, ApiResponse<ChangeRequestPagedResult>>(`/reception/change-requests?${params.toString()}`);
             if (res.success && res.data) {
@@ -96,7 +99,7 @@ export const ReceptionChangeRequests: React.FC = () => {
         } finally {
             setLoading(false);
         }
-    }, [page, statusFilter, typeFilter]);
+    }, [page, statusFilter, typeFilter, isAppointmentLink, linkedAppointmentId]);
 
     useEffect(() => {
         fetchRequests();
@@ -230,7 +233,7 @@ export const ReceptionChangeRequests: React.FC = () => {
             {linkError && <InlineError title="Không mở được yêu cầu đổi lịch" message={linkError} onRetry={() => { setLinkError(''); setLinkAttempt(value => value + 1); }} />}
             <PageHeader title="Yêu cầu đổi/hủy lịch" actions={<Button onClick={() => fetchRequests()} icon={<RefreshCw size={14} />}>Làm mới</Button>} />
             <div className={styles.filters}><Select className={styles.filterSelect} aria-label="Loại yêu cầu" value={typeFilter} onChange={value => { setTypeFilter(value); setPage(1); }} options={[{value:'',label:'Tất cả loại yêu cầu'},{value:'Reschedule',label:'Đổi lịch'},{value:'Cancellation',label:'Hủy lịch'}]} /><Select className={styles.filterSelect} aria-label="Trạng thái" value={statusFilter} onChange={value => { setStatusFilter(value); setPage(1); }} options={[{value:'',label:'Tất cả trạng thái'},{value:'Pending',label:'Chờ xử lý'},{value:'Approved',label:'Đã duyệt'},{value:'Rejected',label:'Đã từ chối'},{value:'Withdrawn',label:'Đã rút'},{value:'Expired',label:'Hết hạn xử lý'}]} /></div>
-            {error ? <InlineError title="" message={error} onRetry={() => fetchRequests()} /> : loading ? <LoadingState message="Đang tải dữ liệu..." /> : requests.length === 0 ? <EmptyState title="Không tìm thấy yêu cầu nào." /> : <div className={styles.tableScroll}><DataTable columns={columns} data={requests} keyExtractor={req => req.id} /></div>}
+            {error ? <InlineError title="" message={error} onRetry={() => fetchRequests()} /> : loading ? <LoadingState message="Đang tải dữ liệu..." /> : requests.length === 0 ? <EmptyState title={isAppointmentLink ? "Lịch hẹn này chưa có yêu cầu phù hợp." : "Không tìm thấy yêu cầu nào."} /> : <div className={styles.tableScroll}><DataTable columns={columns} data={requests} keyExtractor={req => req.id} /></div>}
             <div className={styles.pagination}><div className={styles.secondaryText}>Trang {page} / {totalPages} (Tổng cộng: {totalItems} yêu cầu)</div><div className={styles.paginationActions}><Button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page <= 1 || loading}>Trước</Button><Button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page >= totalPages || loading}>Sau</Button></div></div>
             {modal.isOpen && modal.req && <Modal open width={620} className={styles.detailModal} onCancel={() => setModal({isOpen:false,req:null})} mask={{closable:false}} keyboard={false} title={<>Chi tiết yêu cầu {translateType(modal.req.requestType)} #{modal.req.id}</>} footer={modal.req.status === 'Pending' ? <><Button danger onClick={() => handleAction('reject')} disabled={actionLoading} icon={<XCircle size={18} />}>Từ chối yêu cầu</Button><Button type="primary" onClick={() => handleAction(modal.req?.requestType === 'Reschedule' ? 'approve-reschedule' : 'approve-cancellation')} disabled={actionLoading} icon={<CheckCircle size={18} />}>Duyệt {modal.req.requestType === 'Reschedule' ? 'đổi lịch' : 'hủy lịch'}</Button></> : <div className={styles.resolvedFooter}><div>Trạng thái: {translateStatus(modal.req.status)}</div><Button onClick={() => setModal({isOpen:false,req:null})}>Đóng</Button></div>}>
                 {aptLoading ? <LoadingState message="Đang tải thông tin lịch khám..." /> : appointmentInfo ? <div className={styles.appointmentPanel}><div className={styles.sectionTitle}>Thông tin bệnh nhân</div><div><span className={styles.secondaryText}>Tên:</span> <strong>{appointmentInfo.patientName}</strong> {appointmentInfo.patientPhone ? <>- <span className={styles.secondaryText}>SĐT:</span> {appointmentInfo.patientPhone}</> : null}</div><hr className={styles.divider} /><div className={styles.sectionTitle}>Lịch hiện tại</div><div><span className={styles.secondaryText}>Bác sĩ:</span> {appointmentInfo.doctorName} ({appointmentInfo.specialtyName})</div><div><span className={styles.secondaryText}>Thời gian:</span> <strong>{formatDateOnly(appointmentInfo.appointmentDate)}</strong> ({appointmentInfo.startTime?.substring(0,5)} - {appointmentInfo.endTime?.substring(0,5)})</div></div> : modal.req.patientName ? <div className={styles.appointmentPanel}><div className={styles.sectionTitle}>Thông tin lịch hẹn {modal.req.appointmentCode || modal.req.appointmentId}</div><div><span className={styles.secondaryText}>Bệnh nhân:</span> <strong>{modal.req.patientName}</strong></div><div><span className={styles.secondaryText}>Bác sĩ:</span> {modal.req.doctorName} ({modal.req.specialtyName})</div><div><span className={styles.secondaryText}>Thời gian hiện tại:</span> <strong>{formatDateOnly(modal.req.currentSlotDate)}</strong> ({modal.req.currentStartTime?.substring(0,5)} - {modal.req.currentEndTime?.substring(0,5)})</div></div> : null}

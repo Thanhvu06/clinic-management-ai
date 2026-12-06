@@ -107,6 +107,7 @@ public class MedicineService : IMedicineService
 
     public async Task<MedicineDto> CreateMedicineAsync(CreateMedicineDto dto)
     {
+        var unitPrice = RequirePositivePrice(dto.UnitPrice);
         var codeExists = await _dbContext.Medicines.AnyAsync(m => m.Code == dto.Code.Trim());
         if (codeExists) throw new BusinessException("DUPLICATE_CODE", "Mã thuốc này đã tồn tại trong danh mục.");
 
@@ -117,7 +118,7 @@ public class MedicineService : IMedicineService
             Unit = dto.Unit.Trim(),
             StockQuantity = dto.StockQuantity,
             ReorderLevel = dto.ReorderLevel,
-            UnitPrice = dto.UnitPrice,
+            UnitPrice = unitPrice,
             IsActive = dto.IsActive,
             CreatedAt = DateTime.UtcNow
         };
@@ -150,16 +151,25 @@ public class MedicineService : IMedicineService
         var medicine = await _dbContext.Medicines.FirstOrDefaultAsync(m => m.Id == id);
         if (medicine == null) throw new NotFoundException("Thuốc không tồn tại.");
 
+        var unitPrice = RequirePositivePrice(dto.UnitPrice);
         medicine.Name = dto.Name.Trim();
         await ApplyCatalogFieldsAsync(medicine, dto);
         medicine.Unit = dto.Unit.Trim();
         medicine.ReorderLevel = dto.ReorderLevel;
-        medicine.UnitPrice = dto.UnitPrice;
+        medicine.UnitPrice = unitPrice;
         medicine.IsActive = dto.IsActive;
         medicine.UpdatedAt = DateTime.UtcNow;
 
         await _dbContext.SaveChangesAsync();
         return await GetMedicineByIdAsync(medicine.Id);
+    }
+
+    private static decimal RequirePositivePrice(decimal? unitPrice)
+    {
+        if (unitPrice is null or < 0.01m)
+            throw new BusinessException("INVALID_MEDICINE_PRICE", "Đơn giá bán phải lớn hơn 0 (tối thiểu 0,01 VNĐ).");
+
+        return unitPrice.Value;
     }
 
     public async Task ToggleMedicineStatusAsync(long id)
