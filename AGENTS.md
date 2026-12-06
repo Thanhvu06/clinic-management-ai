@@ -27,7 +27,7 @@ Chỉ sửa khi prompt mở khóa rõ ràng. Đường dẫn dưới đây tính
 
 - Giao diện theo docs/ui/DESIGN.md.
 - Dùng antd và token `--cc-*`; không mã màu hex, không thêm `style={{}}` mới.
-- Code mới không dùng `Row`, `Col`, `Grid`, `Tabs`, `List`, `DatePicker`; ô ngày dùng `<Input type="date">`.
+- Code mới không dùng `Row`, `Col`, `Grid`, `Tabs`, `List`, `DatePicker`; ô ngày dùng `DateField` (`src/frontend/src/components/common/DateField.tsx`): hiển thị `dd/MM/yyyy`, giá trị gửi API là ISO `yyyy-MM-dd`; không dùng `type="date"` (test quét `dateFieldOutOfRange.test.tsx` chặn).
 - Nút bận dùng `disabled` và đổi chữ, không dùng `loading`.
 - Tách riêng trạng thái đang tải, lỗi có nút thử lại bằng `InlineError`, và rỗng.
 - `Alert` dùng `title`. Ngày hiển thị `dd/MM/yyyy` qua `formatDateOnly`; lỗi API qua `getApiErrorMessage`.
