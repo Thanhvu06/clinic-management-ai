@@ -159,7 +159,7 @@ public static partial class SurveyDatasetSeed
             var upcoming = date > state.Today;
             var registration = new HealthPackageRegistration
             {
-                RegistrationCode = Code(state, "REG", date, 8), PatientId = patient.Id, HealthPackageId = package.Id, PreferredDate = date,
+                RegistrationCode = Code(state, "REG", date, 8), PatientId = patient.Id, HealthPackageId = package.Id, PackagePrice = package.Price, PreferredDate = date,
                 ContactPhone = patient.PhoneNumber ?? "0900000000", Note = upcoming ? "Ưu tiên khám buổi sáng" : null,
                 Status = upcoming ? HealthPackageRegistrationStatus.Pending : HealthPackageRegistrationStatus.Confirmed,
                 CreatedAt = upcoming ? state.Utc(state.NowVn.AddHours(-5)) : RealisticDevelopmentSeed.At(state.Clock, date.AddDays(-3), 10, 15)

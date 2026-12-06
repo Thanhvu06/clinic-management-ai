@@ -5,13 +5,13 @@
 ## Đăng nhập/đăng ký
 
 - Vai trò: Khách; mọi tài khoản.
-- Trang frontend: [Login.tsx](../src/frontend/src/pages/Login.tsx), [Register.tsx](../src/frontend/src/pages/Register.tsx).
-- API frontend: [axiosClient.ts](../src/frontend/src/api/axiosClient.ts).
+- Trang frontend: [Login.tsx](../src/frontend/src/pages/Login.tsx), [Register.tsx](../src/frontend/src/pages/Register.tsx), [ChangePasswordModal.tsx](../src/frontend/src/components/account/ChangePasswordModal.tsx) (mục Đổi mật khẩu trong menu tài khoản).
+- API frontend: [axiosClient.ts](../src/frontend/src/api/axiosClient.ts), [accountPasswordApi.ts](../src/frontend/src/api/accountPasswordApi.ts).
 - Controller: [AuthController.cs](../src/backend/ClinicManagement.Api/Controllers/AuthController.cs).
-- Endpoint chính: `POST /api/v1/auth/register`; `POST /api/v1/auth/login`; `GET /api/v1/auth/me`.
-- Service/policy: [AuthenticationService.cs](../src/backend/ClinicManagement.Infrastructure/Authentication/AuthenticationService.cs).
+- Endpoint chính: `POST /api/v1/auth/register`; `POST /api/v1/auth/login`; `GET /api/v1/auth/me`; `POST /api/v1/auth/change-password`.
+- Service/policy: [AuthenticationService.cs](../src/backend/ClinicManagement.Infrastructure/Authentication/AuthenticationService.cs), [PasswordManagementService.cs](../src/backend/ClinicManagement.Infrastructure/Authentication/PasswordManagementService.cs), [SessionStamp.cs](../src/backend/ClinicManagement.Infrastructure/Authentication/SessionStamp.cs) (JWT mang security stamp; đổi/đặt lại mật khẩu thu hồi token cũ).
 - Entity / bảng chính: ApplicationUser / AspNetUsers; Patient / Patients.
-- Test chính: [AuthTests.cs](../src/backend/ClinicManagement.IntegrationTests/AuthTests.cs).
+- Test chính: [AuthTests.cs](../src/backend/ClinicManagement.IntegrationTests/AuthTests.cs), [PasswordManagementTests.cs](../src/backend/ClinicManagement.IntegrationTests/PasswordManagementTests.cs).
 
 ## Đặt lịch và kiểm tra lịch trống
 
@@ -165,7 +165,7 @@
 - Endpoint chính: `GET /api/v1/health-packages`; `POST /api/v1/patient/health-package-registrations`; `POST /api/v1/reception/health-package-registrations/{id}/confirm`.
 - Service/policy: [HealthPackageService.cs](../src/backend/ClinicManagement.Infrastructure/HealthPackages/HealthPackageService.cs), [HealthPackageRegistrationService.cs](../src/backend/ClinicManagement.Infrastructure/HealthPackages/HealthPackageRegistrationService.cs).
 - Entity / bảng chính: HealthPackage / HealthPackages; HealthPackageRegistration / HealthPackageRegistrations.
-- Test chính: [PackagePhoneAndLeaveGuardsTests.cs](../src/backend/ClinicManagement.IntegrationTests/PackagePhoneAndLeaveGuardsTests.cs).
+- Test chính: [PackagePhoneAndLeaveGuardsTests.cs](../src/backend/ClinicManagement.IntegrationTests/PackagePhoneAndLeaveGuardsTests.cs), [HealthPackagePriceRulesTests.cs](../src/backend/ClinicManagement.IntegrationTests/HealthPackagePriceRulesTests.cs), [HealthPackagePriceSnapshotTests.cs](../src/backend/ClinicManagement.IntegrationTests/HealthPackagePriceSnapshotTests.cs) (đăng ký lưu giá lúc đăng ký: cột `PackagePrice`).
 
 ## Thanh toán/hóa đơn
 
@@ -194,8 +194,8 @@
 - Vai trò: Admin; các vai trò khác chỉ truy cập danh mục theo controller.
 - Trang frontend: [AdminUsers.tsx](../src/frontend/src/pages/admin/AdminUsers.tsx), [AdminFacilities.tsx](../src/frontend/src/pages/admin/AdminFacilities.tsx), [AdminAuditLogs.tsx](../src/frontend/src/pages/admin/AdminAuditLogs.tsx), [AdminBilling.tsx](../src/frontend/src/pages/admin/AdminBilling.tsx).
 - API frontend: [organizationApi.ts](../src/frontend/src/api/organizationApi.ts), [billingApi.ts](../src/frontend/src/api/billingApi.ts), [axiosClient.ts](../src/frontend/src/api/axiosClient.ts).
-- Controller: [AdminController.cs](../src/backend/ClinicManagement.Api/Controllers/AdminController.cs), [AdminStaffAssignmentsController.cs](../src/backend/ClinicManagement.Api/Controllers/AdminStaffAssignmentsController.cs), [FacilitiesController.cs](../src/backend/ClinicManagement.Api/Controllers/Organization/FacilitiesController.cs), [DepartmentsController.cs](../src/backend/ClinicManagement.Api/Controllers/Organization/DepartmentsController.cs), [HospitalRoomsController.cs](../src/backend/ClinicManagement.Api/Controllers/Organization/HospitalRoomsController.cs), [BedsController.cs](../src/backend/ClinicManagement.Api/Controllers/Organization/BedsController.cs).
-- Endpoint chính: `GET /api/v1/admin/stats`; `GET /api/v1/admin/audit-logs`; `POST /api/v1/admin/users`; `POST /api/v1/admin/staff-assignments`; `GET /api/v1/facilities`.
+- Controller: [AdminController.cs](../src/backend/ClinicManagement.Api/Controllers/AdminController.cs), [AdminStaffAssignmentsController.cs](../src/backend/ClinicManagement.Api/Controllers/AdminStaffAssignmentsController.cs), [AdminUserPasswordController.cs](../src/backend/ClinicManagement.Api/Controllers/AdminUserPasswordController.cs), [FacilitiesController.cs](../src/backend/ClinicManagement.Api/Controllers/Organization/FacilitiesController.cs), [DepartmentsController.cs](../src/backend/ClinicManagement.Api/Controllers/Organization/DepartmentsController.cs), [HospitalRoomsController.cs](../src/backend/ClinicManagement.Api/Controllers/Organization/HospitalRoomsController.cs), [BedsController.cs](../src/backend/ClinicManagement.Api/Controllers/Organization/BedsController.cs).
+- Endpoint chính: `GET /api/v1/admin/stats`; `GET /api/v1/admin/audit-logs`; `POST /api/v1/admin/users`; `POST /api/v1/admin/users/{id}/reset-password`; `POST /api/v1/admin/staff-assignments`; `GET /api/v1/facilities`.
 - Service/policy: [AdminUserService.cs](../src/backend/ClinicManagement.Infrastructure/Admin/AdminUserService.cs), [OrganizationService.cs](../src/backend/ClinicManagement.Infrastructure/Organization/OrganizationService.cs), [FacilityAuthorizationService.cs](../src/backend/ClinicManagement.Infrastructure/Common/FacilityAuthorizationService.cs).
 - Entity / bảng chính: ApplicationUser / AspNetUsers; Facility / Facilities; Department / Departments; Room / Rooms; StaffFacilityAssignment / StaffFacilityAssignments; SystemAuditLog / SystemAuditLogs.
 - Test chính: [AdminTests.cs](../src/backend/ClinicManagement.IntegrationTests/AdminTests.cs), [OrganizationHierarchyTests.cs](../src/backend/ClinicManagement.IntegrationTests/OrganizationHierarchyTests.cs), [AuditAuthorizationTests.cs](../src/backend/ClinicManagement.IntegrationTests/AuditAuthorizationTests.cs).

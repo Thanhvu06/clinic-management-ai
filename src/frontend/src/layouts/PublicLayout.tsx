@@ -9,10 +9,11 @@ import { AppointmentLookupModal } from '../components/AppointmentLookupModal';
 import {
     ShieldPlus, Menu, X,
     UserCircle, Calendar, FileText, Pill, LogOut, ChevronDown, PackageCheck, Bell, Receipt,
-    FlaskConical
+    FlaskConical, KeyRound
 } from 'lucide-react';
 import { NotificationBell } from '../components/common/NotificationBell';
 import { LinkButton } from '../components/common/LinkButton';
+import { ChangePasswordModal } from '../components/account/ChangePasswordModal';
 
 const navItems = [
     { to: '/specialties', label: 'Chuyên khoa' },
@@ -31,6 +32,7 @@ export const PublicLayout: React.FC = () => {
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [isLookupModalOpen, setIsLookupModalOpen] = useState(false);
     const [isStaffAiModalOpen, setIsStaffAiModalOpen] = useState(false);
+    const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
 
     const handleLogout = () => {
@@ -167,6 +169,10 @@ export const PublicLayout: React.FC = () => {
                                                     <UserCircle size={18} /> Về bàn làm việc
                                                 </Link>
                                             )}
+                                            <button type="button" className={styles.dropdownItem}
+                                                onClick={() => { setIsDropdownOpen(false); setIsChangePasswordOpen(true); }}>
+                                                <KeyRound size={18} /> Đổi mật khẩu
+                                            </button>
                                             <button onClick={handleLogout} className={`${styles.dropdownItem} ${styles.logout}`}>
                                                 <LogOut size={18} /> Đăng xuất
                                             </button>
@@ -292,6 +298,8 @@ export const PublicLayout: React.FC = () => {
                     <span>Trợ lý AI chỉ gợi ý chuyên khoa để tham khảo, không thay thế chẩn đoán của bác sĩ.</span>
                 </div>
             </footer>
+
+            {isAuthenticated && isChangePasswordOpen && <ChangePasswordModal open onClose={() => setIsChangePasswordOpen(false)} />}
 
             {isStaffAiModalOpen && (
                 <div className={styles.overlay1}>

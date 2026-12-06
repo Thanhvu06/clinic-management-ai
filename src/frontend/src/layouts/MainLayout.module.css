@@ -150,6 +150,25 @@
     flex-shrink: 0;
 }
 
+.accountBtn {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: var(--cc-color-text-on-dark-muted);
+    cursor: pointer;
+    padding: var(--cc-space-xs);
+    min-height: 0;
+    border-radius: var(--cc-radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.accountBtn:hover {
+    color: var(--cc-color-text-on-dark);
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
 .logoutBtn:hover {
     color: #EF4444;
     background-color: rgba(239, 68, 68, 0.15);

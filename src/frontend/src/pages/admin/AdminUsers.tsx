@@ -7,6 +7,8 @@ import { Alert, Button, Form, Input, Modal, Select, Tag, Typography } from 'antd
 import { PageHeader, FilterBar, DataTable, Pagination, EmptyState, LoadingState, InlineError } from '../../components/common';
 import styles from './AdminUsers.module.css';
 import { useDialog } from '../../contexts/DialogContext';
+import { useCurrentUserId } from '../../auth/AuthContext';
+import { AdminResetPasswordModal, type ResetPasswordTarget } from '../../components/account/AdminResetPasswordModal';
 interface UserDto {
     id: string;
     email: string;
@@ -19,6 +21,8 @@ interface UserDto {
 
 export const AdminUsers: React.FC = () => {
     const { showAlert, showConfirm } = useDialog();
+    const currentUserId = useCurrentUserId();
+    const [resetTarget, setResetTarget] = useState<ResetPasswordTarget | null>(null);
     const [users, setUsers] = useState<UserDto[]>([]);
     const [totalItems, setTotalItems] = useState(0);
     const [page, setPage] = useState(1);
@@ -157,14 +161,23 @@ export const AdminUsers: React.FC = () => {
                             { header: 'Thông tin liên hệ', className: styles.userSecondaryCol, accessor: user => <div className={styles.userContact}><div className={styles.userEmail} title={user.email}>{user.email}</div><Typography.Text type="secondary">{user.phoneNumber}</Typography.Text></div> },
                             { header: 'Vai trò', accessor: user => <div className={styles.userRoles}>{user.roles.map(role => <Tag key={role}>{translateRole(role)}</Tag>)}</div> },
                             { header: 'Trạng thái', className: styles.userSecondaryCol, accessor: user => <Tag color={user.isActive ? 'success' : 'error'}>{user.isActive ? 'Đang hoạt động' : 'Đã khóa'}</Tag> },
-                            { header: 'Thao tác', align: 'right', accessor: user => <Button size="small" type="text"
+                            { header: 'Thao tác', align: 'right', accessor: user => <div className={styles.userRowActions}>
+                                <Button size="small" type="text" disabled={user.id === currentUserId}
+                                    title={user.id === currentUserId ? 'Dùng mục Đổi mật khẩu để đổi mật khẩu của chính bạn' : ''}
+                                    onClick={() => setResetTarget({ id: user.id, fullName: user.fullName, email: user.email })}>Đặt lại mật khẩu</Button>
+                                <Button size="small" type="text"
                                 onClick={() => toggleStatus(user.id, user.isActive)} disabled={user.roles.includes('Admin')}
-                                title={user.roles.includes('Admin') ? 'Không thể khóa tài khoản quản trị viên' : ''}>{user.isActive ? 'Khóa' : 'Mở khóa'}</Button> }
+                                title={user.roles.includes('Admin') ? 'Không thể khóa tài khoản quản trị viên' : ''}>{user.isActive ? 'Khóa' : 'Mở khóa'}</Button>
+                            </div> }
                         ]} />
                     </div>
                     <Pagination page={page} totalPages={Math.ceil(totalItems / pageSize)} totalRecords={totalItems} onPageChange={setPage} />
                 </>}
             {!loading && !loadError && <div className={styles.userTotal}>Tổng cộng: {totalItems} tài khoản</div>}
+            <AdminResetPasswordModal target={resetTarget} onClose={() => setResetTarget(null)} onDone={target => {
+                setResetTarget(null);
+                showAlert(`Đã đặt lại mật khẩu cho ${target.fullName}. Các phiên đăng nhập của tài khoản đã bị đăng xuất.`, 'Thành công', 'success');
+            }} />
             <Modal title="Tạo tài khoản nhân sự" open={isCreateModalOpen} footer={null} destroyOnHidden
                 onCancel={() => { if (!formLoading) setIsCreateModalOpen(false); }} mask={{ closable: !formLoading }} closable={!formLoading} keyboard={!formLoading}>
                 {formError && <Alert className={styles.userFormError} type="error" title={formError} showIcon />}

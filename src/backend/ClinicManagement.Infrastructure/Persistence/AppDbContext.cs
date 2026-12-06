@@ -122,6 +122,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
         builder.Entity<HealthPackageRegistration>(b =>
         {
             b.HasIndex(r => r.RegistrationCode).IsUnique();
+            b.Property(r => r.PackagePrice).HasPrecision(18, 2);
             b.HasIndex(r => r.PatientId);
             b.HasIndex(r => r.Status);
             b.HasOne(r => r.HealthPackage)

@@ -206,7 +206,7 @@ internal static class ExpiryDemoSeed
         var patient = DemoRevenueDevelopmentSeed.PickPatient(patients, package, date, purchases, 0);
         db.HealthPackageRegistrations.Add(new HealthPackageRegistration
         {
-            RegistrationCode = BusinessDisplay.RandomCode("REG", date, 8), HealthPackageId = package.Id, PatientId = patient.Id,
+            RegistrationCode = BusinessDisplay.RandomCode("REG", date, 8), HealthPackageId = package.Id, PackagePrice = package.Price, PatientId = patient.Id,
             PreferredDate = date, ContactPhone = patient.PhoneNumber ?? "0900000000", CreatedAt = at
         });
         var leaveDate = db.OperatingHours.IsTwentyFourSeven ? clock.VietnamToday.AddDays(2) : date;

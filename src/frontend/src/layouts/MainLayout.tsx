@@ -8,7 +8,7 @@ import {
     LayoutDashboard, CalendarDays, CalendarCheck,
     History, Users, Stethoscope,
     ShieldPlus, LogOut, Menu as MenuIcon, X, ShieldAlert, Pill, Package, Calendar,
-    Receipt, TrendingUp, FlaskConical, Building2, UserPlus, Timer, MessageSquareWarning
+    Receipt, TrendingUp, FlaskConical, Building2, UserPlus, Timer, MessageSquareWarning, KeyRound
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { NotificationBell } from '../components/common/NotificationBell';
@@ -17,6 +17,7 @@ import { RoleCopilotPanel } from '../components/RoleCopilotPanel';
 import { COPILOT_ROLE_CONFIG } from '../components/copilot/copilotConfig';
 import { CopilotResourceProvider } from '../components/copilot/copilotResourceContext';
 import { layout } from '../theme/tokens';
+import { ChangePasswordModal } from '../components/account/ChangePasswordModal';
 
 interface NavEntry {
     to: string;
@@ -83,6 +84,7 @@ export const MainLayout: React.FC = () => {
     const navigate = useNavigate();
     const location = useLocation();
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
 
     const handleLogout = () => {
         logout();
@@ -180,6 +182,15 @@ export const MainLayout: React.FC = () => {
                     </div>
                     <button
                         type="button"
+                        className={styles.accountBtn}
+                        onClick={() => setIsChangePasswordOpen(true)}
+                        title="Đổi mật khẩu"
+                        aria-label="Đổi mật khẩu"
+                    >
+                        <KeyRound size={16} />
+                    </button>
+                    <button
+                        type="button"
                         className={styles.logoutBtn}
                         onClick={handleLogout}
                         title="Đăng xuất khỏi hệ thống"
@@ -233,6 +244,7 @@ export const MainLayout: React.FC = () => {
                     </Layout.Content>
                     {user?.role && Object.hasOwn(COPILOT_ROLE_CONFIG, user.role) && <RoleCopilotPanel />}
                 </CopilotResourceProvider>
+                {isChangePasswordOpen && <ChangePasswordModal open onClose={() => setIsChangePasswordOpen(false)} />}
             </Layout>
         </Layout>
         </WorkRemindersProvider>

@@ -16,3 +16,4 @@
 .userRoles { display: flex; flex-wrap: wrap; gap: var(--cc-space-xxs); }
 .userFormError, .userRoleNotice { margin-bottom: var(--cc-space-md); }
 .userFormActions { display: flex; justify-content: flex-end; gap: var(--cc-space-xs); }
+.userRowActions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--cc-space-xxs); }

@@ -401,7 +401,7 @@ public partial class BillingService : IBillingService
         if (existingActiveInvoice)
             throw new BusinessException("INVOICE_ALREADY_EXISTS", "Đăng ký gói khám này đã có hóa đơn đang hoạt động (chưa hủy).");
 
-        var packagePrice = registration.HealthPackage.Price;
+        var packagePrice = registration.PackagePrice;
         if (packagePrice <= 0)
             throw new BusinessException("FEE_NOT_CONFIGURED", "Gói khám chưa được cấu hình mức giá hợp lệ. Vui lòng liên hệ quản trị viên.");
 

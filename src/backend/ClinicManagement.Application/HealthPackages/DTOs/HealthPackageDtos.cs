@@ -35,13 +35,12 @@ public class CreateHealthPackageRequest
     [Required]
     public string Description { get; set; } = string.Empty;
 
-    [Range(0, 1000000000)]
-    public decimal Price { get; set; }
+    public decimal? Price { get; set; }
 
     [StringLength(500)]
     public string? ImageUrl { get; set; }
 
-    public List<string> IncludedServices { get; set; } = new();
+    public List<string>? IncludedServices { get; set; } = new();
 }
 
 public class UpdateHealthPackageRequest
@@ -57,13 +56,12 @@ public class UpdateHealthPackageRequest
     [Required]
     public string Description { get; set; } = string.Empty;
 
-    [Range(0, 1000000000)]
-    public decimal Price { get; set; }
+    public decimal? Price { get; set; }
 
     [StringLength(500)]
     public string? ImageUrl { get; set; }
 
-    public List<string> IncludedServices { get; set; } = new();
+    public List<string>? IncludedServices { get; set; } = new();
 
     public bool IsActive { get; set; } = true;
 }

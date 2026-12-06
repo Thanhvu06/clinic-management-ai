@@ -13,11 +13,13 @@ public class AuthController : ControllerBase
 {
     private readonly IAuthenticationService _authService;
     private readonly ICurrentUserService _currentUserService;
+    private readonly IPasswordManagementService _passwordService;
 
-    public AuthController(IAuthenticationService authService, ICurrentUserService currentUserService)
+    public AuthController(IAuthenticationService authService, ICurrentUserService currentUserService, IPasswordManagementService passwordService)
     {
         _authService = authService;
         _currentUserService = currentUserService;
+        _passwordService = passwordService;
     }
 
     [HttpPost("register")]
@@ -46,6 +48,19 @@ public class AuthController : ControllerBase
 
         var user = await _authService.GetCurrentUserAsync(userId.Value);
         return Ok(ApiResponse<UserDto>.Ok(user, "Thao tác thành công"));
+    }
+
+    [Authorize]
+    [HttpPost("change-password")]
+    [EnableRateLimiting("AuthPolicy")]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
+    {
+        var userId = _currentUserService.UserId;
+        if (userId == null)
+            return Unauthorized(new ApiErrorResponse { ErrorCode = "UNAUTHORIZED", Message = "Chưa đăng nhập" });
+
+        var session = await _passwordService.ChangePasswordAsync(userId.Value, request);
+        return Ok(ApiResponse<AuthResponse>.Ok(session, "Đổi mật khẩu thành công. Các phiên đăng nhập khác đã bị đăng xuất."));
     }
 
     [Authorize]

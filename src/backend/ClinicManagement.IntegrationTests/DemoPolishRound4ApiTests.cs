@@ -95,6 +95,7 @@ public class DemoPolishRound4ApiTests(CustomWebApplicationFactory factory) : Int
         var registration = new HealthPackageRegistration
         {
             RegistrationCode = $"REG-{Guid.NewGuid():N}", PatientId = Patient1EntityId, HealthPackageId = PackageEntityId,
+            PackagePrice = (await db.HealthPackages.FindAsync(PackageEntityId))!.Price,
             PreferredDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(2)), ContactPhone = "0901234567", Status = HealthPackageRegistrationStatus.Confirmed
         };
         db.HealthPackageRegistrations.Add(registration);
