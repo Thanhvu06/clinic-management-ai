@@ -181,6 +181,7 @@ describe('Medicine detail entry points', () => {
         if (mode === 'create') {
             fireEvent.change(screen.getByLabelText('Mã thuốc (*)'), { target: { value: 'DETAIL502' } });
             fireEvent.change(screen.getByLabelText('Tên thuốc (*)'), { target: { value: 'New detail' } });
+            fireEvent.change(screen.getByLabelText('Đơn giá bán (VNĐ)'), { target: { value: '5000' } });
         }
         const expected: Record<string, string> = {};
         for (const [field, label, max] of monographFields) {

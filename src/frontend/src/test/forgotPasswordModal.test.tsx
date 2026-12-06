@@ -16,10 +16,10 @@ describe('ForgotPasswordModal Component', () => {
         vi.clearAllMocks();
     });
 
-    it('requests token successfully, receives resetToken, and transitions to reset step', async () => {
+    it('ignores a legacy response token and opens the manual reset step', async () => {
         vi.mocked(axiosClient.post).mockResolvedValueOnce({
             success: true,
-            message: 'Nếu email tồn tại trong hệ thống, hướng dẫn đặt lại mật khẩu đã được xử lý.',
+            message: 'Nếu email tồn tại, hướng dẫn đặt lại mật khẩu đã được gửi',
             data: { resetToken: 'demo-reset-token-12345' }
         });
 
@@ -41,15 +41,14 @@ describe('ForgotPasswordModal Component', () => {
         await waitFor(() => {
             expect(screen.getByRole('heading', { name: 'Đặt lại mật khẩu' })).toBeInTheDocument();
             const tokenInput = screen.getByLabelText(/Mã xác thực \(Token\)/i) as HTMLInputElement;
-            expect(tokenInput.value).toBe('demo-reset-token-12345');
+            expect(tokenInput).toHaveValue('');
         });
     });
 
     it('submits reset password payload with trimmed email, token, and new password', async () => {
         vi.mocked(axiosClient.post).mockResolvedValueOnce({
             success: true,
-            message: 'Mã xác thực đã được tạo thành công.',
-            data: { resetToken: '  test-token-abc  ' }
+            message: 'Nếu email tồn tại, hướng dẫn đặt lại mật khẩu đã được gửi'
         });
 
         render(<ForgotPasswordModal isOpen={true} onClose={mockOnClose} />);
@@ -68,6 +67,7 @@ describe('ForgotPasswordModal Component', () => {
             data: null
         });
 
+        fireEvent.change(screen.getByLabelText(/Mã xác thực \(Token\)/i), { target: { value: '  test-token-abc  ' } });
         const newPassInput = screen.getByLabelText(/Mật khẩu mới \(tối thiểu 8 ký tự\)/i);
         const confirmPassInput = screen.getByLabelText(/Xác nhận mật khẩu mới/i);
 
@@ -93,8 +93,7 @@ describe('ForgotPasswordModal Component', () => {
     it('blocks new password with less than 8 characters', async () => {
         vi.mocked(axiosClient.post).mockResolvedValueOnce({
             success: true,
-            message: 'Token created',
-            data: { resetToken: 'token123' }
+            message: 'Nếu email tồn tại, hướng dẫn đặt lại mật khẩu đã được gửi'
         });
 
         render(<ForgotPasswordModal isOpen={true} onClose={mockOnClose} />);
@@ -106,6 +105,7 @@ describe('ForgotPasswordModal Component', () => {
             expect(screen.getByRole('heading', { name: 'Đặt lại mật khẩu' })).toBeInTheDocument();
         });
 
+        fireEvent.change(screen.getByLabelText(/Mã xác thực \(Token\)/i), { target: { value: 'token123' } });
         fireEvent.change(screen.getByLabelText(/Mật khẩu mới \(tối thiểu 8 ký tự\)/i), { target: { value: 'Pass1!' } });
         fireEvent.change(screen.getByLabelText(/Xác nhận mật khẩu mới/i), { target: { value: 'Pass1!' } });
 
@@ -119,8 +119,7 @@ describe('ForgotPasswordModal Component', () => {
     it('blocks reset submission when password confirmation does not match', async () => {
         vi.mocked(axiosClient.post).mockResolvedValueOnce({
             success: true,
-            message: 'Token created',
-            data: { resetToken: 'token123' }
+            message: 'Nếu email tồn tại, hướng dẫn đặt lại mật khẩu đã được gửi'
         });
 
         render(<ForgotPasswordModal isOpen={true} onClose={mockOnClose} />);
@@ -132,6 +131,7 @@ describe('ForgotPasswordModal Component', () => {
             expect(screen.getByRole('heading', { name: 'Đặt lại mật khẩu' })).toBeInTheDocument();
         });
 
+        fireEvent.change(screen.getByLabelText(/Mã xác thực \(Token\)/i), { target: { value: 'token123' } });
         fireEvent.change(screen.getByLabelText(/Mật khẩu mới \(tối thiểu 8 ký tự\)/i), { target: { value: 'ValidPass@123' } });
         fireEvent.change(screen.getByLabelText(/Xác nhận mật khẩu mới/i), { target: { value: 'DifferentPass@456' } });
 
@@ -142,11 +142,10 @@ describe('ForgotPasswordModal Component', () => {
         expect(screen.getByText('Mật khẩu xác nhận không khớp.')).toBeInTheDocument();
     });
 
-    it('handles response without resetToken safely without crashing and stays on request step', async () => {
+    it('shows the generic message and an empty token field when the response contains only the message', async () => {
         vi.mocked(axiosClient.post).mockResolvedValueOnce({
             success: true,
-            message: 'Nếu email tồn tại trong hệ thống, hướng dẫn đặt lại mật khẩu đã được xử lý.',
-            data: { resetToken: null }
+            message: 'Nếu email tồn tại, hướng dẫn đặt lại mật khẩu đã được gửi'
         });
 
         render(<ForgotPasswordModal isOpen={true} onClose={mockOnClose} />);
@@ -158,9 +157,9 @@ describe('ForgotPasswordModal Component', () => {
             expect(axiosClient.post).toHaveBeenCalledTimes(1);
         });
 
-        expect(screen.getByRole('heading', { name: 'Quên mật khẩu' })).toBeInTheDocument();
-        expect(screen.getByLabelText(/Địa chỉ Email tài khoản/i)).toBeInTheDocument();
-        expect(screen.getByText('Nếu email tồn tại trong hệ thống, hướng dẫn đặt lại mật khẩu đã được xử lý.')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Đặt lại mật khẩu' })).toBeInTheDocument();
+        expect(screen.getByLabelText(/Mã xác thực \(Token\)/i)).toHaveValue('');
+        expect(screen.getByText('Nếu email tồn tại, hướng dẫn đặt lại mật khẩu đã được gửi')).toBeInTheDocument();
     });
 
     it('handles API error and displays user-friendly error message', async () => {

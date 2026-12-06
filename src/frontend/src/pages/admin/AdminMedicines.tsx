@@ -9,8 +9,11 @@ import { PageHeader, FilterBar, DataTable, Pagination, StatusBadge, EmptyState, 
 import styles from './AdminMedicines.module.css';
 import { useDialog } from '../../contexts/DialogContext';
 import { MedicineStockCell } from './MedicineStockCell';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 type Medicine = MedicineDto;
+
+const PRICE_ERROR = 'Đơn giá bán phải lớn hơn 0 (tối thiểu 0,01 VNĐ).';
 
 export const AdminMedicines: React.FC = () => {
     const { showAlert } = useDialog();
@@ -36,6 +39,7 @@ export const AdminMedicines: React.FC = () => {
     const [formLoading, setFormLoading] = useState(false);
     const [imageDeleting, setImageDeleting] = useState(false);
     const [formError, setFormError] = useState('');
+    const [priceError, setPriceError] = useState('');
     const [categories, setCategories] = useState<MedicineCategoryDto[]>([]);
     const [selectedImage, setSelectedImage] = useState<File | null>(null);
     const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -118,6 +122,13 @@ export const AdminMedicines: React.FC = () => {
 
     const handleFormSubmit = async () => {
         setFormError('');
+        const unitPrice = modal.data.unitPrice ?? 0;
+        if (!Number.isFinite(unitPrice) || unitPrice < 0.01) {
+            setPriceError(PRICE_ERROR);
+            return;
+        }
+
+        setPriceError('');
         setFormLoading(true);
 
         try {
@@ -131,7 +142,7 @@ export const AdminMedicines: React.FC = () => {
                     name: modal.data.name,
                     unit: modal.data.unit,
                     reorderLevel: Number(modal.data.reorderLevel) || 10,
-                    unitPrice: modal.data.unitPrice !== undefined && modal.data.unitPrice !== null ? Number(modal.data.unitPrice) : null,
+                    unitPrice,
                     isActive: modal.data.isActive ?? true
                 });
                 if (res.success) {
@@ -145,15 +156,15 @@ export const AdminMedicines: React.FC = () => {
                     unit: modal.data.unit,
                     stockQuantity: Number(modal.data.stockQuantity) || 0,
                     reorderLevel: Number(modal.data.reorderLevel) || 10,
-                    unitPrice: modal.data.unitPrice !== undefined && modal.data.unitPrice !== null ? Number(modal.data.unitPrice) : null,
+                    unitPrice,
                     isActive: modal.data.isActive ?? true
                 });
                 if (res.success) {
                     await finishSave(res.data.id, 'Thêm thuốc mới vào danh mục thành công.');
                 }
             }
-        } catch (error: any) {
-            setFormError(error?.message || 'Có lỗi xảy ra khi lưu thông tin thuốc.');
+        } catch (error) {
+            setFormError(getApiErrorMessage(error, 'Có lỗi xảy ra khi lưu thông tin thuốc.'));
         } finally {
             setFormLoading(false);
         }
@@ -179,7 +190,11 @@ export const AdminMedicines: React.FC = () => {
 
     const modalBusy = formLoading || imageDeleting;
     const closeModal = () => { if (!modalBusy) setModal({ isOpen: false, isEdit: false, data: {} }); };
-    const openModal = (data: Partial<Medicine>, isEdit: boolean) => { setFormError(''); setModal({ isOpen: true, isEdit, data }); };
+    const openModal = (data: Partial<Medicine>, isEdit: boolean) => {
+        setFormError('');
+        setPriceError('');
+        setModal({ isOpen: true, isEdit, data });
+    };
 
     return (
         <div className={styles.medicinesPage}>
@@ -221,7 +236,14 @@ export const AdminMedicines: React.FC = () => {
                         <Form.Item label="Tên thuốc (*)" htmlFor="medicineName"><Input id="medicineName" required value={modal.data.name || ''} onChange={e => setModal({ ...modal, data: { ...modal.data, name: e.target.value } })} placeholder="VD: Paracetamol 500mg" /></Form.Item>
                         <Form.Item label="Đơn vị tính (*)" htmlFor="medicineUnit"><Input id="medicineUnit" required value={modal.data.unit || ''} onChange={e => setModal({ ...modal, data: { ...modal.data, unit: e.target.value } })} placeholder="VD: Viên, Vỉ, Chai, Hộp" /></Form.Item>
                         <Form.Item label="Mức cảnh báo hết hàng" htmlFor="medicineReorderLevel"><InputNumber id="medicineReorderLevel" className={styles.medicineNumber} required min={1} value={modal.data.reorderLevel || 10} onChange={value => setModal({ ...modal, data: { ...modal.data, reorderLevel: value ?? 0 } })} /></Form.Item>
-                        <Form.Item label="Đơn giá bán (VNĐ)" htmlFor="medicineUnitPrice"><InputNumber id="medicineUnitPrice" className={styles.medicineNumber} min={0} step={500} value={modal.data.unitPrice ?? null} onChange={value => setModal({ ...modal, data: { ...modal.data, unitPrice: value } })} placeholder="VD: 5000" /></Form.Item>
+                        <Form.Item label="Đơn giá bán (VNĐ)" htmlFor="medicineUnitPrice" required validateStatus={priceError ? 'error' : undefined} help={priceError && <span id="medicineUnitPriceError">{priceError}</span>}>
+                            <InputNumber id="medicineUnitPrice" className={styles.medicineNumber} step={500} aria-required="true"
+                                aria-invalid={!!priceError} aria-describedby={priceError ? 'medicineUnitPriceError' : undefined}
+                                value={modal.data.unitPrice ?? null} onChange={value => {
+                                    setModal({ ...modal, data: { ...modal.data, unitPrice: value } });
+                                    if (value !== null && value >= 0.01) setPriceError('');
+                                }} placeholder="VD: 5000" />
+                        </Form.Item>
                         {!modal.isEdit && <Form.Item label="Số lượng tồn ban đầu" htmlFor="medicineInitialStock"><InputNumber id="medicineInitialStock" className={styles.medicineNumber} min={0} value={modal.data.stockQuantity || 0} onChange={value => setModal({ ...modal, data: { ...modal.data, stockQuantity: value ?? 0 } })} /></Form.Item>}
                     </div>
                     {([

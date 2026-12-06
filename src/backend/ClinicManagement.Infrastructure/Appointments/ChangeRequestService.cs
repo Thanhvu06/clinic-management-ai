@@ -509,13 +509,15 @@ public partial class ChangeRequestService : IChangeRequestService
         return new PagedResult<ChangeRequestDto>(items, totalItems, page, pageSize);
     }
 
-    public async Task<PagedResult<ChangeRequestDto>> GetAllChangeRequestsAsync(string? requestType, string? status, int page, int pageSize)
+    public async Task<PagedResult<ChangeRequestDto>> GetAllChangeRequestsAsync(string? requestType, string? status, int page, int pageSize, long? appointmentId = null)
     {
         var userId = GetUserId();
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
 
         var requests = _dbContext.AppointmentChangeRequests.AsNoTracking();
+        if (appointmentId.HasValue)
+            requests = requests.Where(r => r.AppointmentId == appointmentId.Value);
         if (!await _facilityAuthService.HasFullFacilityAccessAsync(userId))
         {
             var facilities = await _facilityAuthService.GetUserAccessibleFacilityIdsAsync(userId);
