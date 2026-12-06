@@ -24,7 +24,7 @@ public class GeminiAiProvider : IAiSpecialtySuggestionProvider
     public const string CurrentPromptVersion = "2.2.0";
 
     private readonly HttpClient _httpClient;
-    private readonly AiProviderOptions _options;
+    private protected readonly AiProviderOptions _options;
     private readonly ILogger<GeminiAiProvider> _logger;
     private readonly TimeProvider _timeProvider;
     private readonly IAiProviderAttemptBudget? _attemptBudget;
@@ -43,7 +43,7 @@ public class GeminiAiProvider : IAiSpecialtySuggestionProvider
         _attemptBudget = attemptBudget;
     }
 
-    public async Task<List<AiProviderSuggestionResult>> GetSuggestionsFromAiAsync(string symptomDescription, List<WhitelistItemDto> whitelist, CancellationToken cancellationToken = default)
+    public virtual async Task<List<AiProviderSuggestionResult>> GetSuggestionsFromAiAsync(string symptomDescription, List<WhitelistItemDto> whitelist, CancellationToken cancellationToken = default)
     {
         if (!_options.IsEnabled || string.IsNullOrWhiteSpace(_options.ApiKey))
         {
@@ -86,7 +86,7 @@ PATIENT SYMPTOM DESCRIPTION:
 
         var url = $"{_options.ProviderUrl}/v1beta/models/{_options.ModelName}:generateContent";
 
-        var totalBudget = TimeSpan.FromSeconds(Math.Max(1, _options.TimeoutSeconds));
+        var totalBudget = TimeSpan.FromSeconds(Math.Clamp(_options.TimeoutSeconds, 1, 10));
         var totalStart = _timeProvider.GetTimestamp();
         var maxAttempts = Math.Clamp(_options.MaxAttempts, 1, 3);
         var attemptBudget = TimeSpan.FromMilliseconds(Math.Max(100, totalBudget.TotalMilliseconds / maxAttempts));
@@ -159,9 +159,9 @@ PATIENT SYMPTOM DESCRIPTION:
                 if (waitResult == RetryWaitResult.Cancelled || waitResult == RetryWaitResult.NoBudget)
                     return new List<AiProviderSuggestionResult>();
             }
-            catch (HttpRequestException ex)
+            catch (HttpRequestException)
             {
-                _logger.LogWarning(ex, "Network error on AI Provider suggestion attempt {Attempt}/{MaxAttempts}.", attempt + 1, maxAttempts);
+                _logger.LogWarning("Network error on AI Provider suggestion attempt {Attempt}/{MaxAttempts}.", attempt + 1, maxAttempts);
                 if (attempt == maxAttempts - 1)
                     return new List<AiProviderSuggestionResult>();
 
@@ -174,7 +174,7 @@ PATIENT SYMPTOM DESCRIPTION:
         return new List<AiProviderSuggestionResult>();
     }
 
-    public async Task<AiChatProviderResult> ChatWithAiAsync(string message, List<ChatMessageDto> context, List<WhitelistItemDto> whitelist, string clinicContextJson, CancellationToken cancellationToken = default)
+    public virtual async Task<AiChatProviderResult> ChatWithAiAsync(string message, List<ChatMessageDto> context, List<WhitelistItemDto> whitelist, string clinicContextJson, CancellationToken cancellationToken = default)
     {
         if (!_options.IsEnabled || string.IsNullOrWhiteSpace(_options.ApiKey))
         {
@@ -344,7 +344,7 @@ TOOL PLANNER CONTRACT:
 
     public async Task<AiRolePlannerProviderResult> PlanRoleCopilotAsync(AiRolePlannerProviderRequest request, CancellationToken cancellationToken = default)
     {
-        if (!_options.IsEnabled || string.IsNullOrWhiteSpace(_options.ApiKey))
+        if (_options.PatientChatOnly || !_options.IsEnabled || string.IsNullOrWhiteSpace(_options.ApiKey))
         {
             _logger.LogWarning("AI Provider is disabled or API Key is missing.");
             return new AiRolePlannerProviderResult
@@ -514,23 +514,27 @@ SERVER_CONTEXT:
 """;
     }
 
-    private sealed record ChatSendOutcome(string? Body, AiChatProviderResult? Failure, int Attempts);
+    private protected sealed record ChatSendOutcome(string? Body, AiChatProviderResult? Failure, int Attempts);
 
     /// <summary>
     /// Shared bounded HTTP loop for chat and role planning. Only transport and
     /// HTTP-status failures retry; an invalid body is never retried here.
     /// </summary>
-    private async Task<ChatSendOutcome> SendChatPayloadAsync(
+    private protected async Task<ChatSendOutcome> SendChatPayloadAsync(
         string payloadJson,
         string correlationId,
         CancellationToken cancellationToken,
-        IReadOnlySet<string>? schemaPropertyNames = null)
+        IReadOnlySet<string>? schemaPropertyNames = null,
+        bool useInteractions = false)
     {
         var sw = Stopwatch.StartNew();
-        var url = $"{_options.ProviderUrl}/v1beta/models/{_options.ModelName}:generateContent";
-        var totalBudget = TimeSpan.FromSeconds(Math.Max(1, _options.TimeoutSeconds));
+        var providerUrl = _options.ProviderUrl.TrimEnd('/');
+        var url = useInteractions
+            ? $"{providerUrl}/v1beta/interactions"
+            : $"{providerUrl}/v1beta/models/{_options.ModelName}:generateContent";
+        var totalBudget = TimeSpan.FromSeconds(Math.Clamp(_options.TimeoutSeconds, 1, 10));
         var totalStart = _timeProvider.GetTimestamp();
-        var maxAttempts = Math.Clamp(_options.MaxAttempts, 1, 3);
+        var maxAttempts = useInteractions ? 1 : Math.Clamp(_options.MaxAttempts, 1, 3);
         var attemptBudget = TimeSpan.FromMilliseconds(Math.Max(100, totalBudget.TotalMilliseconds / maxAttempts));
         var providerAttempts = 0;
         ChatSendOutcome Fail(AiChatProviderResult failure) => new(null, failure, providerAttempts);
@@ -568,6 +572,7 @@ SERVER_CONTEXT:
                     Content = new StringContent(payloadJson, Encoding.UTF8, "application/json")
                 };
                 requestMessage.Headers.Add("x-goog-api-key", _options.ApiKey);
+                if (useInteractions) requestMessage.Headers.Add("Api-Revision", "2026-05-20");
 
                 using var response = await _httpClient.SendAsync(requestMessage, attemptCts.Token);
                 attemptSw.Stop();
@@ -638,13 +643,13 @@ SERVER_CONTEXT:
                 _logger.LogWarning("[{CorrelationId}] AI Chat Provider attempt {Attempt}/{MaxAttempts} timed out; retrying after {DelayMs}ms.",
                     correlationId, attempt + 1, maxAttempts, (long)delay.TotalMilliseconds);
             }
-            catch (HttpRequestException ex)
+            catch (HttpRequestException)
             {
                 attemptSw.Stop();
                 if (attempt == maxAttempts - 1)
                 {
                     sw.Stop();
-                    _logger.LogError(ex, "[{CorrelationId}] Network error calling AI Chat Provider on final attempt {Attempt} after {ElapsedMs}ms.",
+                    _logger.LogError("[{CorrelationId}] Network error calling AI Chat Provider on final attempt {Attempt} after {ElapsedMs}ms.",
                         correlationId, attempt + 1, sw.ElapsedMilliseconds);
                     return Fail(FailureResult("NetworkError", "Network error connecting to AI provider.", correlationId, retryable: true, providerAttemptCount: providerAttempts));
                 }
@@ -655,13 +660,13 @@ SERVER_CONTEXT:
                     return Fail(CancelledResult(correlationId, providerAttempts));
                 if (waitResult == RetryWaitResult.NoBudget)
                     return Fail(FailureResult("NetworkError", "Network error connecting to AI provider.", correlationId, retryable: true, providerAttemptCount: providerAttempts));
-                _logger.LogWarning(ex, "[{CorrelationId}] Network error calling AI Chat Provider on attempt {Attempt}; retrying after {DelayMs}ms.",
+                _logger.LogWarning("[{CorrelationId}] Network error calling AI Chat Provider on attempt {Attempt}; retrying after {DelayMs}ms.",
                     correlationId, attempt + 1, (long)delay.TotalMilliseconds);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 sw.Stop();
-                _logger.LogError(ex, "[{CorrelationId}] Unexpected error calling AI Chat Provider after {ElapsedMs}ms.",
+                _logger.LogError("[{CorrelationId}] Unexpected error calling AI Chat Provider after {ElapsedMs}ms.",
                     correlationId, sw.ElapsedMilliseconds);
                 return Fail(FailureResult("NetworkError", "Unexpected error calling AI provider.", correlationId, retryable: true, providerAttemptCount: providerAttempts));
             }
@@ -851,13 +856,13 @@ SERVER_CONTEXT:
 
     private AiChatProviderResult CancelledResult(string? correlationId = null, int providerAttemptCount = 0) => FailureResult("Cancelled", "Request was cancelled.", correlationId, providerAttemptCount: providerAttemptCount);
 
-    private static AiChatProviderResult WithAttemptCount(AiChatProviderResult result, int providerAttemptCount)
+    private protected static AiChatProviderResult WithAttemptCount(AiChatProviderResult result, int providerAttemptCount)
     {
         result.ProviderAttemptCount = providerAttemptCount;
         return result;
     }
 
-    private AiChatProviderResult InvalidResponseResult(string correlationId, int providerAttemptCount, AiPlannerValidationDiagnostic diagnostic) =>
+    private protected AiChatProviderResult InvalidResponseResult(string correlationId, int providerAttemptCount, AiPlannerValidationDiagnostic diagnostic) =>
         WithAttemptCount(new AiChatProviderResult
         {
             IsSuccess = false,

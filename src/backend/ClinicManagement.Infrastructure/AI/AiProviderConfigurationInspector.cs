@@ -39,16 +39,16 @@ public sealed class AiProviderConfigurationInspector : IAiProviderConfigurationI
             [nameof(AiProviderOptions.RetryBaseDelayMilliseconds)] = SourceFor("RetryBaseDelayMilliseconds"),
             [nameof(AiProviderOptions.CircuitFailureThreshold)] = SourceFor("CircuitFailureThreshold"),
             [nameof(AiProviderOptions.CircuitCooldownSeconds)] = SourceFor("CircuitCooldownSeconds"),
-            ["ApiKey"] = SourceFor("ApiKey")
+            ["ApiKey"] = options.EnvironmentKeySource ?? SourceFor("ApiKey")
         };
 
         return new AiProviderConfigurationSnapshot
         {
             IsEnabled = options.IsEnabled,
             ProviderName = Limit(options.ProviderName, 64),
-            ModelName = Limit(options.ModelName, 128),
+            ModelName = Limit(options.PatientChatOnly ? options.PatientModelName : options.ModelName, 128),
             ProviderBaseUrl = SafeBaseUrl(options.ProviderUrl),
-            TimeoutSeconds = Math.Max(1, options.TimeoutSeconds),
+            TimeoutSeconds = Math.Clamp(options.TimeoutSeconds, 1, 10),
             MaxAttempts = Math.Clamp(options.MaxAttempts, 1, 3),
             RetryBaseDelayMilliseconds = Math.Clamp(options.RetryBaseDelayMilliseconds, 0, 5000),
             CircuitFailureThreshold = Math.Max(1, options.CircuitFailureThreshold),

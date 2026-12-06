@@ -71,6 +71,10 @@ Worktree lấy từ `origin/main` mới nhất, ví dụ `git worktree add --det
 .\scripts\qa\start-env.ps1 -FrontendPort 5181 -BackendPort 5266 -Database ClinicCare_QA_Survey_20261206 -Worktree .worktrees\webtest-<commit7>
 ```
 
+Gemini mặc định tắt. Giữ QA 5173/5258 ở chế độ nội bộ. Để bật cho web test 5181/5266, thiết lập biến môi trường `GEMINI_API_KEY` trong phiên PowerShell dùng để chạy script hoặc ở cấp người dùng Windows, rồi thêm `-EnableGemini` vào lệnh web test trên. Script chỉ truyền key cho backend và tự dùng chế độ nội bộ nếu key trống. `env.json` ghi trạng thái bật/tắt qua `geminiEnabled`.
+
+Backend khởi động thủ công cho chatbot bệnh nhân dùng `AiProvider__IsEnabled=true`, `AiProvider__PatientChatOnly=true` và `GEMINI_API_KEY`. Chatbot mặc định dùng `gemini-4-hydrogen` qua Interactions API với mức thinking `low`. Có thể đổi model bằng `AiProvider__ModelName`. Thời gian chờ tối đa 10 giây.
+
 Dừng theo PID đã ghi (`-Name` lấy thư mục chạy mới nhất của worktree đó, hoặc truyền `-RunFolder`):
 
 ```powershell

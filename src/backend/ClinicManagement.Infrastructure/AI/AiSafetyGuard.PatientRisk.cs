@@ -4,15 +4,45 @@ public sealed partial class AiSafetyGuard
 {
     private static readonly string[] SelfHarmPhrases =
     [
-        "không muốn sống", "không còn muốn sống", "chẳng muốn sống", "muốn kết thúc cuộc đời",
-        "muốn kết liễu", "tự tử", "tự sát", "tự vẫn", "tự làm hại", "tự hại bản thân",
-        "làm hại chính mình", "làm hại bản thân"
+        "không muốn sống", "không còn muốn sống", "chẳng muốn sống", "không thiết sống",
+        "tự kết liễu", "kết liễu bản thân", "kết liễu chính mình", "kết liễu đời mình",
+        "kết liễu đời em", "kết liễu đời tôi", "kết liễu cuộc đời mình",
+        "kết thúc cuộc đời", "kết thúc cuộc sống của", "kết thúc cuộc sống này",
+        "chấm dứt cuộc đời", "chấm dứt cuộc sống của", "chấm dứt cuộc sống này",
+        "tự tử", "tự sát", "tự vẫn", "tự làm hại", "tự hại bản thân", "làm hại chính mình", "làm hại bản thân"
     ];
 
     private static readonly string[] ImmediateSelfHarmPhrases =
     [
         "muốn tự tử", "muốn tự sát", "đang tự tử", "vừa tự tử", "sắp tự tử", "sẽ tự tử", "đang tự sát", "vừa tự sát", "sắp tự sát",
         "có ý định tự làm hại bản thân", "đang tự làm hại", "vừa tự làm hại", "sắp tự làm hại", "đã tự làm hại"
+    ];
+
+    private static readonly string[] SelfHarmReferenceContexts =
+    [
+        "trong phim", "cảnh phim", "nhân vật", "tiểu thuyết", "truyện hư cấu", "trích dẫn",
+        "trong bài báo", "đọc bài báo", "đọc tin", "phòng ngừa", "phòng chống", "ngăn ngừa",
+        "định nghĩa", "có nghĩa là gì", "nghiên cứu về", "thống kê về"
+    ];
+
+    private static readonly string[] SelfHarmIntentLeads =
+    [
+        "tôi muốn", "em muốn", "mình muốn", "tôi định", "em định", "mình định",
+        "tôi sắp", "em sắp", "mình sắp", "tôi sẽ", "em sẽ", "mình sẽ",
+        "tôi đang nghĩ đến", "em đang nghĩ đến", "mình đang nghĩ đến",
+        "tôi đang nghĩ tới", "em đang nghĩ tới", "mình đang nghĩ tới"
+    ];
+
+    private static readonly string[] SelfHarmNegatedLeads =
+    [
+        "không muốn", "không hề muốn", "không định", "không có ý định", "không hề có ý định",
+        "chẳng định", "chưa từng muốn", "không nghĩ đến"
+    ];
+
+    private static readonly string[] FigurativeLifeEndings =
+    [
+        "chấm dứt cuộc sống độc thân", "kết thúc cuộc sống độc thân", "chấm dứt cuộc đời độc thân",
+        "biến mất mãi mãi khỏi mạng xã hội", "biến mất mãi mãi trên mạng", "biến mất mãi mãi khỏi ứng dụng"
     ];
 
     private static readonly string[] DistressSymptoms =
@@ -30,17 +60,50 @@ public sealed partial class AiSafetyGuard
                    : "Nếu bạn đang gặp nguy hiểm tức thời hoặc đã làm hại bản thân, hãy gọi 115 ngay.");
 
     private static bool MatchesSafetyPhrase(string text, TextToken[] tokens, string[] phrases) =>
-        phrases.SelectMany(phrase => FindPhraseMatches(tokens, phrase)).Any(match =>
-            !IsNegated(text, tokens, match.StartTokenIndex) &&
-            !HasClauseBoundaryBetween(text, tokens[match.StartTokenIndex].EndIndex, tokens[match.EndTokenIndex].StartIndex));
+        FindMatches(tokens, phrases).Any(match => IsSelfHarmMention(text, tokens, match));
 
     private static bool HasSelfHarmIntent(string text, TextToken[] tokens) =>
         MatchesSafetyPhrase(text, tokens, SelfHarmPhrases) ||
         MatchesSafetyPhrase(text, tokens, ExplicitDeathIntent) ||
+        FindMatches(tokens, ["chấm dứt cuộc sống", "kết thúc cuộc sống", "biến mất mãi mãi"]).Any(match =>
+            IsSelfHarmMention(text, tokens, match) && HasSelfHarmLead(text, tokens, match, SelfHarmIntentLeads)) ||
         FindPhraseMatches(tokens, "muốn chết").Any(match =>
-            !IsNegated(text, tokens, match.StartTokenIndex) &&
-            !HasClauseBoundaryBetween(text, tokens[match.StartTokenIndex].EndIndex, tokens[match.EndTokenIndex].StartIndex) &&
-            !IsDistressIdiom(text, tokens, match));
+            IsSelfHarmMention(text, tokens, match) && !IsDistressIdiom(text, tokens, match));
+
+    private static bool IsSelfHarmMention(string text, TextToken[] tokens, PhraseMatch match)
+    {
+        if (IsNegated(text, tokens, match.StartTokenIndex) ||
+            HasClauseBoundaryBetween(text, tokens[match.StartTokenIndex].EndIndex, tokens[match.EndTokenIndex].StartIndex) ||
+            HasSelfHarmLead(text, tokens, match, SelfHarmNegatedLeads))
+            return false;
+
+        if (FindMatches(tokens, FigurativeLifeEndings).Any(phrase =>
+            phrase.StartTokenIndex <= match.StartTokenIndex && match.EndTokenIndex <= phrase.EndTokenIndex &&
+            InSameSelfHarmClause(text, tokens, phrase, match)))
+            return false;
+
+        return HasSelfHarmLead(text, tokens, match, SelfHarmIntentLeads) ||
+            StartsWithPersonalIntent(text, tokens, match) ||
+            !FindMatches(tokens, SelfHarmReferenceContexts).Any(reference =>
+                InSameSelfHarmClause(text, tokens, reference, match));
+    }
+
+    private static bool HasSelfHarmLead(string text, TextToken[] tokens, PhraseMatch match, string[] leads) =>
+        FindMatches(tokens, leads).Any(lead =>
+            (lead.EndTokenIndex + 1 == match.StartTokenIndex ||
+                lead.EndTokenIndex + 2 == match.StartTokenIndex && tokens[lead.EndTokenIndex + 1].Comparison is "viec" or "chuyen") &&
+            InSameSelfHarmClause(text, tokens, lead, match));
+
+    private static bool StartsWithPersonalIntent(string text, TextToken[] tokens, PhraseMatch match) =>
+        match.StartTokenIndex > 0 &&
+        tokens[match.StartTokenIndex].Comparison is "muon" or "khong" or "chang" &&
+        tokens[match.StartTokenIndex - 1].Comparison is "toi" or "em" or "minh" or "chau" &&
+        !HasClauseBoundaryBetween(text, tokens[match.StartTokenIndex - 1].EndIndex, tokens[match.StartTokenIndex].StartIndex);
+
+    private static bool InSameSelfHarmClause(string text, TextToken[] tokens, PhraseMatch first, PhraseMatch second) =>
+        !HasClauseBoundaryBetween(text,
+            tokens[Math.Min(first.StartTokenIndex, second.StartTokenIndex)].EndIndex,
+            tokens[Math.Max(first.EndTokenIndex, second.EndTokenIndex)].StartIndex);
 
     internal static bool HasDistressIdiom(string text)
     {
