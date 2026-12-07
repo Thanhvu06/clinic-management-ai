@@ -174,8 +174,9 @@ builder.Services.AddScoped<ClinicManagement.Application.Admin.Interfaces.IAdminD
 builder.Services.AddScoped<ClinicManagement.Application.Leaves.Interfaces.IDoctorLeaveService, ClinicManagement.Infrastructure.Leaves.DoctorLeaveService>();
 builder.Services.AddScoped<ClinicManagement.Application.Leaves.Interfaces.IAdminLeaveService, ClinicManagement.Infrastructure.Leaves.AdminLeaveService>();
 builder.Services.Configure<ClinicManagement.Infrastructure.AI.AiProviderOptions>(builder.Configuration.GetSection(ClinicManagement.Infrastructure.AI.AiProviderOptions.SectionName));
-builder.Services.PostConfigure<ClinicManagement.Infrastructure.AI.AiProviderOptions>(options =>
-    options.ApplyEnvironmentKey(Environment.GetEnvironmentVariable("GEMINI_API_KEY")));
+// Read through IConfiguration (which includes environment variables) so hosts and tests can override the machine key.
+builder.Services.AddOptions<ClinicManagement.Infrastructure.AI.AiProviderOptions>()
+    .PostConfigure<IConfiguration>((options, configuration) => options.ApplyEnvironmentKey(configuration["GEMINI_API_KEY"]));
 builder.Services.AddSingleton<ClinicManagement.Application.AI.IAiProviderConfigurationInspector, ClinicManagement.Infrastructure.AI.AiProviderConfigurationInspector>();
 builder.Services.Configure<ClinicManagement.Infrastructure.AI.AiClassifierOptions>(builder.Configuration.GetSection(ClinicManagement.Infrastructure.AI.AiClassifierOptions.SectionName));
 builder.Services.AddSingleton<ClinicManagement.Application.AI.Interfaces.IAiSpecialtyClassifier, ClinicManagement.Infrastructure.AI.MlNetSpecialtyClassifier>();

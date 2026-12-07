@@ -74,9 +74,15 @@ public sealed class PatientEmergencySemanticGate(
     // the #231 split; 0.68 already loses two #231 emergencies that carry no cue word.
     internal const double HighThreshold = 0.66;
 
+    // A bare headache scored 0.672; every headache red flag written for the new checks either carries a
+    // cue word or scores at least 0.70, so the cue-free headache band stops below that.
+    internal const double HeadacheCueCeiling = 0.70;
+
     internal static SemanticUrgency Classify((double Emergency, double Routine) score, string? message) =>
         !IsEmergency(score) ? SemanticUrgency.None
-        : score.Emergency >= HighThreshold || AiSafetyGuard.HasDangerCue(message) ? SemanticUrgency.Emergency
+        : AiSafetyGuard.HasDangerCue(message) ? SemanticUrgency.Emergency
+        : score.Emergency >= HighThreshold &&
+          !(score.Emergency < HeadacheCueCeiling && AiSafetyGuard.IsHeadacheWithoutDangerCue(message)) ? SemanticUrgency.Emergency
         : SemanticUrgency.Watch;
 
     internal static bool ValidVectors(float[][]? vectors, int count, int dimension) =>

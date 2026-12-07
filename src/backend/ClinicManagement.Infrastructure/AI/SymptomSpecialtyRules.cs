@@ -73,7 +73,7 @@ public static class SymptomSpecialtyRules
             "cột sống", "lưng ... đau", "khớp ... đau"),
         new("SP08", "tê ... ngón tay", "tê ran ... ngón chân", "tay ... run", "bàn tay ... rung",
             "hay quên", "trí nhớ", "khó ngủ", "mất ngủ", "tê chân", "tê ... chân", "tê bì", "quay cuồng", "tiền đình",
-            "nhức đầu", "nửa đầu", "chóng mặt"),
+            "nhức đầu", "nửa đầu", "chóng mặt", "^đầu đau", "^đầu nhức", "^đầu hơi đau", "^đầu hơi nhức"),
         new("SP09", "máy đo đường", "chỉ số ... tuyến giáp", "háo nước ... đi tiểu",
             "đường huyết ... cao", "theo dõi đường huyết", "suy giáp", "nhân giáp", "tiểu đêm", "khát nước", "tiểu đường"),
         new("SP10", "tròng mắt ... đỏ", "mắt ... tấy đỏ", "mí ... hơi phù", "mắt ... dính ... dử",
