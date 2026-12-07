@@ -21,6 +21,9 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
     public Mock<IAiSpecialtySuggestionProvider> MockAiProvider { get; } = new();
     private readonly string _dbFilePath = Path.Combine(Path.GetTempPath(), $"clinic_test_{Guid.NewGuid():N}.db");
 
+    // Off by default: the app maps SQLITE_BUSY to a conflict, which some concurrency tests expect.
+    protected virtual bool WaitForBusyWriters => false;
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
@@ -53,7 +56,8 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
             {
                 DataSource = _dbFilePath,
                 Mode = SqliteOpenMode.ReadWriteCreate,
-                DefaultTimeout = 15
+                DefaultTimeout = 15,
+                Pooling = !WaitForBusyWriters
             }.ToString();
 
             // Configure SQLite with WAL mode on creation
@@ -76,6 +80,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 
             services.AddDbContext<AppDbContext>(options =>
             {
+                if (WaitForBusyWriters) options.AddInterceptors(SqliteBusyTimeoutInterceptor.Instance);
                 options.UseSqlite(connectionString)
                     .ConfigureWarnings(warnings =>
                         warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.CoreEventId.FirstWithoutOrderByAndFilterWarning));
