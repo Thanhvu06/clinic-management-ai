@@ -28,8 +28,8 @@ public partial class AiSpecialtyService
         var answer = await _knowledgeAnswerer.AnswerAsync(message, ct);
         if (answer is null || AiProviderOutputGuard.Inspect(AiActorRole.Patient, answer.Text) is not null) return null;
         var response = await BookingPolicyResponseAsync(request, answer.Text, answer.Sources, version, ct);
-        response.ProviderWasCalled = answer.ProviderWasCalled;
-        response.ProviderAttemptCount = answer.ProviderWasCalled ? 1 : 0;
+        response.ProviderStatus = ExternalProviderStatusWhenNotCalled();
+        response.LocalModelStatus = LocalModelStatusOf(answer);
         return response;
     }
 

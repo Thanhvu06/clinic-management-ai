@@ -11,6 +11,7 @@ public partial class AiSpecialtyService
     private readonly IClinicKnowledgeAnswerer? _knowledgeAnswerer;
     private readonly Microsoft.Extensions.Options.IOptions<ClinicManagement.Application.Common.Expiry.ExpiryRulesOptions>? _expiryOptions;
     private readonly Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.Identity.IdentityOptions>? _identityOptions;
+    private readonly IAiProviderConfigurationInspector? _providerConfiguration;
 
     private async Task<AiChatResponseDto?> ResolveKnowledgeAsync(AiChatRequestDto request, string message,
         string intent, ClinicManagement.Application.AI.Interfaces.IntentClassificationResult classification, int version, CancellationToken ct, bool early = false)
@@ -46,12 +47,13 @@ public partial class AiSpecialtyService
             Urgency = block?.Emergency == true ? "EMERGENCY" : "ROUTINE",
             SafetyNotice = block?.Message,
             PrimaryIntent = AiChatIntentTypes.UnclearOrOutOfScope,
-            ProviderWasCalled = answer.ProviderWasCalled, ProviderAttemptCount = answer.ProviderWasCalled ? 1 : 0,
-            ProviderStatus = answer.Generated ? "Success" : answer.ProviderWasCalled ? "FallbackToLocal" : "NotCalled",
+            ProviderWasCalled = false, ProviderAttemptCount = 0,
+            ProviderStatus = ExternalProviderStatusWhenNotCalled(),
+            LocalModelStatus = LocalModelStatusOf(answer),
             ProviderState = block is not null ? AiProviderStatusContract.SafetyBlocked : answer.Generated ? AiProviderStatusContract.LocalModel
                 : answer.ProviderWasCalled ? "Degraded" : "NotCalled",
             ExecutionMode = block is not null ? AiProviderStatusContract.ExecutionManualHandoff : answer.Generated
-                ? AiProviderStatusContract.ExecutionProviderAssisted : AiProviderStatusContract.ExecutionDeterministicFallback,
+                ? AiProviderStatusContract.ExecutionLocalModelAssisted : AiProviderStatusContract.ExecutionDeterministicFallback,
             FallbackActive = !answer.Generated || block is not null, ManualSelectionRequired = block is not null
         };
         if (block?.Emergency == true)
@@ -63,6 +65,17 @@ public partial class AiSpecialtyService
         await PreserveExistingDraftAsync(request, response, ct);
         return WithDraftVersionSync(response, version);
     }
+
+    // Knowledge turns never reach Gemini, so its status says only whether it was available.
+    private string ExternalProviderStatusWhenNotCalled() =>
+        _providerConfiguration?.GetSnapshot() is { } snapshot && !(snapshot.IsEnabled && snapshot.KeyConfigured)
+            ? AiProviderStatusContract.Disabled
+            : AiProviderStatusContract.NotCalled;
+
+    private static string LocalModelStatusOf(KnowledgeAnswer answer) =>
+        answer.Generated ? AiProviderStatusContract.LocalModelSuccess
+        : answer.ProviderWasCalled ? AiProviderStatusContract.LocalModelFailed
+        : AiProviderStatusContract.LocalModelNotCalled;
 
     private static bool IsFreshKnowledgeQuestion(AiChatRequestDto request) =>
         string.IsNullOrWhiteSpace(request.Intent) && string.IsNullOrWhiteSpace(request.ContextSnapshotId) &&
