@@ -3,6 +3,8 @@ using System.Text.Json;
 using ClinicManagement.Application.AI.DTOs;
 using ClinicManagement.Application.AI.Interfaces;
 using ClinicManagement.Application.AI.Tools;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
 using Moq;
 using Xunit;
 
@@ -86,7 +88,13 @@ public sealed class AiPhase2RoleCopilotIntegrationTests : IntegrationTestBase
     [Fact]
     public async Task Admin_health_card_exposes_effective_config_metadata_without_credentials()
     {
-        var admin = await CreateAuthenticatedClientAsync("admin@test.com");
+        using var keyless = Factory.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, config) =>
+            config.AddInMemoryCollection(new Dictionary<string, string?> { ["GEMINI_API_KEY"] = "" })));
+        var admin = keyless.CreateClient();
+        var login = await admin.PostAsJsonAsync("/api/v1/auth/login", new { emailOrPhone = "admin@test.com", password = "Pass@123" });
+        using (var loginDocument = JsonDocument.Parse(await login.Content.ReadAsStringAsync()))
+            admin.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
+                "Bearer", loginDocument.RootElement.GetProperty("data").GetProperty("accessToken").GetString());
         var response = await admin.PostAsJsonAsync("/api/v1/ai/copilot/chat", new { message = "Xem tình trạng AI" });
         Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
 
