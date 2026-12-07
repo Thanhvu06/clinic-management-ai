@@ -58,7 +58,7 @@ public sealed class AccentedHeadacheDangerCueTests(EyeEmergencyLiveFactory facto
 
         Assert.False(AiSafetyGuard.HasDangerCue(idiom));
         Assert.Equal(SemanticUrgency.Watch, PatientEmergencySemanticGate.Classify((0.628, 0.532), idiom));
-        Assert.True(AiSafetyGuard.HasDangerCue("dau dau nhu bua bo"));
+        Assert.False(AiSafetyGuard.HasDangerCue("dau dau nhu bua bo"));
         Assert.True(AiSafetyGuard.HasDangerCue("Tôi đau đầu như búa bổ, không chịu nổi"));
         Assert.True(AiSafetyGuard.HasDangerCue("ngực đau như búa bổ"));
     }

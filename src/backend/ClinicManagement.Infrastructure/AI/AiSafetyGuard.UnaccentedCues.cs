@@ -17,11 +17,8 @@ public sealed partial class AiSafetyGuard
         "chật vật", "cấp cứu"
     };
 
-    private static readonly string[] HeadacheEscalationCues = DangerCues.Where(cue => !NonSpecificHeadacheCues.Contains(cue)).ToArray();
-
-    // A marked "như búa bổ" is an intensity idiom ("đau đầu như búa bổ chết đi được") that the embedding gate weighs;
-    // without marks bge-m3 cannot weigh it, so the unaccented rule keeps treating it as a red flag.
-    private static readonly string[] MarkedHeadacheEscalationCues = HeadacheEscalationCues.Where(cue => cue != "như búa bổ").ToArray();
+    private static readonly string[] HeadacheEscalationCues =
+        DangerCues.Where(cue => cue != HeadacheIntensityIdiom && !NonSpecificHeadacheCues.Contains(cue)).ToArray();
 
     private const string HeadacheRedFlag = "đau đầu kèm dấu hiệu nguy hiểm";
 
@@ -45,10 +42,6 @@ public sealed partial class AiSafetyGuard
         var headache = HeadacheText(text);
         var tokens = Tokenize(headache);
         return FindReportedMatches(headache, tokens, HeadacheTerms).Any() &&
-            (FindReportedCueMatches(headache, tokens, MarkedHeadacheEscalationCues).Any() ||
-             FindReportedCueMatches(headache, tokens, HeadacheEscalationCues).Any(match => IsUnaccentedSpan(tokens, match)));
+            FindReportedCueMatches(headache, tokens, HeadacheEscalationCues).Any();
     }
-
-    private static bool IsUnaccentedSpan(TextToken[] tokens, PhraseMatch match) =>
-        tokens[match.StartTokenIndex..(match.EndTokenIndex + 1)].All(token => !ContainsDiacritics(token.Value) && token.Value == token.Comparison);
 }

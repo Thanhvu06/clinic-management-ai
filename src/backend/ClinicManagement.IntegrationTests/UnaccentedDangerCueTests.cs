@@ -11,7 +11,7 @@ public sealed class UnaccentedDangerCueTests(EyeEmergencyLiveFactory factory, IT
 {
     internal static readonly string[] Emergencies =
     [
-        "dau dau, lu lan", "dau dau keo meo mieng", "dau dau, nguoi lo mo", "dau dau nhu bua bo",
+        "dau dau, lu lan", "dau dau keo meo mieng", "dau dau, nguoi lo mo",
         "dau dau, te nua nguoi ben trai", "dau dau du doi dot ngot, noi kho", "dau dau, bi co giat",
         "dau dau, buon non lien tuc, cung co", "nga dap dau roi dau dau", "dau dau, sot cao 40 do"
     ];
@@ -20,7 +20,7 @@ public sealed class UnaccentedDangerCueTests(EyeEmergencyLiveFactory factory, IT
     [
         "toi bi dau dau", "dau dau nhe tu sang", "bat dau dau bung", "con toi con non, bi dau dau",
         "tim tai lieu huong dan", "dau dau, hoi ngat mui", "dau dau co can kham khong",
-        "dau dau, te qua di lam khong noi", "dau dau, nga lung", "dau dau, sot ruot qua"
+        "dau dau, te qua di lam khong noi", "dau dau, nga lung", "dau dau, sot ruot qua", "dau dau nhu bua bo"
     ];
 
     private static readonly string[] HeadacheNotEmergencies =

@@ -30,7 +30,7 @@ public sealed partial class AiSafetyGuard
         text = HeadacheText(text);
         var tokens = Tokenize(text);
         return FindReportedMatches(text, tokens, HeadacheTerms).Any() &&
-            !FindReportedCueMatches(text, tokens, DangerCues).Any() &&
+            !FindReportedCueMatches(text, tokens, DangerCuesWithoutHeadacheIdiom).Any() &&
             !FindReportedCueMatches(text, tokens, HeadacheDangerCues).Any();
     }
 

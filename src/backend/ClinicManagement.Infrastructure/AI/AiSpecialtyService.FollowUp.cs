@@ -33,6 +33,7 @@ public partial class AiSpecialtyService
     {
         _followUpAnswered = null;
         _emergencyWatch = false;
+        _headacheWatch = false;
         var original = request.Message;
         request.Message = await ReplaceSpecialtyReferenceAsync(request, cancellationToken) ?? original;
         AiChatResponseDto response;
