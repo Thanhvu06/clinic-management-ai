@@ -48,7 +48,7 @@ public partial class AiSpecialtyService
             PrimaryIntent = AiChatIntentTypes.UnclearOrOutOfScope,
             ProviderWasCalled = answer.ProviderWasCalled, ProviderAttemptCount = answer.ProviderWasCalled ? 1 : 0,
             ProviderStatus = answer.Generated ? "Success" : answer.ProviderWasCalled ? "FallbackToLocal" : "NotCalled",
-            ProviderState = block is not null ? AiProviderStatusContract.SafetyBlocked : answer.Generated ? "Online"
+            ProviderState = block is not null ? AiProviderStatusContract.SafetyBlocked : answer.Generated ? AiProviderStatusContract.LocalModel
                 : answer.ProviderWasCalled ? "Degraded" : "NotCalled",
             ExecutionMode = block is not null ? AiProviderStatusContract.ExecutionManualHandoff : answer.Generated
                 ? AiProviderStatusContract.ExecutionProviderAssisted : AiProviderStatusContract.ExecutionDeterministicFallback,

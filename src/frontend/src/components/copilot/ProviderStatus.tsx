@@ -1,4 +1,4 @@
-import { providerStateLabel, providerStateTone } from './copilotConfig';
+import { providerStateLabel, providerStateTone, providerStateTooltip } from './copilotConfig';
 import styles from './ProviderStatus.module.css';
 import './chatTokens.css';
 
@@ -7,7 +7,7 @@ export const ProviderStatus = ({ state = 'NotCalled', error, detail }: { state?:
         ? /quá nhiều|giới hạn|429|phản hồi quá lâu|chờ.*giây/i.test(error) || ['Degraded', 'Unavailable'].includes(state) ? 'Degraded'
             : /không thể kết nối|máy chủ.*sự cố|lỗi mạng/i.test(error) ? 'RequestError' : state
         : state;
-    return <div className={styles.status} data-provider-status data-state={currentState} data-tone={providerStateTone(currentState)} title={detail}>
+    return <div className={styles.status} data-provider-status data-state={currentState} data-tone={providerStateTone(currentState)} title={providerStateTooltip(currentState, detail)}>
         <span className={styles.dot} aria-hidden="true" /><span>{providerStateLabel(currentState)}</span>
     </div>;
 };
