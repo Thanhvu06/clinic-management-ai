@@ -30,8 +30,19 @@ public sealed partial class AiSafetyGuard
         text = HeadacheText(text);
         var tokens = Tokenize(text);
         return FindReportedMatches(text, tokens, HeadacheTerms).Any() &&
-            !FindReportedCueMatches(text, tokens, DangerCues).Any() &&
+            !FindReportedCueMatches(text, tokens, DangerCuesWithoutHeadacheIdiom).Any() &&
             !FindReportedCueMatches(text, tokens, HeadacheDangerCues).Any();
+    }
+
+    private static readonly string[] HeadacheIntensityPhrases = [HeadacheIntensityIdiom, "chết đi được"];
+
+    // bge-m3 scores the unmarked "dau dau nhu bua bo" at 0.56, below the gate, so the score cannot be what keeps
+    // the 115 line on a headache the patient calls unbearable.
+    internal static bool IsHeadacheIntensityOnly(string? message)
+    {
+        if (!IsHeadacheWithoutDangerCue(message)) return false;
+        var text = HeadacheText(NormalizePreservingDiacritics(message));
+        return FindReportedCueMatches(text, Tokenize(text), HeadacheIntensityPhrases).Any();
     }
 
     private static string HeadacheText(string normalized) => StartsToHurt.Replace(normalized, "bắt");

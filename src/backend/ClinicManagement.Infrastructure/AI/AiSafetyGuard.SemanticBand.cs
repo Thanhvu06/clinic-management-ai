@@ -37,8 +37,8 @@ public sealed partial class AiSafetyGuard
         "nguy kịch", "sắp chết"
     ];
 
-    // A marked "như búa bổ" on a headache only says how bad it hurts ("đau đầu như búa bổ chết đi được"),
-    // so there the embedding score alone decides; unmarked, bge-m3 cannot weigh it and it stays a cue.
+    // On a headache "như búa bổ" / "nhu bua bo" only says how bad it hurts ("đau đầu như búa bổ chết đi được"),
+    // with or without marks; elsewhere ("ngực đau như búa bổ") it stays a cue.
     private const string HeadacheIntensityIdiom = "như búa bổ";
     private static readonly string[] DangerCuesWithoutHeadacheIdiom = DangerCues.Where(cue => cue != HeadacheIntensityIdiom).ToArray();
 
@@ -48,7 +48,13 @@ public sealed partial class AiSafetyGuard
         if (string.IsNullOrWhiteSpace(text)) return false;
         var tokens = Tokenize(text);
         return FindReportedCueMatches(text, tokens, DangerCuesWithoutHeadacheIdiom).Any() ||
-            FindReportedCueMatches(text, tokens, [HeadacheIntensityIdiom]).Any(match => IsUnaccentedSpan(tokens, match) || !IsHeadache(text));
+            (FindReportedCueMatches(text, tokens, [HeadacheIntensityIdiom]).Any() && !IsHeadache(text));
+    }
+
+    internal static bool IsHeadacheMessage(string? message)
+    {
+        var text = NormalizePreservingDiacritics(message);
+        return !string.IsNullOrWhiteSpace(text) && IsHeadache(text);
     }
 
     private static bool IsHeadache(string normalized)
