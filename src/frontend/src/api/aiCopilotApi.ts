@@ -46,7 +46,7 @@ export interface AiCopilotResponse {
     role: string;
     assistantStatus: 'Ready' | 'Clarifying' | 'Online' | 'Degraded' | 'Unavailable' | 'SafetyBlocked';
     providerStatus: 'NotCalled' | 'Online' | 'Degraded' | 'Unavailable' | 'Disabled' | 'SafetyBlocked';
-    providerState?: 'NotCalled' | 'Online' | 'Degraded' | 'Unavailable' | 'Disabled' | 'SafetyBlocked';
+    providerState?: 'NotCalled' | 'Online' | 'LocalModel' | 'Degraded' | 'Unavailable' | 'Disabled' | 'SafetyBlocked';
     providerFailureCode?: string;
     executionMode?: 'ProviderAssisted' | 'DeterministicFallback' | 'ManualHandoff' | string;
     fallbackActive?: boolean;

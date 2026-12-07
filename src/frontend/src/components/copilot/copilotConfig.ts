@@ -65,6 +65,7 @@ export const providerStateLabel = (state?: string): string => ({
     NotConfigured: 'Chế độ nội bộ',
     Disabled: 'Chế độ nội bộ',
     Online: 'Trực tuyến',
+    LocalModel: 'Nội bộ (AI cục bộ)',
     Degraded: 'Đang dùng chế độ nội bộ',
     Unavailable: 'Đang dùng chế độ nội bộ',
     Timeout: 'Đang dùng chế độ nội bộ',
@@ -73,6 +74,11 @@ export const providerStateLabel = (state?: string): string => ({
     SafetyBlocked: 'Đã chặn vì an toàn',
     RequestError: 'Không thể kết nối. Vui lòng thử lại.'
 }[state ?? 'NotCalled'] ?? 'Chế độ nội bộ');
+
+export const LOCAL_MODEL_TOOLTIP = 'Câu trả lời do trợ lý AI chạy ngay trên máy chủ của phòng khám soạn từ tài liệu của phòng khám.';
+
+export const providerStateTooltip = (state?: string, detail?: string): string | undefined =>
+    state === 'LocalModel' ? LOCAL_MODEL_TOOLTIP : detail;
 
 export const providerStateTone = (state?: string): 'local' | 'online' | 'amber' | 'error' =>
     state === 'RequestError' ? 'error' : state === 'Online' ? 'online' :

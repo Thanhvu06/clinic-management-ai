@@ -1,13 +1,16 @@
 namespace ClinicManagement.Application.AI;
 
 /// <summary>
-/// Truthful provider state shown to clients. NotCalled means this turn was
-/// handled locally and is not evidence that Gemini is online.
+/// Truthful provider state shown to clients. Online means the external provider (Gemini)
+/// was called for this turn and answered. LocalModel means the clinic's own local LLM
+/// (Ollama) wrote the answer and nothing left the clinic. NotCalled means the turn was
+/// handled by rules; neither NotCalled nor LocalModel is evidence that Gemini is online.
 /// </summary>
 public static class AiProviderStatusContract
 {
     public const string NotCalled = "NotCalled";
     public const string Online = "Online";
+    public const string LocalModel = "LocalModel";
     public const string Degraded = "Degraded";
     public const string Unavailable = "Unavailable";
     public const string Disabled = "Disabled";
