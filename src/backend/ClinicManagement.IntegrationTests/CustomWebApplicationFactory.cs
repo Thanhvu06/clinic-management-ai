@@ -60,23 +60,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 Pooling = !WaitForBusyWriters
             }.ToString();
 
-            // Configure SQLite with WAL mode on creation
-            using (var initConn = new SqliteConnection(connectionString))
-            {
-                initConn.Open();
-                using var cmd = initConn.CreateCommand();
-                cmd.CommandText = "PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 15000;";
-                cmd.ExecuteNonQuery();
-            }
-
-            // Create schema directly on the SQLite database without building DI container
-            var initOptions = new DbContextOptionsBuilder<AppDbContext>()
-                .UseSqlite(connectionString)
-                .Options;
-            using (var initDb = new AppDbContext(initOptions))
-            {
-                initDb.Database.EnsureCreated();
-            }
+            InitializeDatabase(connectionString);
 
             services.AddDbContext<AppDbContext>(options =>
             {
@@ -93,6 +77,27 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
             services.AddSingleton<IAiSpecialtySuggestionProvider>(MockAiProvider.Object);
         });
 
+    }
+
+    // The setup connection sets busy_timeout, which a pooled handle keeps; if it went back to the app's pool, a
+    // request could pick it up and wait out a busy writer instead of getting the SQLITE_BUSY -> 409 mapping.
+    internal static void InitializeDatabase(string connectionString)
+    {
+        var setupConnectionString = new SqliteConnectionStringBuilder(connectionString) { Pooling = false }.ToString();
+
+        using (var initConn = new SqliteConnection(setupConnectionString))
+        {
+            initConn.Open();
+            using var cmd = initConn.CreateCommand();
+            cmd.CommandText = "PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 15000;";
+            cmd.ExecuteNonQuery();
+        }
+
+        var initOptions = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(setupConnectionString)
+            .Options;
+        using var initDb = new AppDbContext(initOptions);
+        initDb.Database.EnsureCreated();
     }
 
     protected override void Dispose(bool disposing)
