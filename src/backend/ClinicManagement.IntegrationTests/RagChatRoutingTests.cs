@@ -72,7 +72,7 @@ public sealed class RagChatRoutingTests(CustomWebApplicationFactory factory) : I
         Assert.Equal(urgency, response.Urgency);
         Assert.Equal("SafetyBlocked", response.ProviderState);
         Assert.Equal("ManualHandoff", response.ExecutionMode);
-        Assert.True(response.ProviderWasCalled);
+        Assert.False(response.ProviderWasCalled);
         Assert.Empty(response.Sources);
         if (urgency == "EMERGENCY") Assert.Equal("tel:115", Assert.Single(response.Actions).Payload.TargetUrl);
     }
@@ -87,8 +87,8 @@ public sealed class RagChatRoutingTests(CustomWebApplicationFactory factory) : I
         var service = ActivatorUtilities.CreateInstance<AiSpecialtyService>(scope.ServiceProvider, answerer.Object);
         var response = await service.ChatAsync(new AiChatRequestDto { Message = "Có cần nhịn ăn trước xét nghiệm không?" });
         Assert.Equal("KnowledgeAnswer", response.DialogueOutcome);
-        Assert.Equal("ProviderAssisted", response.ExecutionMode);
-        Assert.True(response.ProviderWasCalled);
+        Assert.Equal("LocalModelAssisted", response.ExecutionMode);
+        Assert.False(response.ProviderWasCalled);
         Assert.False(response.FallbackActive);
         Assert.Single(response.Sources);
     }

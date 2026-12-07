@@ -657,6 +657,9 @@ public class AiChatResponseDto
     public bool ProviderWasCalled { get; set; }
     public int ProviderAttemptCount { get; set; }
 
+    /// <summary>Outcome of the clinic's local LLM for this turn: NotCalled, Success or Failed.</summary>
+    public string LocalModelStatus { get; set; } = AiProviderStatusContract.LocalModelNotCalled;
+
     /// <summary>
     /// Dialogue lifecycle outcome: "Success", "UnclearInput", "ClarificationRequired", "DraftModified", "DraftCancelled", "Confirmed", "NoMatchingDoctor", "NoAvailableSlots", "ProviderUnavailable".
     /// </summary>

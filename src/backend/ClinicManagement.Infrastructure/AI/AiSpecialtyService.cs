@@ -59,7 +59,8 @@ public partial class AiSpecialtyService : IAiSpecialtyService
         IAiConversationPipeline? conversationPipeline = null,
         IAiProviderHealth? providerHealth = null,
         ClinicManagement.Application.AI.Knowledge.IClinicKnowledgeAnswerer? knowledgeAnswerer = null, Microsoft.Extensions.Options.IOptions<ClinicManagement.Application.Common.Expiry.ExpiryRulesOptions>? expiryOptions = null, Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.Identity.IdentityOptions>? identityOptions = null,
-        Semantic.ClinicSemanticRouter? semanticRouter = null)
+        Semantic.ClinicSemanticRouter? semanticRouter = null,
+        IAiProviderConfigurationInspector? providerConfiguration = null)
     {
         _dbContext = dbContext;
         _aiProvider = aiProvider;
@@ -79,6 +80,7 @@ public partial class AiSpecialtyService : IAiSpecialtyService
         _providerHealth = providerHealth;
         _semanticRouter = semanticRouter;
         (_knowledgeAnswerer, _expiryOptions, _identityOptions) = (knowledgeAnswerer, expiryOptions, identityOptions);
+        _providerConfiguration = providerConfiguration;
     }
 
     public async Task<AiSuggestionResponseDto> GetSuggestionsAsync(AiSuggestionRequestDto request, CancellationToken cancellationToken = default)

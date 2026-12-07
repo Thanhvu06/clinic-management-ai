@@ -5,6 +5,15 @@ namespace ClinicManagement.Application.AI;
 /// was called for this turn and answered. LocalModel means the clinic's own local LLM
 /// (Ollama) wrote the answer and nothing left the clinic. NotCalled means the turn was
 /// handled by rules; neither NotCalled nor LocalModel is evidence that Gemini is online.
+/// <para>
+/// "Provider" in ProviderStatus, ProviderWasCalled, ProviderAttemptCount and
+/// ExecutionProviderAssisted always means the external provider. A turn answered by the
+/// local LLM reports ExecutionLocalModelAssisted, ProviderWasCalled = false and a
+/// ProviderStatus that describes Gemini for that turn (Disabled when it is switched off,
+/// NotCalled when it is on but was not used); the local LLM outcome goes in LocalModelStatus.
+/// Responses recorded before this split used ProviderAssisted/Success/true for those turns;
+/// they are recognisable by ProviderState = LocalModel.
+/// </para>
 /// </summary>
 public static class AiProviderStatusContract
 {
@@ -19,6 +28,11 @@ public static class AiProviderStatusContract
     public const string ExecutionProviderAssisted = "ProviderAssisted";
     public const string ExecutionDeterministicFallback = "DeterministicFallback";
     public const string ExecutionManualHandoff = "ManualHandoff";
+    public const string ExecutionLocalModelAssisted = "LocalModelAssisted";
+
+    public const string LocalModelNotCalled = "NotCalled";
+    public const string LocalModelSuccess = "Success";
+    public const string LocalModelFailed = "Failed";
 
     public const string FailureNone = "None";
     public const string FailureRateLimited = "RateLimited";

@@ -371,7 +371,7 @@ export interface AiChatResponse {
     providerStatus?: string;
     providerState?: "NotCalled" | "Online" | "LocalModel" | "Degraded" | "Unavailable" | "Disabled" | "NotConfigured" | "SafetyBlocked";
     providerFailureCode?: string;
-    executionMode?: "ProviderAssisted" | "DeterministicFallback" | "ManualHandoff" | string;
+    executionMode?: "ProviderAssisted" | "LocalModelAssisted" | "DeterministicFallback" | "ManualHandoff" | string;
     fallbackActive?: boolean;
     retryable?: boolean;
     retryAfterUtc?: string;
@@ -379,6 +379,8 @@ export interface AiChatResponse {
     correlationId?: string;
     providerWasCalled?: boolean;
     providerAttemptCount?: number;
+    /** Clinic-local LLM outcome; providerWasCalled only ever means the external provider. */
+    localModelStatus?: "NotCalled" | "Success" | "Failed" | string;
     dialogueOutcome?: string;
     clarificationPrompt?: string;
     primaryIntent?: AiChatIntent | string;
@@ -420,7 +422,7 @@ export interface ChatMessage {
     assistantStatus?: "Unchecked" | "Online" | "Degraded" | "Offline";
     providerState?: "NotCalled" | "Online" | "LocalModel" | "Degraded" | "Unavailable" | "Disabled" | "NotConfigured" | "SafetyBlocked";
     providerFailureCode?: string;
-    executionMode?: "ProviderAssisted" | "DeterministicFallback" | "ManualHandoff" | string;
+    executionMode?: "ProviderAssisted" | "LocalModelAssisted" | "DeterministicFallback" | "ManualHandoff" | string;
     fallbackActive?: boolean;
     retryable?: boolean;
     retryAfterUtc?: string;
