@@ -56,5 +56,6 @@ public sealed partial class AiSafetyGuard
             !IsNegated(text, tokens, match.StartTokenIndex) &&
             !IsNonIncident(text, tokens, match.StartTokenIndex) &&
             !IsHistoricalMention(text, tokens, match.StartTokenIndex) &&
+            !IsAmbiguousUnaccentedCyanosis(tokens, match) &&
             !HasClauseBoundaryBetween(text, tokens[match.StartTokenIndex].EndIndex, tokens[match.EndTokenIndex].StartIndex));
 }

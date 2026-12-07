@@ -73,7 +73,8 @@ public class ChestPainFallbackRegressionTests(CustomWebApplicationFactory factor
         await AuthenticateAsync("pat1@test.com");
         SetProvider(status);
         var response = await ChatAsync("nổi mẩn ngứa ở tay");
-        Assert.StartsWith(prefix, response.Message);
+        Assert.DoesNotContain(prefix, response.Message);
+        Assert.StartsWith("Dựa trên từ khóa triệu chứng bạn mô tả, bạn có thể khám:", response.Message);
         Assert.Equal("SP04", Assert.Single(response.SpecialtySuggestions).SpecialtyCode);
         Assert.Equal(status, response.ProviderStatus);
     }

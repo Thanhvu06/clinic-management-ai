@@ -78,6 +78,8 @@ public sealed partial class AiSafetyGuard(PatientEmergencySemanticGate? semantic
             {
                 if (phrase == "ngộ độc" && IsMildFoodPoisoningMention(normalized, tokens, match))
                     continue;
+                if (IsAmbiguousUnaccentedCyanosis(tokens, match))
+                    continue;
                 var fullMatch = chestPainMatches.Concat(medicationMatches).FirstOrDefault(span => span.StartTokenIndex <= match.StartTokenIndex && span.EndTokenIndex >= match.EndTokenIndex);
                 var start = fullMatch?.StartTokenIndex ?? match.StartTokenIndex;
                 if (!IsNegated(normalized, tokens, start) && !IsHistoricalMention(normalized, tokens, start))

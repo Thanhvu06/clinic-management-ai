@@ -371,7 +371,7 @@ public partial class AiSpecialtyService : IAiSpecialtyService
 
         // 6. Call AI Provider for Intent & Information Extraction
         AiChatProviderResult? aiResult = null;
-        bool providerActuallyFailed = false;
+        string? providerFailure = null;
         if (_providerHealth != null && !_providerHealth.CanAttempt())
             return await BuildDegradedResponseAsync(request, cleanMessage, "ProviderCircuitOpen", cancellationToken);
 
@@ -399,7 +399,7 @@ public partial class AiSpecialtyService : IAiSpecialtyService
         }
         catch (Exception ex)
         {
-            providerActuallyFailed = true;
+            providerFailure = "NetworkError";
             _providerHealth?.RecordFailure(AiProviderStatusContract.FailureNetworkError);
             _logger.LogError(ex, "AI Provider chat failed.");
             if (!localClassification.ExtractedRelativeDoctorIndex.HasValue && !localClassification.ExtractedRelativeSlotIndex.HasValue)
@@ -410,7 +410,7 @@ public partial class AiSpecialtyService : IAiSpecialtyService
 
         if (aiResult == null || !aiResult.IsSuccess || string.IsNullOrWhiteSpace(aiResult.Reply))
         {
-            providerActuallyFailed = true;
+            providerFailure ??= string.IsNullOrWhiteSpace(aiResult?.Status) ? "NetworkError" : aiResult.Status;
             if (localClassification.ExtractedRelativeDoctorIndex.HasValue || localClassification.ExtractedRelativeSlotIndex.HasValue)
             {
                 aiResult = new AiChatProviderResult
@@ -518,17 +518,7 @@ public partial class AiSpecialtyService : IAiSpecialtyService
                 responseDto.DialogueOutcome = "ToolUnavailable";
             }
         }
-        if (providerActuallyFailed)
-        {
-            responseDto.ProviderStatus = "Degraded";
-            responseDto.ProviderState = AiProviderStatusContract.Degraded;
-            responseDto.ProviderFailureCode = aiResult.FailureCode == AiProviderStatusContract.FailureNone
-                ? AiProviderStatusContract.FailureCodeFromProviderStatus(aiResult.Status)
-                : aiResult.FailureCode;
-            responseDto.ExecutionMode = AiProviderStatusContract.ExecutionDeterministicFallback;
-            responseDto.FallbackActive = true;
-            responseDto.Retryable = aiResult.Retryable || AiProviderStatusContract.IsCircuitFailure(aiResult.Status);
-        }
+        if (providerFailure is not null) ApplyProviderFallbackState(responseDto, providerFailure);
 
         // Re-check emergency urgency from AI output
         if (string.Equals(responseDto.Urgency, "EMERGENCY", StringComparison.OrdinalIgnoreCase))
@@ -2600,19 +2590,8 @@ public partial class AiSpecialtyService : IAiSpecialtyService
         CancellationToken cancellationToken)
     {
         var nextDraftVersion = ResolveDraftVersion(request.DraftVersion);
-        string userMessage = providerStatus switch
-        {
-            "Disabled" => "Mình chưa xác định được chuyên khoa phù hợp từ mô tả này. Bạn có thể chọn chuyên khoa thủ công hoặc xem danh sách bác sĩ.",
-            "RateLimited" => "Dịch vụ AI đang nhận quá nhiều yêu cầu vào thời điểm này. Hệ thống đã chuyển sang chế độ hỗ trợ cơ bản để bạn có thể tiếp tục tra cứu và đặt lịch.",
-            "AuthFailure" or "InvalidModelOrEndpoint" => "Dịch vụ AI đang gặp sự cố cấu hình xác thực. Hệ thống chuyển sang chế độ hỗ trợ cơ bản để bạn tra cứu và đặt lịch trực tiếp.",
-            "Timeout" => "Dịch vụ AI phản hồi quá lâu nên hệ thống đã dừng chờ và chuyển sang chế độ hỗ trợ cơ bản. Bản nháp đặt lịch của bạn vẫn được giữ nguyên.",
-            "InvalidResponse" => "Dịch vụ AI trả về dữ liệu không hợp lệ. Hệ thống không sử dụng dữ liệu đó và đã chuyển sang chế độ hỗ trợ cơ bản.",
-            "ProviderServerError" => "Dịch vụ AI đang tạm thời không khả dụng. Hệ thống đã chuyển sang chế độ hỗ trợ cơ bản để bạn tiếp tục tra cứu và đặt lịch.",
-            "ProviderCircuitOpen" => "Dịch vụ AI đang tạm thời bị tạm ngưng sau nhiều lỗi liên tiếp. Bạn vẫn có thể tra cứu dữ liệu đã xác định và đặt lịch trực tiếp.",
-            "Cancelled" => "Yêu cầu AI đã được dừng theo thao tác của bạn. Bản nháp đặt lịch vẫn được giữ nguyên.",
-            _ => "Không thể hoàn tất yêu cầu AI do lỗi mạng tạm thời. Hệ thống đã chuyển sang chế độ hỗ trợ cơ bản để bạn có thể tiếp tục tra cứu và đặt lịch trực tiếp."
-        };
-        if (providerStatus == "Disabled" && _intentClassifier.Classify(cleanMessage).Intent == AiChatIntentTypes.Greeting)
+        string userMessage = PatientFallbackMessage(providerStatus);
+        if (!ShowsProviderFailure(providerStatus) && _intentClassifier.Classify(cleanMessage).Intent == AiChatIntentTypes.Greeting)
             userMessage = "Xin chào! ClinicCare có thể giúp bạn tra cứu thông tin và đặt lịch khám.";
 
         var response = new AiChatResponseDto
@@ -2783,7 +2762,7 @@ public partial class AiSpecialtyService : IAiSpecialtyService
             }
         }
 
-        return WithDraftVersionSync(await SymptomSpecialtyRules.ApplyAsync(_dbContext, response, cleanMessage, cancellationToken), nextDraftVersion);
+        return WithDraftVersionSync(await SymptomSpecialtyRules.ApplyAsync(_dbContext, response, cleanMessage, cancellationToken, replaceMessage: !ShowsProviderFailure(providerStatus)), nextDraftVersion);
     }
 
 

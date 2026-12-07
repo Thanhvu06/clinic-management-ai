@@ -38,11 +38,10 @@ describe('ForgotPasswordModal Component', () => {
             });
         });
 
-        await waitFor(() => {
-            expect(screen.getByRole('heading', { name: 'Đặt lại mật khẩu' })).toBeInTheDocument();
-            const tokenInput = screen.getByLabelText(/Mã xác thực \(Token\)/i) as HTMLInputElement;
-            expect(tokenInput).toHaveValue('');
-        });
+        fireEvent.click(screen.getByRole('button', { name: 'Tôi đã có mã xác thực' }));
+        expect(screen.getByRole('heading', { name: 'Đặt lại mật khẩu' })).toBeInTheDocument();
+        const tokenInput = screen.getByLabelText(/Mã xác thực \(Token\)/i) as HTMLInputElement;
+        expect(tokenInput).toHaveValue('');
     });
 
     it('submits reset password payload with trimmed email, token, and new password', async () => {
@@ -57,9 +56,9 @@ describe('ForgotPasswordModal Component', () => {
         fireEvent.change(emailInput, { target: { value: '  patient@cliniccare.vn  ' } });
         fireEvent.click(screen.getByRole('button', { name: /Gửi mã đặt lại mật khẩu/i }));
 
-        await waitFor(() => {
-            expect(screen.getByRole('heading', { name: 'Đặt lại mật khẩu' })).toBeInTheDocument();
-        });
+        await waitFor(() => expect(axiosClient.post).toHaveBeenCalledTimes(1));
+        fireEvent.click(screen.getByRole('button', { name: 'Tôi đã có mã xác thực' }));
+        expect(screen.getByRole('heading', { name: 'Đặt lại mật khẩu' })).toBeInTheDocument();
 
         vi.mocked(axiosClient.post).mockResolvedValueOnce({
             success: true,
@@ -101,9 +100,9 @@ describe('ForgotPasswordModal Component', () => {
         fireEvent.change(screen.getByLabelText(/Địa chỉ Email tài khoản/i), { target: { value: 'patient@cliniccare.vn' } });
         fireEvent.click(screen.getByRole('button', { name: /Gửi mã đặt lại mật khẩu/i }));
 
-        await waitFor(() => {
-            expect(screen.getByRole('heading', { name: 'Đặt lại mật khẩu' })).toBeInTheDocument();
-        });
+        await waitFor(() => expect(axiosClient.post).toHaveBeenCalledTimes(1));
+        fireEvent.click(screen.getByRole('button', { name: 'Tôi đã có mã xác thực' }));
+        expect(screen.getByRole('heading', { name: 'Đặt lại mật khẩu' })).toBeInTheDocument();
 
         fireEvent.change(screen.getByLabelText(/Mã xác thực \(Token\)/i), { target: { value: 'token123' } });
         fireEvent.change(screen.getByLabelText(/Mật khẩu mới \(tối thiểu 8 ký tự\)/i), { target: { value: 'Pass1!' } });
@@ -127,9 +126,9 @@ describe('ForgotPasswordModal Component', () => {
         fireEvent.change(screen.getByLabelText(/Địa chỉ Email tài khoản/i), { target: { value: 'patient@cliniccare.vn' } });
         fireEvent.click(screen.getByRole('button', { name: /Gửi mã đặt lại mật khẩu/i }));
 
-        await waitFor(() => {
-            expect(screen.getByRole('heading', { name: 'Đặt lại mật khẩu' })).toBeInTheDocument();
-        });
+        await waitFor(() => expect(axiosClient.post).toHaveBeenCalledTimes(1));
+        fireEvent.click(screen.getByRole('button', { name: 'Tôi đã có mã xác thực' }));
+        expect(screen.getByRole('heading', { name: 'Đặt lại mật khẩu' })).toBeInTheDocument();
 
         fireEvent.change(screen.getByLabelText(/Mã xác thực \(Token\)/i), { target: { value: 'token123' } });
         fireEvent.change(screen.getByLabelText(/Mật khẩu mới \(tối thiểu 8 ký tự\)/i), { target: { value: 'ValidPass@123' } });
@@ -157,9 +156,9 @@ describe('ForgotPasswordModal Component', () => {
             expect(axiosClient.post).toHaveBeenCalledTimes(1);
         });
 
-        expect(screen.getByRole('heading', { name: 'Đặt lại mật khẩu' })).toBeInTheDocument();
-        expect(screen.getByLabelText(/Mã xác thực \(Token\)/i)).toHaveValue('');
-        expect(screen.getByText('Nếu email tồn tại, hướng dẫn đặt lại mật khẩu đã được gửi')).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Quên mật khẩu' })).toBeInTheDocument();
+        expect(screen.queryByLabelText(/Mã xác thực \(Token\)/i)).toBeNull();
+        expect(screen.getByText('Nếu email tồn tại, yêu cầu đã được ghi nhận. Vui lòng liên hệ quản trị viên hoặc lễ tân để được đặt lại mật khẩu.')).toBeInTheDocument();
     });
 
     it('handles API error and displays user-friendly error message', async () => {

@@ -28,7 +28,11 @@ axiosClient.interceptors.response.use(
         return response.data; // The ApiResponse<T> object
     },
     (error) => {
-        const payload = error.response?.data;
+        const retryAfterHeader = Number(error.response?.headers?.['retry-after']);
+        const payload = error.response?.status === 429 && Number.isFinite(retryAfterHeader) && retryAfterHeader > 0 &&
+            error.response.data && typeof error.response.data === 'object' && error.response.data.retryAfterSeconds === undefined
+            ? { ...error.response.data, retryAfterSeconds: retryAfterHeader }
+            : error.response?.data;
         if (error.response?.status === 401) {
             localStorage.removeItem('token');
             if (window.location.pathname !== '/login' && window.location.pathname !== '/register') {

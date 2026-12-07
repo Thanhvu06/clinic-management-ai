@@ -67,9 +67,9 @@ export const aiChatFailureMessage = (error: unknown, hasBookingDraft = true): st
     if (providerCode === 'INVALIDRESPONSE' || providerCode === 'INVALID_PROVIDER_SCHEMA')
         return 'Dịch vụ AI trả về dữ liệu không hợp lệ nên ClinicCare đã bỏ qua dữ liệu đó. Bản nháp đặt lịch vẫn được giữ nguyên.';
     if (providerCode === 'RATELIMITED' || status === 429 || code === 'TOO_MANY_REQUESTS' || message.includes('quá nhiều'))
-        return (retryAfter
-            ? `Dịch vụ AI đang giới hạn lưu lượng. Bạn có thể thử lại sau khoảng ${retryAfter} giây.`
-            : 'Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau.') +
+        return (!retryAfter ? 'Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau.'
+            : providerCode === 'RATELIMITED' ? `Dịch vụ AI đang giới hạn lưu lượng. Bạn có thể thử lại sau khoảng ${retryAfter} giây.`
+                : `Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau ${retryAfter} giây.`) +
             (hasBookingDraft ? ' Bản nháp đặt lịch vẫn được giữ nguyên.' : '');
     if (providerCode === 'TIMEOUT')
         return 'Dịch vụ AI phản hồi quá lâu nên ClinicCare đã chuyển sang chế độ hỗ trợ cơ bản. Bản nháp đặt lịch vẫn được giữ nguyên.';
