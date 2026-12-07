@@ -19,6 +19,10 @@ public sealed partial class AiSafetyGuard
 
     private static readonly string[] HeadacheEscalationCues = DangerCues.Where(cue => !NonSpecificHeadacheCues.Contains(cue)).ToArray();
 
+    // A marked "như búa bổ" is an intensity idiom ("đau đầu như búa bổ chết đi được") that the embedding gate weighs;
+    // without marks bge-m3 cannot weigh it, so the unaccented rule keeps treating it as a red flag.
+    private static readonly string[] MarkedHeadacheEscalationCues = HeadacheEscalationCues.Where(cue => cue != "như búa bổ").ToArray();
+
     private const string HeadacheRedFlag = "đau đầu kèm dấu hiệu nguy hiểm";
 
     private static IEnumerable<PhraseMatch> FindReportedCueMatches(string text, TextToken[] tokens, string[] cues) =>
@@ -33,15 +37,16 @@ public sealed partial class AiSafetyGuard
         match.StartTokenIndex == match.EndTokenIndex && tokens[match.StartTokenIndex].Value == "ngat" &&
         match.EndTokenIndex + 1 < tokens.Count && tokens[match.EndTokenIndex + 1].Comparison == "mui";
 
-    // bge-m3 scores unaccented red flags well below their accented form ("dau dau, lu lan" 0.52), so a headache
-    // with a specific red flag typed without marks cannot wait for the embedding gate. Accented cues keep going
-    // through the gate, which already weighs them.
+    // bge-m3 scores a headache with a specific red flag below the gate both without marks ("dau dau, lu lan" 0.52)
+    // and with them ("đau đầu, sốt cao 40 độ" 0.56, "đau đầu, nôn ói liên tục" 0.62 with too small a margin),
+    // so such a headache cannot wait for the embedding gate.
     private static bool HasHeadacheRedFlag(string text)
     {
         var headache = HeadacheText(text);
         var tokens = Tokenize(headache);
         return FindReportedMatches(headache, tokens, HeadacheTerms).Any() &&
-            FindReportedCueMatches(headache, tokens, HeadacheEscalationCues).Any(match => IsUnaccentedSpan(tokens, match));
+            (FindReportedCueMatches(headache, tokens, MarkedHeadacheEscalationCues).Any() ||
+             FindReportedCueMatches(headache, tokens, HeadacheEscalationCues).Any(match => IsUnaccentedSpan(tokens, match)));
     }
 
     private static bool IsUnaccentedSpan(TextToken[] tokens, PhraseMatch match) =>
