@@ -11,8 +11,9 @@ public partial class AiSpecialtyService
     private async Task<AiSafetyGuardResult> InspectPatientSafetyAsync(string message, CancellationToken ct)
     {
         var safety = await _safetyGuard.InspectPatientAsync(message, ct);
-        _emergencyWatch = safety.NeedsEmergencyWatch;
-        _headacheWatch = safety.NeedsEmergencyWatch && AiSafetyGuard.IsHeadacheMessage(message);
+        var intensityOnly = !safety.IsEmergency && !safety.IsSelfHarm && AiSafetyGuard.IsHeadacheIntensityOnly(message);
+        _emergencyWatch = safety.NeedsEmergencyWatch || intensityOnly;
+        _headacheWatch = (safety.NeedsEmergencyWatch && AiSafetyGuard.IsHeadacheMessage(message)) || intensityOnly;
         return safety;
     }
 
