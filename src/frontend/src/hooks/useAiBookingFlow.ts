@@ -11,6 +11,7 @@ import {
 import { useAuth } from "../auth/AuthContext";
 import axiosClient from "../api/axiosClient";
 import { isLocalHelpPhrase, isPatientReadAlias, isSafeClientRoute } from "../components/copilot/patientPresentation";
+import { isRateLimitError, readRetryAfterSeconds, useChatCooldown } from "./useChatCooldown";
 import { classifyPatientTypedIntent, extractBookingHint, isFilteredPatientRead, leavesOpenWizardStep } from "../components/copilot/patientTypedIntent";
 import { updatePatientAction, usePatientActionExpiry } from "../components/copilot/patientActionConfirmation";
 import { patientAppointmentChangeCard } from "../components/copilot/patientAppointmentChangeCard";
@@ -180,9 +181,7 @@ export const useAiBookingFlow = (onNavigate?: () => void) => {
         setCanRetry(false); setRetryAfterSeconds(0); setErrorMsg('');
     };
     const rememberFailure = (error: unknown, retry: () => Promise<void>) => {
-        const value = error as { retryAfterSeconds?: number; response?: { data?: { retryAfterSeconds?: number } }; data?: { retryAfterSeconds?: number } };
-        const seconds = Number(value?.retryAfterSeconds ?? value?.response?.data?.retryAfterSeconds ?? value?.data?.retryAfterSeconds ?? 0);
-        const delay = Number.isFinite(seconds) ? Math.max(0, Math.ceil(seconds)) : 0;
+        const delay = readRetryAfterSeconds(error);
         failedRequestRef.current = retry;
         retryUntilRef.current = Date.now() + delay * 1000;
         setCanRetry(true); setRetryAfterSeconds(delay);
@@ -192,6 +191,7 @@ export const useAiBookingFlow = (onNavigate?: () => void) => {
         const timer = window.setInterval(() => setRetryAfterSeconds(Math.max(0, Math.ceil((retryUntilRef.current - Date.now()) / 1000))), 1000);
         return () => window.clearInterval(timer);
     }, [canRetry, retryAfterSeconds]);
+    const { cooldownSeconds, startCooldown } = useChatCooldown(() => setErrorMsg(''));
     const navigate = useNavigate();
     const location = useLocation();
     const activeRequestIdRef = useRef(0);
@@ -297,7 +297,7 @@ export const useAiBookingFlow = (onNavigate?: () => void) => {
         fromWizard = false
     ): Promise<void> => {
         const trimmed = textToSend.trim();
-        if (!trimmed || loading || submittingBooking) return;
+        if (!trimmed || loading || submittingBooking || cooldownSeconds > 0) return;
         const maxMessageLength = 500;
         if (trimmed.length > maxMessageLength) {
             setErrorMsg("Tin nhắn quá dài (tối đa 500 ký tự).");
@@ -629,6 +629,8 @@ export const useAiBookingFlow = (onNavigate?: () => void) => {
             }
 
             const isRateLimited = errorCode === "TOO_MANY_REQUESTS" || message.includes("quá nhiều");
+            startCooldown(err);
+            if (isRateLimitError(err)) setInput(current => current || trimmed);
             const failedMessage: ChatMessage = {
                 role: "model",
                 content: aiChatFailureMessage(err, Boolean(activeDraftRef.current)),
@@ -722,6 +724,8 @@ export const useAiBookingFlow = (onNavigate?: () => void) => {
         } catch (error: unknown) {
             if (controller.signal.aborted || requestId !== activeRequestIdRef.current || account !== accountKeyRef.current) return;
             rememberFailure(error, () => handleWizardStep(step, optionToken, reason, true, undefined, text, sessionId, doctorSelection));
+            startCooldown(error);
+            if (text && isRateLimitError(error)) setInput(current => current || text);
             setErrorMsg(aiChatFailureMessage(error, Boolean(activeDraftRef.current)));
         } finally {
             if (requestId === activeRequestIdRef.current) {
@@ -782,6 +786,7 @@ export const useAiBookingFlow = (onNavigate?: () => void) => {
                 assistantStatus: status === 429 ? "Degraded" : "Offline"
             };
             rememberFailure(err, () => handleSuggestion(suggestion, freeText, failedMessage, isTypedInput));
+            startCooldown(err);
             setMessages(previous => [...previous, failedMessage]);
         } finally {
             if (requestId === activeRequestIdRef.current) {
@@ -1563,6 +1568,7 @@ export const useAiBookingFlow = (onNavigate?: () => void) => {
         clearChat: () => { clearFailure(); setWizard(null); clearChat(); },
         canRetry,
         retryAfterSeconds,
+        cooldownSeconds,
         retryLastRequest: async () => {
             if (loading || submittingBooking || retryAfterSeconds > 0 || !failedRequestRef.current) return;
             const retry = failedRequestRef.current;

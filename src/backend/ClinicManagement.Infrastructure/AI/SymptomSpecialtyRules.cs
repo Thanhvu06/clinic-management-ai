@@ -148,7 +148,7 @@ public static class SymptomSpecialtyRules
     private static string NormalizeAccented(string value) =>
         Regex.Replace(value.ToLowerInvariant().Normalize(NormalizationForm.FormC), @"[^\p{L}\p{N}]+", " ").Trim();
 
-    public static async Task<AiChatResponseDto> ApplyAsync(AppDbContext db, AiChatResponseDto response, string message, CancellationToken ct = default, bool namedOnly = false)
+    public static async Task<AiChatResponseDto> ApplyAsync(AppDbContext db, AiChatResponseDto response, string message, CancellationToken ct = default, bool namedOnly = false, bool replaceMessage = false)
     {
         var clauses = Clauses(message);
         var matches = (namedOnly ? NamedSpecialties : Rules.Concat(ExpandedSymptoms).Concat(NamedSpecialties)).GroupBy(rule => rule.Code).Select((rules, index) => new
@@ -179,7 +179,7 @@ public static class SymptomSpecialtyRules
         var guidance = namedOnly
             ? $"Bạn có thể đặt lịch chuyên khoa {string.Join(", ", suggestions.Select(s => s.SpecialtyName))} bằng nút bên dưới. Chuyên khoa được xác định theo quy tắc tên bạn yêu cầu."
             : $"Dựa trên từ khóa triệu chứng bạn mô tả, bạn có thể khám: {string.Join(", ", suggestions.Select(s => s.SpecialtyName))}. Đây là gợi ý tham khảo, không phải chẩn đoán. Gợi ý này được tạo theo quy tắc từ khóa.";
-        response.Message = response.ProviderStatus == "Disabled" || string.IsNullOrWhiteSpace(response.Message) ? guidance : response.Message + "\n\n" + guidance;
+        response.Message = replaceMessage || response.ProviderStatus == "Disabled" || string.IsNullOrWhiteSpace(response.Message) ? guidance : response.Message + "\n\n" + guidance;
         response.Reply = response.Message;
         response.Actions.InsertRange(0, suggestions.Select(suggestion => new AiActionDto
         {

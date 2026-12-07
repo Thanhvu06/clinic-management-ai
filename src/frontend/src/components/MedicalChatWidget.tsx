@@ -24,9 +24,10 @@ import {
     FileText, Activity, CreditCard
 } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
-import type { AiAction, AiChatIntent, AiToolExecutionResult, ChatMessage } from "../types/ai";
+import type { AiAction, AiToolExecutionResult, ChatMessage } from "../types/ai";
 import SafeMarkdown from "./SafeMarkdown";
 import { MedicalChatWidgetSources } from "./MedicalChatWidgetSources";
+import { QUICK_PROMPTS } from "./MedicalChatWidgetQuickPrompts";
 import { aiToolErrorMessage, isAiToolArgumentError } from '../api/aiErrorMessages';
 import { SuggestionChips } from "./copilot/SuggestionChips";
 import { useSuggestionMenu } from "./copilot/useSuggestionMenu";
@@ -35,14 +36,6 @@ import { copilotCardEmptyMessage, renderCopilotCardData } from "./copilot/copilo
 const isNotUnderstood = (message?: ChatMessage): boolean => Boolean(message?.toolResults?.length &&
     message.toolResults.every(result => result.status === 'failed' && isAiToolArgumentError(result.error?.code)));
 const NOT_UNDERSTOOD_MESSAGE = 'ClinicCare chưa hiểu câu này. Bạn thử diễn đạt lại hoặc chọn một gợi ý bên dưới.';
-
-const QUICK_PROMPTS: Array<{ label: string; intent?: AiChatIntent }> = [
-    { label: "Tôi nên khám chuyên khoa nào?" },
-    { label: "Tìm lịch khám sớm nhất.", intent: "FindEarliestAvailableSlot" },
-    { label: "Xem lịch hẹn của tôi." },
-    { label: "Xem kết quả cận lâm sàng." },
-    { label: "Liên hệ lễ tân." }
-];
 
 const asRecord = (value: unknown): Record<string, unknown> =>
     value && typeof value === "object" ? value as Record<string, unknown> : {};
@@ -120,7 +113,7 @@ const PatientMedicalChatWidget: React.FC = () => {
         setInput,
         loading,
         submittingBooking,
-        errorMsg, retryLastRequest, canRetry, retryAfterSeconds,
+        errorMsg, retryLastRequest, canRetry, retryAfterSeconds, cooldownSeconds,
         messages,
         activeDraft,
         clearChat,
@@ -229,7 +222,7 @@ const PatientMedicalChatWidget: React.FC = () => {
         if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
             e.stopPropagation();
-            if (!loading && !submittingBooking) void handleSendMessage(input);
+            if (!loading && !submittingBooking && !cooldownSeconds) void handleSendMessage(input);
         }
     };
 
@@ -493,7 +486,7 @@ const PatientMedicalChatWidget: React.FC = () => {
                         {!wizard && <div className={conversationEmpty ? styles.welcomeContainer : styles.welcomeLine}>
                             {conversationEmpty ? <><p>Xin chào{user?.fullName ? `, ${user.fullName}` : ''}! Mình có thể giúp bạn đặt lịch khám và tra cứu lịch hẹn, đơn thuốc, kết quả xét nghiệm, hóa đơn.</p>
                             <span>Thông tin chỉ mang tính tham khảo, không thay thế chẩn đoán y khoa.</span></> : <p>Xin chào{user?.fullName ? `, ${user.fullName}` : ''}! Thông tin chỉ mang tính tham khảo, không thay thế chẩn đoán y khoa.</p>}
-                            {emptySuggestions && !activeSuggestions?.length && <div className={styles.quickPrompts}>{QUICK_PROMPTS.map(qp => <button key={qp.label} type="button" className={styles.quickPromptChip} disabled={suggestionsBusy} onClick={() => void handleSendMessage(qp.label, { intent: qp.intent })}>{qp.label}</button>)}</div>}
+                            {emptySuggestions && !activeSuggestions?.length && <div className={styles.quickPrompts}>{QUICK_PROMPTS.map(qp => <button key={qp.label} type="button" className={styles.quickPromptChip} disabled={suggestionsBusy} onClick={() => void (qp.action ? handleActionClick(qp.action) : handleSendMessage(qp.label, { intent: qp.intent }))}>{qp.label}</button>)}</div>}
                         </div>}
                         {history.filter(({ idx }) => reviewIndex < 0 || idx < reviewIndex).map(({ msg, idx }) => renderMessage(msg, idx))}
                         <BookingWizard state={wizard} busy={loading || submittingBooking} onStep={handleWizardStep} reviewContent={reviewIndex >= 0 ? <>{renderMessage(messages[reviewIndex], reviewIndex)}{history.filter(({ idx }) => idx > reviewIndex).map(({ msg, idx }) => renderMessage(msg, idx))}</> : undefined} />
@@ -531,13 +524,15 @@ const PatientMedicalChatWidget: React.FC = () => {
                             type="button"
                             className={styles.sendBtn}
                             onClick={() => handleSendMessage(input)}
-                            disabled={!input.trim() || loading || submittingBooking}
+                            disabled={!input.trim() || loading || submittingBooking || cooldownSeconds > 0}
                             aria-label="Gửi tin nhắn"
                         >
                             <Send size={18} />
                         </button>
                     </div>
-                    {errorMsg && <div className={styles.errorText}>{errorMsg}{retryButton()}</div>}
+                    {cooldownSeconds > 0
+                        ? <div className={styles.errorText} role="status">Bạn đã gửi quá nhiều yêu cầu. Bạn có thể gửi lại sau {cooldownSeconds} giây; nội dung đã nhập vẫn được giữ.</div>
+                        : errorMsg && <div className={styles.errorText}>{errorMsg}{retryButton()}</div>}
                     </div>
                 </div>
             )}

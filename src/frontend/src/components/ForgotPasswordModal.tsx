@@ -21,6 +21,8 @@ function getErrorMessage(err: unknown, fallback: string): string {
     return fallback;
 }
 
+const REQUEST_RECORDED = 'Nếu email tồn tại, yêu cầu đã được ghi nhận. Vui lòng liên hệ quản trị viên hoặc lễ tân để được đặt lại mật khẩu.';
+
 export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen, onClose }) => {
     const [step, setStep] = useState<'request' | 'reset'>('request');
     const [email, setEmail] = useState('');
@@ -52,8 +54,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
 
             if (res.success) {
                 setToken('');
-                setSuccessMsg('Nếu email tồn tại, hướng dẫn đặt lại mật khẩu đã được gửi');
-                setStep('reset');
+                setSuccessMsg(REQUEST_RECORDED);
             } else {
                 setErrorMsg(res.message || 'Không thể gửi yêu cầu đặt lại mật khẩu.');
             }
@@ -62,6 +63,16 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
         } finally {
             setLoading(false);
         }
+    };
+
+    const openTokenStep = () => {
+        setSuccessMsg('');
+        if (!email.trim()) {
+            setErrorMsg('Vui lòng nhập địa chỉ email.');
+            return;
+        }
+        setErrorMsg('');
+        setStep('reset');
     };
 
     const handleResetPassword = async (e: React.FormEvent) => {
@@ -185,6 +196,9 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
                             >
                                 {loading ? 'Đang gửi...' : 'Gửi mã đặt lại mật khẩu'}
                             </button>
+                            <button type="button" onClick={openTokenStep} className={styles.linkButton}>
+                                Tôi đã có mã xác thực
+                            </button>
                         </form>
                     ) : (
                         <form onSubmit={handleResetPassword}>
@@ -195,6 +209,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
                                 <input
                                     id="forgot-token"
                                     type="text"
+                                    autoComplete="one-time-code"
                                     required
                                     value={token}
                                     onChange={(e) => setToken(e.target.value)}
@@ -212,6 +227,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
                                     <input
                                         id="forgot-newPassword"
                                         type="password"
+                                        autoComplete="new-password"
                                         required
                                         minLength={8}
                                         value={newPassword}
@@ -231,6 +247,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
                                     <input
                                         id="forgot-confirmPassword"
                                         type="password"
+                                        autoComplete="new-password"
                                         required
                                         minLength={8}
                                         value={confirmPassword}
