@@ -77,6 +77,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
             services.AddDbContext<AppDbContext>(options =>
             {
                 options.UseSqlite(connectionString)
+                    .AddInterceptors(SqliteBusyTimeoutInterceptor.Instance)
                     .ConfigureWarnings(warnings =>
                         warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.CoreEventId.FirstWithoutOrderByAndFilterWarning));
             });
