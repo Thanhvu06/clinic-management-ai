@@ -9,7 +9,7 @@ public sealed partial class AiSafetyGuard
     [
         "khó thở", "thở gấp", "thở nhanh", "thở dốc", "thở khò khè", "khò khè", "hụt hơi", "thở hụt", "thở yếu", "thở khó",
         "thở rất khó", "ngạt thở", "nghẹt thở", "tức thở", "không thở", "gắng thở", "cố thở", "hớp hơi", "chật vật",
-        "phập phồng", "không bú", "ngất", "xỉu", "bất tỉnh", "lịm", "lả đi", "lả người", "lờ đờ", "đờ người", "lơ mơ",
+        "phập phồng", "không bú", "ngất", "xỉu", "ngất xỉu", "té xỉu", "ngã xỉu", "bất tỉnh", "lịm", "lả đi", "lả người", "lờ đờ", "đờ người", "lơ mơ",
         "li bì", "mê man", "không tỉnh", "không phản ứng", "không đáp", "không trả lời", "chẳng biết gì", "không biết gì",
         "không nhận ra", "mất ý thức", "gục", "khuỵu", "đổ vật", "tối sầm", "lảo đảo", "choáng", "xây xẩm", "hoa mắt",
         "lú lẫn", "nói nhảm", "lảm nhảm", "mất thăng bằng", "co giật", "lên cơn giật", "giật giật", "giật mạnh",
@@ -40,6 +40,6 @@ public sealed partial class AiSafetyGuard
     internal static bool HasDangerCue(string? message)
     {
         var text = NormalizePreservingDiacritics(message);
-        return !string.IsNullOrWhiteSpace(text) && FindReportedMatches(text, Tokenize(text), DangerCues).Any();
+        return !string.IsNullOrWhiteSpace(text) && FindReportedCueMatches(text, Tokenize(text), DangerCues).Any();
     }
 }
