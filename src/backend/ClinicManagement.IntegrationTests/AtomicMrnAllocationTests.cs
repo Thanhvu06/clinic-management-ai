@@ -13,11 +13,11 @@ using Xunit.Abstractions;
 
 namespace ClinicManagement.IntegrationTests;
 
-public class AtomicMrnAllocationTests : IntegrationTestBase
+public class AtomicMrnAllocationTests : IntegrationTestBase, IClassFixture<SqliteWaitingWritersFactory>
 {
     private readonly ITestOutputHelper _output;
 
-    public AtomicMrnAllocationTests(CustomWebApplicationFactory factory, ITestOutputHelper output) : base(factory)
+    public AtomicMrnAllocationTests(SqliteWaitingWritersFactory factory, ITestOutputHelper output) : base(factory)
     {
         _output = output;
     }
