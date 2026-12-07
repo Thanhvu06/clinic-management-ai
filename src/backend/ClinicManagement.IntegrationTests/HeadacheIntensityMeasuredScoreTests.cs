@@ -73,7 +73,7 @@ public sealed class HeadacheIntensityMeasuredScoreTests(EyeEmergencyLiveFactory 
 
             var calm = await PatientGeminiProviderTests.ChatAsync(patient, "Tôi hay bị đau đầu mỗi buổi chiều");
             Assert.NotEqual("EMERGENCY", calm.Urgency);
-            Assert.DoesNotContain(AiSafetyGuard.EmergencyWatchLine, calm.Message);
+            Assert.EndsWith(AiSafetyGuard.EmergencyWatchLine, calm.Message);
 
             if (!enabled) Assert.Empty(transport.Requests);
             embedClient.Dispose();

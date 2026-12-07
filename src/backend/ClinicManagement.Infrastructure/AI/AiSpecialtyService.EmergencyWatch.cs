@@ -11,9 +11,11 @@ public partial class AiSpecialtyService
     private async Task<AiSafetyGuardResult> InspectPatientSafetyAsync(string message, CancellationToken ct)
     {
         var safety = await _safetyGuard.InspectPatientAsync(message, ct);
-        var intensityOnly = !safety.IsEmergency && !safety.IsSelfHarm && AiSafetyGuard.IsHeadacheIntensityOnly(message);
-        _emergencyWatch = safety.NeedsEmergencyWatch || intensityOnly;
-        _headacheWatch = (safety.NeedsEmergencyWatch && AiSafetyGuard.IsHeadacheMessage(message)) || intensityOnly;
+        // A plain "tôi bị đau đầu" scores 0.67, only 0.035 above the watch floor, so a small change to the example
+        // index would drop its 115 line; any headache the cue rules kept out of EMERGENCY keeps it without the score.
+        var cueFreeHeadache = !safety.IsEmergency && !safety.IsSelfHarm && AiSafetyGuard.IsHeadacheWithoutDangerCue(message);
+        _emergencyWatch = safety.NeedsEmergencyWatch || cueFreeHeadache;
+        _headacheWatch = (safety.NeedsEmergencyWatch && AiSafetyGuard.IsHeadacheMessage(message)) || cueFreeHeadache;
         return safety;
     }
 

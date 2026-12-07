@@ -244,12 +244,14 @@ public sealed class GateBModelPipelineTests
             output);
     }
 
-    private static string RepoRoot()
+    internal static string RepoRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null)
         {
-            if (Directory.Exists(Path.Combine(directory.FullName, ".git"))) return directory.FullName;
+            var git = Path.Combine(directory.FullName, ".git");
+            // In a git worktree .git is a file; skipping it would land on the enclosing checkout instead.
+            if (Directory.Exists(git) || File.Exists(git)) return directory.FullName;
             directory = directory.Parent;
         }
         throw new DirectoryNotFoundException("Repository root not found.");
