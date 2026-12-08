@@ -491,79 +491,137 @@ public class EfAiSessionSnapshotStore : IAiSessionSnapshotStore
             return AiSessionTouchResult.Rejected("INVALID_SESSION", "Phiên làm việc không hợp lệ.");
         }
         var cleanDraftId = NormalizeIdentifier(draftId);
-        var now = _dateTimeProvider.UtcNow;
-        var expiresAt = now.Add(SessionTtl);
 
-        for (var attempt = 1; attempt <= 3; attempt++)
+        // No explicit transaction: a Serializable read-then-insert took key-range locks that
+        // concurrent chats converted in opposite order (SQL 1205). Each statement below is
+        // atomic on its own and the unique scope index arbitrates concurrent creates.
+        var validated = false;
+        Exception? lastError = null;
+        for (var attempt = 1; attempt <= AiSessionTouchRetryPolicy.MaxAttempts; attempt++)
         {
-            await using var transaction = await _dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+            var now = _dateTimeProvider.UtcNow;
+            var expiresAt = now.Add(SessionTtl);
             try
             {
-                var session = await _dbContext.AiSessions
-                    .FirstOrDefaultAsync(s => s.SessionId == cleanSessionId && s.UserId == userId, cancellationToken);
+                var session = await SessionScope(cleanSessionId, userId)
+                    .AsNoTracking()
+                    .Select(s => new { s.Id, s.IsActive, s.ExpiresAtUtc })
+                    .FirstOrDefaultAsync(cancellationToken);
 
+                if (session != null && (!session.IsActive || session.ExpiresAtUtc <= now))
+                {
+                    return AiSessionTouchResult.Rejected("SESSION_EXPIRED", "Phiên làm việc đã hết hạn. Vui lòng bắt đầu lại.");
+                }
+
+                if (cleanDraftId != null && await IsDraftCancelledInternalAsync(cleanDraftId, userId, cleanSessionId, cancellationToken))
+                {
+                    return AiSessionTouchResult.Rejected("DRAFT_CANCELLED", "Bản nháp đã bị hủy. Vui lòng bắt đầu bản nháp mới.");
+                }
+
+                validated = true;
                 if (session == null)
                 {
-                    if (cleanDraftId != null && await IsDraftCancelledInternalAsync(cleanDraftId, userId, cleanSessionId, cancellationToken))
-                    {
-                        await transaction.RollbackAsync(cancellationToken);
-                        return AiSessionTouchResult.Rejected("DRAFT_CANCELLED", "Bản nháp đã bị hủy. Vui lòng bắt đầu bản nháp mới.");
-                    }
-
-                    _dbContext.AiSessions.Add(new AiSession
-                    {
-                        SessionId = cleanSessionId,
-                        UserId = userId,
-                        ActiveDraftId = cleanDraftId,
-                        ActiveDraftVersion = draftVersion,
-                        FacilityId = facilityId,
-                        CreatedAtUtc = now,
-                        LastActiveAtUtc = now,
-                        ExpiresAtUtc = expiresAt,
-                        IsActive = true
-                    });
+                    await InsertSessionAsync(cleanSessionId, userId, cleanDraftId, draftVersion, facilityId, now, expiresAt, cancellationToken);
+                    return AiSessionTouchResult.Accepted();
                 }
-                else
+
+                if (await RefreshSessionAsync(session.Id, cleanDraftId, draftVersion, facilityId, now, expiresAt, cancellationToken) == 1)
                 {
-                    if (!session.IsActive || session.ExpiresAtUtc <= now)
-                    {
-                        await transaction.RollbackAsync(cancellationToken);
-                        return AiSessionTouchResult.Rejected("SESSION_EXPIRED", "Phiên làm việc đã hết hạn. Vui lòng bắt đầu lại.");
-                    }
-
-                    if (cleanDraftId != null && await IsDraftCancelledInternalAsync(cleanDraftId, userId, cleanSessionId, cancellationToken))
-                    {
-                        await transaction.RollbackAsync(cancellationToken);
-                        return AiSessionTouchResult.Rejected("DRAFT_CANCELLED", "Bản nháp đã bị hủy. Vui lòng bắt đầu bản nháp mới.");
-                    }
-
-                    if (cleanDraftId != null) session.ActiveDraftId = cleanDraftId;
-                    if (draftVersion.HasValue) session.ActiveDraftVersion = draftVersion;
-                    if (facilityId.HasValue) session.FacilityId = facilityId;
-                    session.LastActiveAtUtc = now;
-                    session.ExpiresAtUtc = expiresAt;
+                    return AiSessionTouchResult.Accepted();
                 }
-
-                await _dbContext.SaveChangesAsync(cancellationToken);
-                await transaction.CommitAsync(cancellationToken);
-                return AiSessionTouchResult.Accepted();
             }
-            catch (Exception ex) when (attempt < 3 && IsUniqueOrSerializationConflict(ex))
+            catch (Exception ex) when (AiSessionTouchRetryPolicy.IsUniqueViolation(ex))
             {
-                try { await transaction.RollbackAsync(cancellationToken); } catch { }
                 _dbContext.ChangeTracker.Clear();
-                await Task.Delay(TimeSpan.FromMilliseconds(25 * attempt), cancellationToken);
+                lastError = ex;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (AiSessionTouchRetryPolicy.IsTransientLockConflict(ex))
             {
-                try { await transaction.RollbackAsync(cancellationToken); } catch { }
                 _dbContext.ChangeTracker.Clear();
-                _logger.LogWarning(ex, "Failed to update AI session {SessionId}", cleanSessionId);
-                return AiSessionTouchResult.Rejected("SESSION_STORE_ERROR", "Không thể xác thực phiên làm việc. Vui lòng thử lại.");
+                lastError = ex;
+                if (attempt < AiSessionTouchRetryPolicy.MaxAttempts)
+                {
+                    await Task.Delay(AiSessionTouchRetryPolicy.BackoffDelay(attempt), cancellationToken);
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _dbContext.ChangeTracker.Clear();
+                lastError = ex;
+                break;
             }
         }
 
-        return AiSessionTouchResult.Rejected("SESSION_STORE_ERROR", "Không thể xác thực phiên làm việc sau nhiều lần thử. Vui lòng thử lại.");
+        if (validated)
+        {
+            // The scope already passed ownership, expiry and cancellation checks; only the
+            // activity timestamp could not be written, which must not fail the chat turn.
+            _logger.LogWarning(lastError, "Failed to update AI session {SessionId}; continuing with the validated session", cleanSessionId);
+            return AiSessionTouchResult.Accepted();
+        }
+
+        _logger.LogWarning(lastError, "Failed to update AI session {SessionId}", cleanSessionId);
+        return AiSessionTouchResult.Rejected("SESSION_STORE_ERROR", "Không thể xác thực phiên làm việc. Vui lòng thử lại.");
+    }
+
+    private IQueryable<AiSession> SessionScope(string sessionId, Guid? userId)
+    {
+        if (userId.HasValue)
+        {
+            var ownerId = userId.Value;
+            return _dbContext.AiSessions.Where(s => s.SessionId == sessionId && s.UserId == ownerId);
+        }
+
+        return _dbContext.AiSessions.Where(s => s.SessionId == sessionId && s.UserId == null);
+    }
+
+    private async Task InsertSessionAsync(string sessionId, Guid? userId, string? draftId, int? draftVersion, long? facilityId, DateTime now, DateTime expiresAt, CancellationToken cancellationToken)
+    {
+        var row = new AiSession
+        {
+            SessionId = sessionId,
+            UserId = userId,
+            ActiveDraftId = draftId,
+            ActiveDraftVersion = draftVersion,
+            FacilityId = facilityId,
+            CreatedAtUtc = now,
+            LastActiveAtUtc = now,
+            ExpiresAtUtc = expiresAt,
+            IsActive = true
+        };
+        _dbContext.AiSessions.Add(row);
+        try
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+        finally
+        {
+            _dbContext.Entry(row).State = EntityState.Detached;
+        }
+    }
+
+    private Task<int> RefreshSessionAsync(long id, string? draftId, int? draftVersion, long? facilityId, DateTime now, DateTime expiresAt, CancellationToken cancellationToken)
+    {
+        // The IsActive/expiry guard keeps a concurrent expiry or purge from being undone.
+        var rows = _dbContext.AiSessions.Where(s => s.Id == id && s.IsActive && s.ExpiresAtUtc > now);
+        if (_dbContext.Database.ProviderName == "Microsoft.EntityFrameworkCore.Sqlite")
+        {
+            var rowVersion = Guid.NewGuid().ToByteArray();
+            return rows.ExecuteUpdateAsync(set => set
+                .SetProperty(s => s.ActiveDraftId, s => draftId ?? s.ActiveDraftId)
+                .SetProperty(s => s.ActiveDraftVersion, s => draftVersion ?? s.ActiveDraftVersion)
+                .SetProperty(s => s.FacilityId, s => facilityId ?? s.FacilityId)
+                .SetProperty(s => s.LastActiveAtUtc, now)
+                .SetProperty(s => s.ExpiresAtUtc, expiresAt)
+                .SetProperty(s => s.RowVersion, rowVersion), cancellationToken);
+        }
+
+        return rows.ExecuteUpdateAsync(set => set
+            .SetProperty(s => s.ActiveDraftId, s => draftId ?? s.ActiveDraftId)
+            .SetProperty(s => s.ActiveDraftVersion, s => draftVersion ?? s.ActiveDraftVersion)
+            .SetProperty(s => s.FacilityId, s => facilityId ?? s.FacilityId)
+            .SetProperty(s => s.LastActiveAtUtc, now)
+            .SetProperty(s => s.ExpiresAtUtc, expiresAt), cancellationToken);
     }
 
     public async Task PurgeExpiredRecordsAsync(DateTime nowUtc, CancellationToken cancellationToken = default)
