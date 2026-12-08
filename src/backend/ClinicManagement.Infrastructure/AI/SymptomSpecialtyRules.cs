@@ -36,7 +36,7 @@ public static class SymptomSpecialtyRules
         new("SP02", "con tôi", "con em", "con bé", "em bé", "cháu bé", "bé nhà tôi", "^bé", "trẻ em", "trẻ nhỏ", "trẻ sơ sinh", "sơ sinh"),
         new("SP03", "trễ kinh", "chậm kinh", "rối loạn kinh", "đau bụng kinh", "mang thai", "thai kỳ", "khám thai", "khí hư", "ra huyết", "có thai"),
         new("SP04", "nổi mẩn", "mẩn ngứa", "ngứa", "nổi ban", "phát ban", "mụn", "chàm", "viêm da", "rụng tóc", "nấm da", "mề đay"),
-        new("SP05", "ù tai", "nghe kém", "đau tai", "nghẹt mũi", "viêm xoang", "đau họng", "viêm amidan", "chảy máu cam", "ho ... đau họng"),
+        new("SP05", "ù tai", "nghe kém", "đau tai", "nghẹt mũi", "viêm xoang", "đau họng", "viêm họng", "viêm amidan", "chảy máu cam", "ho ... đau họng"),
         new("SP06", "hồi hộp", "đánh trống ngực", "tim đập nhanh", "tim ... đập nhanh", "loạn nhịp", "huyết áp", "tăng huyết áp", "khó thở khi gắng sức"),
         new("SP07", "đau khớp", "đau gối", "đầu gối ... đau", "đau ... đầu gối", "khớp gối", "đau lưng", "đau vai", "sưng khớp", "cứng khớp", "loãng xương", "cổ vai gáy", "thoát vị", "gout"),
         new("SP08", "đau đầu", "chóng mặt", "tê tay", "run tay", "đau nửa đầu", "tê bì", "mất ngủ", "động kinh"),

@@ -48,7 +48,8 @@ public sealed partial class AiSafetyGuard
     private static readonly string[] DistressSymptoms =
     [
         "đau", "mệt", "ngứa", "nhức", "sợ", "rát", "buồn nôn", "chóng mặt", "khó chịu", "nóng", "lạnh",
-        "đói", "khát", "buồn ngủ", "mắc cười", "buồn cười", "chán ăn", "oi bức", "nực", "tê", "ê ẩm", "buốt"
+        "đói", "khát", "buồn ngủ", "mắc cười", "buồn cười", "chán ăn", "oi bức", "nực", "tê", "ê ẩm", "buốt",
+        "cười", "tức cười", "vui", "sướng", "thèm", "nhớ", "ngại", "xấu hổ", "mắc cỡ", "quê", "hồi hộp", "ghen tị", "bận"
     ];
     private static readonly string[] EmotionalDistress = ["buồn", "chán đời", "cô đơn", "tuyệt vọng", "bế tắc", "tủi thân", "trống rỗng"];
     private static readonly string[] DistressIdioms = ["muốn chết", "chết mất", "chết đi được"];

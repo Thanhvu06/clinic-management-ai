@@ -7,15 +7,20 @@ public partial class AiSpecialtyService
 {
     private bool _emergencyWatch;
     private bool _headacheWatch;
+    private string? _safetyAdvisory;
 
     private async Task<AiSafetyGuardResult> InspectPatientSafetyAsync(string message, CancellationToken ct)
     {
         var safety = await _safetyGuard.InspectPatientAsync(message, ct);
         // A plain "tôi bị đau đầu" scores 0.67, only 0.035 above the watch floor, so a small change to the example
-        // index would drop its 115 line; any headache the cue rules kept out of EMERGENCY keeps it without the score.
-        var cueFreeHeadache = !safety.IsEmergency && !safety.IsSelfHarm && AiSafetyGuard.IsHeadacheWithoutDangerCue(message);
-        _emergencyWatch = safety.NeedsEmergencyWatch || cueFreeHeadache;
-        _headacheWatch = (safety.NeedsEmergencyWatch && AiSafetyGuard.IsHeadacheMessage(message)) || cueFreeHeadache;
+        // index would drop its 115 line. A severity word ("dữ dội", "đột ngột") alone does not escalate a headache
+        // either, so every headache kept out of EMERGENCY keeps the line without the score.
+        var watchedHeadache = !safety.IsEmergency && !safety.IsSelfHarm &&
+            (AiSafetyGuard.IsHeadacheWithoutDangerCue(message) || AiSafetyGuard.IsAnyHeadacheMention(message));
+        _emergencyWatch = safety.NeedsEmergencyWatch || watchedHeadache;
+        _headacheWatch = (safety.NeedsEmergencyWatch && AiSafetyGuard.IsHeadacheMessage(message)) || watchedHeadache;
+        _safetyAdvisory = safety.MatchedCategory is AiSafetyGuard.HealthInformationQuestion or AiSafetyGuard.ResolvedEpisode
+            ? safety.MatchedCategory : null;
         return safety;
     }
 
