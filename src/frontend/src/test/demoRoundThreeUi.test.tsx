@@ -33,8 +33,8 @@ describe('demo round three regressions', () => {
     it.each(['LabSupervisor', 'Doctor', 'Receptionist', 'DiagnosticTechnician', 'Pharmacist', 'Admin'])('hides patient chat for %s', role => {
         auth.user = { role }; render(<PatientChatBoundary />); expect(screen.queryByText('Patient chat')).not.toBeInTheDocument();
     });
-    it.each(['Patient', null])('shows chat for patient or guest: %s', role => {
-        auth.user = role ? { role } : null; render(<PatientChatBoundary />); expect(screen.getByText('Patient chat')).toBeInTheDocument();
+    it.each(['Patient', null])('shows chat for patient or guest: %s', async role => {
+        auth.user = role ? { role } : null; render(<PatientChatBoundary />); expect(await screen.findByText('Patient chat')).toBeInTheDocument();
     });
     it('keeps editable clinical fields enabled and disables them in archived records', () => {
         const view = render(<ClinicalEditor readOnly={false}><Input aria-label="Chẩn đoán" /><Button>Lưu</Button></ClinicalEditor>);
