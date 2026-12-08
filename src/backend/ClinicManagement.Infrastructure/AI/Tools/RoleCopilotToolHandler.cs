@@ -1010,7 +1010,7 @@ public sealed partial class RoleCopilotToolHandler : IAiToolHandler
             nextProbeUtc = _providerHealth?.NextProbeAtUtc,
             providerEnabled = configuration?.IsEnabled ?? false,
             providerName = configuration?.ProviderName,
-            effectiveModelName = configuration?.ModelName,
+            effectiveModelName = configuration?.ModelName, patientModelName = configuration?.PatientModelName, patientModelSource = configuration?.PatientModelSource,
             providerBaseUrl = configuration?.ProviderBaseUrl,
             timeoutSeconds = configuration?.TimeoutSeconds,
             maxAttempts = configuration?.MaxAttempts,

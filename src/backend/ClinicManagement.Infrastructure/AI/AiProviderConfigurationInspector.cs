@@ -11,6 +11,7 @@ namespace ClinicManagement.Infrastructure.AI;
 /// </summary>
 public sealed class AiProviderConfigurationInspector : IAiProviderConfigurationInspector
 {
+    private const string DefaultSource = "AiProviderOptions default";
     private readonly IConfiguration _configuration;
     private readonly IOptions<AiProviderOptions> _options;
     private readonly TimeProvider _timeProvider;
@@ -47,6 +48,8 @@ public sealed class AiProviderConfigurationInspector : IAiProviderConfigurationI
             IsEnabled = options.IsEnabled,
             ProviderName = Limit(options.ProviderName, 64),
             ModelName = Limit(options.PatientChatOnly ? options.PatientModelName : options.ModelName, 128),
+            PatientModelName = Limit(options.PatientModelName, 128),
+            PatientModelSource = options.HasConfiguredModelName ? sources[nameof(AiProviderOptions.ModelName)] : DefaultSource,
             ProviderBaseUrl = SafeBaseUrl(options.ProviderUrl),
             TimeoutSeconds = Math.Clamp(options.TimeoutSeconds, 1, 10),
             MaxAttempts = Math.Clamp(options.MaxAttempts, 1, 3),
@@ -72,7 +75,7 @@ public sealed class AiProviderConfigurationInspector : IAiProviderConfigurationI
             }
         }
 
-        return "AiProviderOptions default";
+        return DefaultSource;
     }
 
     private static string ProviderSourceName(IConfigurationProvider provider)

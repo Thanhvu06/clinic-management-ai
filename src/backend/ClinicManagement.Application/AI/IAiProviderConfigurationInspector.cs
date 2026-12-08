@@ -14,6 +14,8 @@ public sealed class AiProviderConfigurationSnapshot
     public bool IsEnabled { get; init; }
     public string ProviderName { get; init; } = string.Empty;
     public string ModelName { get; init; } = string.Empty;
+    public string PatientModelName { get; init; } = string.Empty;
+    public string PatientModelSource { get; init; } = string.Empty;
     public string ProviderBaseUrl { get; init; } = string.Empty;
     public int TimeoutSeconds { get; init; }
     public int MaxAttempts { get; init; }
