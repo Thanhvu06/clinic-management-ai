@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Button, Card, DatePicker, Form, Input, Modal, Select } from 'antd';
+import { Button, Card, Form, Input, Modal, Select } from 'antd';
 import axiosClient from '../../api/axiosClient';
 import type { ApiResponse } from '../../types';
 import { Plus, XCircle, Clock, RefreshCw } from 'lucide-react';
@@ -10,6 +10,7 @@ import {
 import type { DataTableColumn } from '../../components/common';
 import styles from './DoctorLeaveRequests.module.css';
 import { getApiErrorMessage } from '../../utils/apiError';
+import { LeaveDateTimeField } from './LeaveDateTimeField';
 
 interface LeaveRequest {
     id: number;
@@ -67,9 +68,8 @@ export const DoctorLeaveRequests: React.FC = () => {
         fetchRequests();
     }, [fetchRequests]);
 
-    const handleCreate = async (values: { startDate: any; endDate: any; reason: string }) => {
-        const startDate = values.startDate.format('YYYY-MM-DDTHH:mm:ss');
-        const endDate = values.endDate.format('YYYY-MM-DDTHH:mm:ss');
+    const handleCreate = async (values: { startDate: string; endDate: string; reason: string }) => {
+        const { startDate, endDate } = values;
 
         if (new Date(startDate) >= new Date(endDate)) {
             showAlert('Thời gian bắt đầu phải trước thời gian kết thúc.', 'Lỗi', 'error');
@@ -93,8 +93,8 @@ export const DoctorLeaveRequests: React.FC = () => {
                 form.resetFields();
                 fetchRequests();
             }
-        } catch (error: any) {
-            showAlert(error?.message || 'Có lỗi xảy ra.', 'Lỗi', 'error');
+        } catch (error) {
+            showAlert(getApiErrorMessage(error, 'Có lỗi xảy ra.'), 'Lỗi', 'error');
         } finally {
             setFormLoading(false);
         }
@@ -108,8 +108,8 @@ export const DoctorLeaveRequests: React.FC = () => {
                     showAlert('Đã rút yêu cầu nghỉ.', 'Thành công', 'success');
                     fetchRequests();
                 }
-            } catch (error: any) {
-                showAlert(error?.message || 'Có lỗi xảy ra.', 'Lỗi', 'error');
+            } catch (error) {
+                showAlert(getApiErrorMessage(error, 'Có lỗi xảy ra.'), 'Lỗi', 'error');
             }
         });
     };
@@ -212,17 +212,17 @@ export const DoctorLeaveRequests: React.FC = () => {
                         </div>
                     </Form.Item>
                     <Form.Item name="startDate" label="Từ thời gian" rules={[{ required: true, message: 'Vui lòng chọn thời gian bắt đầu' }]}>
-                        <DatePicker showTime className={styles.control2} format="DD/MM/YYYY HH:mm" />
+                        <LeaveDateTimeField className={styles.control2} />
                     </Form.Item>
                     <Form.Item name="endDate" label="Đến thời gian" rules={[{ required: true, message: 'Vui lòng chọn thời gian kết thúc' }]}>
-                        <DatePicker showTime className={styles.control2} format="DD/MM/YYYY HH:mm" />
+                        <LeaveDateTimeField className={styles.control2} />
                     </Form.Item>
                     <Form.Item name="reason" label="Lý do nghỉ" rules={[{ required: true, message: 'Vui lòng nêu rõ lý do' }]}>
                         <Input.TextArea rows={3} placeholder="Nêu rõ lý do..." />
                     </Form.Item>
                     <Form.Item className={styles.icon2}>
                         <Button onClick={() => setModalOpen(false)} className={styles.button1}>Hủy</Button>
-                        <Button type="primary" htmlType="submit" loading={formLoading}>Gửi yêu cầu</Button>
+                        <Button type="primary" htmlType="submit" disabled={formLoading}>{formLoading ? 'Đang gửi...' : 'Gửi yêu cầu'}</Button>
                     </Form.Item>
                 </Form>
             </Modal>

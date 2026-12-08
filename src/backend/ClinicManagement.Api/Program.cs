@@ -110,12 +110,7 @@ builder.Services.AddAuthentication(options =>
 
     options.Events = new JwtBearerEvents
     {
-        OnTokenValidated = async context =>
-        {
-            var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
-            if (!await SessionStamp.IsCurrentAsync(db, context.Principal, context.HttpContext.RequestAborted))
-                context.Fail("Invalid user.");
-        },
+        OnTokenValidated = ClinicManagement.Api.Authentication.SessionStampTokenValidation.ValidateAsync,
         OnChallenge = context =>
         {
             context.HandleResponse();

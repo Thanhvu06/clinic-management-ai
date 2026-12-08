@@ -1,0 +1,7 @@
+.panel {
+    width: min(17rem, calc(100vw - 3rem));
+}
+
+.time {
+    margin-top: var(--cc-space-sm);
+}
