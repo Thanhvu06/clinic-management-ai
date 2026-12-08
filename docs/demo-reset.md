@@ -71,7 +71,9 @@ Worktree lấy từ `origin/main` mới nhất, ví dụ `git worktree add --det
 .\scripts\qa\start-env.ps1 -FrontendPort 5181 -BackendPort 5266 -Database ClinicCare_QA_Survey_20261206 -Worktree .worktrees\webtest-<commit7>
 ```
 
-Gemini mặc định tắt. Giữ QA 5173/5258 ở chế độ nội bộ. Để bật cho web test 5181/5266, thiết lập biến môi trường `GEMINI_API_KEY` trong phiên PowerShell dùng để chạy script hoặc ở cấp người dùng Windows, rồi thêm `-EnableGemini` vào lệnh web test trên. Script chỉ truyền key cho backend và tự dùng chế độ nội bộ nếu key trống. `env.json` ghi trạng thái bật/tắt qua `geminiEnabled`.
+Gemini mặc định tắt. Giữ QA 5173/5258 ở chế độ nội bộ. Để bật cho web test 5181/5266, thiết lập biến môi trường `GEMINI_API_KEY` trong phiên PowerShell dùng để chạy script hoặc ở cấp người dùng Windows, rồi thêm `-EnableGemini` vào lệnh web test trên. Script chỉ truyền key cho backend và tự dùng chế độ nội bộ nếu key trống. `env.json` ghi trạng thái bật/tắt qua `geminiEnabled` và model qua `geminiModel`.
+
+Khi bật Gemini, `-GeminiModel` (mặc định `gemini-4-hydrogen`) được truyền thành biến môi trường `AiProvider__ModelName`; khi tắt Gemini script không đặt biến này. Lưu ý: backend chạy Development nên nạp user secrets của máy, và `AiProvider:ModelName` trong user secrets ghi đè `appsettings*.json` một cách im lặng; chỉ biến môi trường mới thắng được user secrets. Kiểm tra model thực tế ở dòng log khởi động `Patient AI provider ... enabled with model ... (source: ...)` trong `backend.log`, hoặc dòng "Model chat bệnh nhân" ở thẻ sức khỏe AI của admin.
 
 Backend khởi động thủ công cho chatbot bệnh nhân dùng `AiProvider__IsEnabled=true`, `AiProvider__PatientChatOnly=true` và `GEMINI_API_KEY`. Chatbot mặc định dùng `gemini-4-hydrogen` qua Interactions API với mức thinking `low`. Có thể đổi model bằng `AiProvider__ModelName`. Thời gian chờ tối đa 10 giây.
 
@@ -82,6 +84,6 @@ Dừng theo PID đã ghi (`-Name` lấy thư mục chạy mới nhất của wor
 .\scripts\qa\stop-env.ps1 -Name webtest-<commit7>
 ```
 
-Tham số thêm của `start-env.ps1`: `-Rebuild` build lại backend dù commit không đổi, `-Name` đặt tên thư mục chạy, `-RunRoot` đổi thư mục gốc log, `-UploadsRoot` đổi thư mục tệp tải lên.
+Tham số thêm của `start-env.ps1`: `-Rebuild` build lại backend dù commit không đổi, `-Name` đặt tên thư mục chạy, `-RunRoot` đổi thư mục gốc log, `-UploadsRoot` đổi thư mục tệp tải lên, `-GeminiModel` đổi model Gemini của chat bệnh nhân (chỉ có tác dụng kèm `-EnableGemini`).
 
 Ảnh thuốc và tệp đính kèm cận lâm sàng nằm ngoài worktree, mặc định `<RunRoot>\uploads\<tên DB>\medicines` và `...\diagnostics`, nên đổi worktree không mất ảnh. Mỗi lần chạy, script chép tệp còn trong `uploads` của worktree sang đó (nếu có) và khôi phục ảnh thuốc MED01–MED30 mà DB đang trỏ tới nhưng thiếu file, lấy từ `SeedData/medicine-images` và đặt đúng tên file DB lưu; không sửa DB.

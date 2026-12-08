@@ -10,6 +10,7 @@ param(
     [string]$SqlServer,
     [switch]$Rebuild,
     [switch]$EnableGemini,
+    [ValidateNotNullOrEmpty()][string]$GeminiModel = 'gemini-4-hydrogen',
     [int]$TimeoutSeconds = 180
 )
 
@@ -184,6 +185,8 @@ $backendEnv = @{
     AiProvider__PatientChatOnly = 'true'
     AiProvider__IsEnabled = if ($geminiEnabled) { 'true' } else { 'false' }
     GEMINI_API_KEY = if ($geminiEnabled) { $geminiKey } else { $null }
+    # Development loads user secrets; an environment variable is the only layer that reliably beats them.
+    AiProvider__ModelName = if ($geminiEnabled) { $GeminiModel.Trim() } else { $null }
     ASPNETCORE_ENVIRONMENT = 'Development'
     ConnectionStrings__ClinicManagementDb = $connection
     DemoSeed__Enabled = 'false'
@@ -221,7 +224,8 @@ Set-Content -Path (Join-Path $runFolder 'frontend-pid.txt') -Value $frontendProc
 
 [ordered]@{
     commit = $commit; worktree = $Worktree; database = $Database; sqlServer = $server; uploads = $UploadsRoot
-    backendUrl = $backendUrl; frontendUrl = $frontendUrl; geminiEnabled = $geminiEnabled; startedAt = (Get-Date).ToString('s')
+    backendUrl = $backendUrl; frontendUrl = $frontendUrl; geminiEnabled = $geminiEnabled
+    geminiModel = if ($geminiEnabled) { $GeminiModel.Trim() } else { $null }; startedAt = (Get-Date).ToString('s')
 } | ConvertTo-Json | Set-Content -Path (Join-Path $runFolder 'env.json') -Encoding utf8
 
 $backendReady = Wait-Http "$backendUrl/api/v1/auth/login" $TimeoutSeconds
@@ -235,6 +239,7 @@ Write-Host "DB:       $Database @ $server"
 Write-Host "Uploads:  $UploadsRoot"
 Write-Host "Backend:  $backendUrl (PID $($backend.Id))"
 Write-Host "Frontend: $frontendUrl/login (PID $($frontendProcess.Id))"
+Write-Host "Gemini:   $(if ($geminiEnabled) { "bật, model $($GeminiModel.Trim())" } else { 'tắt' })"
 Write-Host "Log/PID:  $runFolder"
 Write-Host "Dừng:     scripts/qa/stop-env.ps1 -RunFolder '$runFolder'"
 if (-not ($backendReady -and $frontendReady)) { exit 1 }

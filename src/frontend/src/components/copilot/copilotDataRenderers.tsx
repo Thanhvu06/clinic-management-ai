@@ -433,7 +433,7 @@ const AdminMetricsCard: React.FC<{ data: unknown }> = ({ data }) => {
 const AdminHealthCard: React.FC<{ data: unknown }> = ({ data }) => {
     const item = asRecord(data);
     if (!item) return <EmptyData message="Chưa có chỉ số sức khỏe AI được hỗ trợ." />;
-    return <List><article className={styles.typedItem}><strong>Sức khỏe AI</strong><StatusLine label="Thao tác chờ xác nhận" value={item.pendingActions} /><StatusLine label="Sự kiện kiểm tra" value={item.auditEvents} /></article></List>;
+    return <List><article className={styles.typedItem}><strong>Sức khỏe AI</strong><StatusLine label="Thao tác chờ xác nhận" value={item.pendingActions} /><StatusLine label="Sự kiện kiểm tra" value={item.auditEvents} /><StatusLine label="Model chat bệnh nhân" value={item.patientModelName} /></article></List>;
 };
 
 const PendingPaymentsCard: React.FC<{ data: unknown }> = ({ data }) => {

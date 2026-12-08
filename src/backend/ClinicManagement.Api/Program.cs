@@ -171,7 +171,11 @@ builder.Services.AddScoped<ClinicManagement.Application.Leaves.Interfaces.IAdmin
 builder.Services.Configure<ClinicManagement.Infrastructure.AI.AiProviderOptions>(builder.Configuration.GetSection(ClinicManagement.Infrastructure.AI.AiProviderOptions.SectionName));
 // Read through IConfiguration (which includes environment variables) so hosts and tests can override the machine key.
 builder.Services.AddOptions<ClinicManagement.Infrastructure.AI.AiProviderOptions>()
-    .PostConfigure<IConfiguration>((options, configuration) => options.ApplyEnvironmentKey(configuration["GEMINI_API_KEY"]));
+    .PostConfigure<IConfiguration>((options, configuration) =>
+    {
+        options.ApplyConfiguredModelName(configuration[$"{ClinicManagement.Infrastructure.AI.AiProviderOptions.SectionName}:ModelName"]);
+        options.ApplyEnvironmentKey(configuration["GEMINI_API_KEY"]);
+    });
 builder.Services.AddSingleton<ClinicManagement.Application.AI.IAiProviderConfigurationInspector, ClinicManagement.Infrastructure.AI.AiProviderConfigurationInspector>();
 builder.Services.Configure<ClinicManagement.Infrastructure.AI.AiClassifierOptions>(builder.Configuration.GetSection(ClinicManagement.Infrastructure.AI.AiClassifierOptions.SectionName));
 builder.Services.AddSingleton<ClinicManagement.Application.AI.Interfaces.IAiSpecialtyClassifier, ClinicManagement.Infrastructure.AI.MlNetSpecialtyClassifier>();
@@ -391,6 +395,8 @@ if (createSurveyDb)
 JwtConfiguration.Read(app.Configuration, app.Environment);
 // Eager singleton validation: a missing/mismatched artifact disables only the model.
 app.Services.GetRequiredService<ClinicManagement.Infrastructure.AI.RoleIntentModel>();
+ClinicManagement.Infrastructure.AI.AiProviderStartupLog.LogPatientModel(app.Logger,
+    app.Services.GetRequiredService<ClinicManagement.Application.AI.IAiProviderConfigurationInspector>().GetSnapshot());
 
 using (var scope = app.Services.CreateScope())
 {

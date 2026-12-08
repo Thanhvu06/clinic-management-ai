@@ -16,7 +16,9 @@ public class AiProviderOptions
         set => _modelName = value;
     }
 
-    internal string PatientModelName => string.IsNullOrWhiteSpace(_modelName) ? "gemini-4-hydrogen" : _modelName.Trim();
+    internal const string DefaultPatientModelName = "gemini-4-hydrogen";
+    internal bool HasConfiguredModelName => !string.IsNullOrWhiteSpace(_modelName);
+    internal string PatientModelName => HasConfiguredModelName ? _modelName!.Trim() : DefaultPatientModelName;
     public int TimeoutSeconds { get; set; } = 10;
     public int MaxOutputTokens { get; set; } = 1024;
     /// <summary>Total request budget, including bounded retries and retry delays.</summary>
@@ -26,6 +28,11 @@ public class AiProviderOptions
     public int CircuitCooldownSeconds { get; set; } = 30;
 
     internal string? EnvironmentKeySource { get; private set; }
+
+    // The configuration binder writes the ModelName getter's staff default back through the setter whenever the
+    // AiProvider section exists, which would hide the patient default; re-read the raw key instead.
+    public void ApplyConfiguredModelName(string? configured) =>
+        _modelName = string.IsNullOrWhiteSpace(configured) ? null : configured.Trim();
 
     public void ApplyEnvironmentKey(string? key)
     {
