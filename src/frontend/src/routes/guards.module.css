@@ -4,3 +4,7 @@
     text-align: center;
     color: var(--cc-color-text-muted);
 }
+
+.chunkError {
+    padding: var(--cc-space-lg);
+}

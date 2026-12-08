@@ -21,8 +21,7 @@ const npmCli = [
     resolve(dirname(process.execPath), '../lib/node_modules/npm/bin/npm-cli.js')
 ].find(existsSync);
 if (!npmCli) throw new Error('Cannot locate npm-cli.js beside Node.js or in the Unix global npm layout.');
-const providerPort = 5318;
-const frontendPort = 5418;
+const { backendPort: providerPort, frontendPort, rest: unknownArgs } = (await import('../verify/port-options.mjs')).resolvePortOptions(process.argv.slice(2), process.env, 'E2E', { backend: 5318, frontend: 5418 });
 const apiBase = `http://127.0.0.1:${providerPort}`;
 const appBase = `http://127.0.0.1:${frontendPort}`;
 const password = 'Canary@12345';
@@ -1032,6 +1031,7 @@ async function runVisualAcceptance(browser) {
 }
 
 async function main() {
+    if (unknownArgs.length) throw new Error(`Unknown argument: ${unknownArgs[0]}; supported: --backend-port <port>, --frontend-port <port>.`);
     if (process.env.E2E_ALLOW_MUTATION?.toLowerCase() === 'true')
         throw new Error('The isolated browser E2E refuses E2E_ALLOW_MUTATION=true.');
     if (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY)

@@ -6,13 +6,15 @@ import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { resolvePortOptions } from './port-options.mjs';
 import { classifyBaseline, codes, formatConsoleError, matchesPrefix, parseOptions, parseRoutes, routeSlug, shouldBuildHost, validateBaseline } from './verify-ui-lib.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const frontendRoot = join(repoRoot, 'src', 'frontend');
 const outputRoot = join(repoRoot, '.verify-ui');
-const apiPort = 5328;
-const frontendPort = 5428;
+const portOptions = resolvePortOptions(process.argv.slice(2), process.env, 'VERIFY_UI', { backend: 5328, frontend: 5428 });
+const apiPort = portOptions.backendPort;
+const frontendPort = portOptions.frontendPort;
 const apiBase = `http://127.0.0.1:${apiPort}`;
 const appBase = `http://127.0.0.1:${frontendPort}`;
 const canaryExecutable = join(repoRoot, 'src', 'tools', 'ClinicManagement.AI.LiveCanary', 'bin', 'Release', 'net10.0', `ClinicManagement.AI.LiveCanary${process.platform === 'win32' ? '.exe' : ''}`);
@@ -247,7 +249,7 @@ function printResults(report) {
 
 async function main() {
     const started = Date.now();
-    const options = parseOptions(process.argv.slice(2));
+    const options = parseOptions(portOptions.rest);
     const parsed = parseRoutes(readFileSync(join(frontendRoot, 'src', 'App.tsx'), 'utf8'));
     const selected = parsed.routes.filter(({ route }) => !options.only.length || options.only.some(prefix => matchesPrefix(route, prefix)));
     if (!selected.length) throw new Error('No static routes match --only.');
@@ -255,6 +257,7 @@ async function main() {
     console.log('Bỏ qua:');
     parsed.skipped.forEach(({ route, reason }) => console.log(`  ${route} — ${reason}`));
     console.log(`Selected ${selected.length} static routes; viewport: ${options.viewports.join(', ')}.`);
+    console.log(`Ports: API ${apiPort}, Vite ${frontendPort}.`);
     const children = new Set();
     const controller = new AbortController();
     const tempRoot = mkdtempSync(join(tmpdir(), 'clinic-verify-ui-'));
