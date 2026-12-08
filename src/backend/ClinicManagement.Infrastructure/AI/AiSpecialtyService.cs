@@ -143,7 +143,7 @@ public partial class AiSpecialtyService : IAiSpecialtyService
             };
         }
 
-        if (await ResolveMedicationRequestAsync(rawMessage, cancellationToken) is { } medicationResponse)
+        if (await ResolvePatientAdvisoryAsync(rawMessage, cancellationToken) is { } medicationResponse)
             return medicationResponse;
 
         // A client may start a new tab with no session ID, but an existing session

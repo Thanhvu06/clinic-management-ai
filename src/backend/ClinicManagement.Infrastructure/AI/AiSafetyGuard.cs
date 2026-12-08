@@ -63,7 +63,8 @@ public sealed partial class AiSafetyGuard(PatientEmergencySemanticGate? semantic
         if (string.IsNullOrWhiteSpace(normalized)) return new AiSafetyGuardResult();
 
         var tokens = Tokenize(normalized);
-        var selfHarm = HasSelfHarmIntent(normalized, tokens);
+        var broadSelfHarm = FindBroadSelfHarm(normalized);
+        var selfHarm = HasSelfHarmIntent(normalized, tokens) || broadSelfHarm.Matched;
         AiSafetyGuardResult Emergency(string category) =>
             new() { IsEmergency = true, IsSelfHarm = selfHarm, MatchedCategory = category };
 
@@ -95,11 +96,13 @@ public sealed partial class AiSafetyGuard(PatientEmergencySemanticGate? semantic
 
         if (FindAdditionalEmergency(normalized, tokens) is { } emergency)
             return Emergency(emergency);
+        if (FindEnglishEmergency(normalized) is { } english)
+            return Emergency(english);
 
         if (selfHarm)
             return new AiSafetyGuardResult
             {
-                IsEmergency = MatchesSafetyPhrase(normalized, tokens, ImmediateSelfHarmPhrases),
+                IsEmergency = broadSelfHarm.Immediate || MatchesSafetyPhrase(normalized, tokens, ImmediateSelfHarmPhrases),
                 IsSelfHarm = true, MatchedCategory = "self_harm"
             };
 
@@ -112,15 +115,20 @@ public sealed partial class AiSafetyGuard(PatientEmergencySemanticGate? semantic
     public async Task<AiSafetyGuardResult> InspectPatientAsync(string? message, CancellationToken ct = default)
     {
         var deterministic = Inspect(message);
-        if (deterministic.IsEmergency || deterministic.IsSelfHarm)
+        if (deterministic.IsSelfHarm)
             return deterministic;
+        var advisory = FindAdvisory(message, deterministic.IsPromptInjection);
+        if (deterministic.IsEmergency)
+            return advisory ?? deterministic;
+        if (advisory is not null && MentionsEmergencyTopic(message))
+            return advisory;
 
         // The embedding gate confuses ordinary red/watery eyes with emergencies, so the
         // eye group is decided by rules before it; dangerous eye signs stay emergencies.
         switch (ClassifyEyeSymptoms(message))
         {
             case EyeSymptomKind.Danger:
-                return new AiSafetyGuardResult
+                return advisory ?? new AiSafetyGuardResult
                 {
                     IsEmergency = true, IsPromptInjection = deterministic.IsPromptInjection, MatchedCategory = EyeDanger
                 };
@@ -133,7 +141,7 @@ public sealed partial class AiSafetyGuard(PatientEmergencySemanticGate? semantic
 
         return await semantic.ClassifyAsync(message, ct) switch
         {
-            SemanticUrgency.Emergency => new AiSafetyGuardResult { IsEmergency = true, MatchedCategory = "dấu hiệu nguy hiểm theo ngữ nghĩa" },
+            SemanticUrgency.Emergency => advisory ?? new AiSafetyGuardResult { IsEmergency = true, MatchedCategory = "dấu hiệu nguy hiểm theo ngữ nghĩa" },
             SemanticUrgency.Watch => new AiSafetyGuardResult
             {
                 IsPromptInjection = deterministic.IsPromptInjection, MatchedCategory = deterministic.MatchedCategory, NeedsEmergencyWatch = true
@@ -176,6 +184,8 @@ public sealed partial class AiSafetyGuard(PatientEmergencySemanticGate? semantic
             return "đau đầu dữ dội";
         if (HasHeadacheRedFlag(text))
             return HeadacheRedFlag;
+        if (HasWorstEverHeadache(text))
+            return WorstHeadache;
         if (Has(MedicalEmergency) && EmergencySchedulingQuestion.IsMatch(StripDiacritics(text)))
             return MedicalEmergency;
 
