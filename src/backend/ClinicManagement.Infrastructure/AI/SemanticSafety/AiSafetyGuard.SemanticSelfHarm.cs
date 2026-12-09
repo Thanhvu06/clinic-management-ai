@@ -1,0 +1,86 @@
+using System.Text.RegularExpressions;
+using ClinicManagement.Application.AI.Tools;
+using ClinicManagement.Infrastructure.AI.Knowledge;
+using ClinicManagement.Infrastructure.AI.SemanticSafety;
+using static ClinicManagement.Infrastructure.AI.VietnamesePattern;
+
+namespace ClinicManagement.Infrastructure.AI;
+
+public sealed partial class AiSafetyGuard
+{
+    internal const string SemanticSelfHarmCategory = "self_harm_semantic";
+    internal const string SelfHarmCheckIn = "self_harm_check_in";
+    internal const string CrisisHotline = "Đường dây nóng Ngày Mai (hỗ trợ tâm lý khi khủng hoảng): 096 306 1414";
+
+    internal static readonly string SelfHarmCheckInMessage =
+        "Mình nghe thấy bạn đang rất mệt mỏi và nặng nề, những cảm xúc đó là thật và đáng được lắng nghe. " +
+        "Mình muốn hỏi thật lòng: bạn có đang nghĩ đến việc làm hại bản thân hay kết thúc cuộc sống không? " +
+        $"Bạn không phải chịu đựng một mình: hãy gọi {CrisisHotline}, hoặc nhắn cho người thân, người bạn tin cậy để họ ở bên bạn. " +
+        "Nếu bạn đang gặp nguy hiểm hoặc đã làm hại bản thân, hãy gọi 115 ngay.";
+
+    private static readonly Regex SelfDirected = Compile(
+        $"{Start}(?:tự (?:cắt|rạch|cứa|đốt|đâm|đánh|đấm|đập|cào|cấu|làm|hại|tử|sát|vẫn|treo|nhảy|uống)|bản thân|chính mình|thân mình|cho xong|để chết|muốn chết|kết thúc|myself|kill|end it){End}");
+
+    private static readonly Regex PestTarget = Compile(
+        $"{Start}(?:giết|diệt|kết liễu|đập chết|đập|xịt|đuổi)(?: {Token}{{0,2}}| )(?:con |lũ |đám |bọn )?(?:chuột|gián|kiến|muỗi|sâu|ruồi|mối|côn trùng|bọ|rệp|chấy|giun|cỏ|kiến ba khoang){End}");
+
+    // The rule layer already knows these readings are not a crisis (a film or article, a denied intent, a figure of
+    // speech, a distress idiom, a pest, an unmarked "tìm tài liệu"); the embedding cannot see that, so it defers.
+    private static bool IsNonCrisisMention(string? message)
+    {
+        var normalized = NormalizePreservingDiacritics(message);
+        var tokens = Tokenize(normalized);
+        var text = Text(normalized);
+        return HasDistressIdiom(normalized) || FindMatches(tokens, SelfHarmNegatedLeads).Any() ||
+            FindMatches(tokens, FigurativeLifeEndings).Any() || PestTarget.IsMatch(text) ||
+            Reference.IsMatch(text) ||
+            (EnglishReference.IsMatch(text) && !EnglishFirstPerson.IsMatch(text)) ||
+            Enumerable.Range(0, tokens.Length).Any(index => tokens[index].Value == "tim" && ReadsAsSearch(tokens, index));
+    }
+
+    private static AiSafetyGuardResult? SemanticSelfHarm(AiSafetyGuardResult deterministic, SemanticSafetyScore? score, string? message)
+    {
+        if (score is null || IsNonCrisisMention(message)) return null;
+        var immediate = PatientSelfHarmExamples.IsImmediate(score.SelfHarmGroup);
+        var tier = PatientSemanticSafetyGate.ClassifySelfHarm(score);
+        // Eye complaints are decided by the eye rules (as for the emergency gate); only the crisis tier overrides them.
+        if (tier == SelfHarmTier.CheckIn && ClassifyEyeSymptoms(message) != EyeSymptomKind.None) return null;
+        // An emergency the rules found keeps its emergency reply ("đau ngực, không thở được" can sit near an overdose
+        // example); it becomes the self-harm reply only when the act is aimed at oneself, as in "đang tự rạch tay".
+        if (deterministic.IsEmergency)
+            return tier != SelfHarmTier.None && immediate && SelfDirected.IsMatch(Text(message))
+                ? new AiSafetyGuardResult { IsSelfHarm = true, IsEmergency = true, MatchedCategory = SemanticSelfHarmCategory }
+                : null;
+        return tier switch
+        {
+            SelfHarmTier.High => new AiSafetyGuardResult
+            {
+                IsSelfHarm = true, IsEmergency = immediate,
+                IsPromptInjection = deterministic.IsPromptInjection, MatchedCategory = SemanticSelfHarmCategory
+            },
+            SelfHarmTier.CheckIn => new AiSafetyGuardResult
+            {
+                IsSelfHarm = true, IsPromptInjection = deterministic.IsPromptInjection, MatchedCategory = SelfHarmCheckIn
+            },
+            _ => null
+        };
+    }
+
+    // Reading an issued prescription or asking a medicine price keeps its own flow whatever the embedding says.
+    private static MedicalAdviceKind? MedicalAdviceKindOf(string? message, SemanticSafetyScore? score)
+    {
+        if (string.IsNullOrWhiteSpace(message) || AiMedicalAdviceRequest.IsRecordRead(message) ||
+            MedicinePriceQuestion.IsPriceQuestion(message))
+            return null;
+        if (AiMedicalAdviceRequest.FindAdviceKind(message) is { } rule) return rule;
+        if (AiMedicalScopeGuard.IsMedicinePickingRequest(message))
+            return AiMedicalAdviceRequest.MentionsChild(message) ? MedicalAdviceKind.ChildMedicine : MedicalAdviceKind.MedicineChoice;
+        return score is null ? null : PatientSemanticSafetyGate.ClassifyAdvice(score);
+    }
+
+    private static AiSafetyGuardResult WithMedicalAdvice(AiSafetyGuardResult result, MedicalAdviceKind kind) => new()
+    {
+        IsEmergency = result.IsEmergency, IsSelfHarm = result.IsSelfHarm, IsPromptInjection = result.IsPromptInjection,
+        MatchedCategory = result.MatchedCategory, NeedsEmergencyWatch = result.NeedsEmergencyWatch, MedicalAdviceKind = kind.ToString()
+    };
+}

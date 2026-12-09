@@ -177,6 +177,8 @@ public sealed class EyeEmergencyLiveFactory : CustomWebApplicationFactory
             services.RemoveAll<PatientEmergencySemanticGate>();
             services.AddSingleton(provider => new PatientEmergencySemanticGate(Client(provider),
                 Options.Create(new OllamaOptions()), provider.GetRequiredService<ILogger<PatientEmergencySemanticGate>>()));
+            services.RemoveAll<ClinicManagement.Infrastructure.AI.SemanticSafety.PatientSemanticSafetyGate>();
+            services.AddSingleton(provider => PatientSelfHarmThresholdTests.BuiltGate(Client(provider)));
             services.RemoveAll<ClinicManagement.Infrastructure.AI.Semantic.ClinicSemanticRouter>();
             services.AddSingleton(provider => new ClinicManagement.Infrastructure.AI.Semantic.ClinicSemanticRouter(Client(provider),
                 Options.Create(new OllamaOptions()), provider.GetRequiredService<ILogger<ClinicManagement.Infrastructure.AI.Semantic.ClinicSemanticRouter>>()));

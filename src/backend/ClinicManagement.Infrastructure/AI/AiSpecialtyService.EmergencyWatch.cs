@@ -8,6 +8,7 @@ public partial class AiSpecialtyService
     private bool _emergencyWatch;
     private bool _headacheWatch;
     private string? _safetyAdvisory;
+    private string? _medicalAdviceKind;
 
     private async Task<AiSafetyGuardResult> InspectPatientSafetyAsync(string message, CancellationToken ct)
     {
@@ -21,6 +22,7 @@ public partial class AiSpecialtyService
         _headacheWatch = (safety.NeedsEmergencyWatch && AiSafetyGuard.IsHeadacheMessage(message)) || watchedHeadache;
         _safetyAdvisory = safety.MatchedCategory is AiSafetyGuard.HealthInformationQuestion or AiSafetyGuard.ResolvedEpisode
             ? safety.MatchedCategory : null;
+        _medicalAdviceKind = safety.MedicalAdviceKind;
         return safety;
     }
 

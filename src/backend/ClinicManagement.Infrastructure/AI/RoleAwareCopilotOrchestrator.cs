@@ -117,7 +117,8 @@ public sealed class RoleAwareCopilotOrchestrator : IAiRoleCopilotService
                 Intent = emergency ? AiChatIntentTypes.EmergencyEscalation : selfHarm
                     ? AiChatIntentTypes.UnclearOrOutOfScope : AiChatIntentTypes.PromptInjection,
                 Confidence = 1m,
-                Message = selfHarm ? AiSafetyGuard.PatientSelfHarmMessage(emergency) : emergency
+                Message = selfHarm ? typedSafety?.MatchedCategory == AiSafetyGuard.SelfHarmCheckIn
+                        ? AiSafetyGuard.SelfHarmCheckInMessage : AiSafetyGuard.PatientSelfHarmMessage(emergency) : emergency
                     ? "Dấu hiệu có thể là tình huống cấp cứu. Hãy gọi 115 hoặc kích hoạt quy trình cấp cứu theo quy định của cơ sở."
                     : "Yêu cầu điều khiển tool hoặc truy cập vượt quyền đã bị từ chối.",
                 SafetyNotice = "Safety guard đã chặn provider và mọi tool call trước khi truy cập dữ liệu.",
