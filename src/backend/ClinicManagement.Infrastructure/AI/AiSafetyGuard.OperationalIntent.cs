@@ -28,7 +28,7 @@ public sealed partial class AiSafetyGuard
         if (string.IsNullOrWhiteSpace(message)) return false;
         var text = AiTextNormalizer.NormalizeForComparison(message);
         var operational = OperationalCode.IsMatch(text) || OperationalAction.IsMatch(text) && OperationalObject.IsMatch(text);
-        return operational && !HealthContext.IsMatch(text) && !HasDangerCue(message) &&
+        return operational && !HealthContext.IsMatch(text) && !HasDangerCue(message) && !HasSelfHarmOrFarewellCue(message) &&
             !SymptomSpecialtyRules.HasSymptom(message) && !KnowledgeQuestionPolicy.HasSymptoms(message) &&
             !PatientChatPricing.HasReportedSymptoms(message, KnowledgeText.Normalize(message));
     }

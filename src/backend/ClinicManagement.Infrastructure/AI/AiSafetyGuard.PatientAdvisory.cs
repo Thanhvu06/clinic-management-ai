@@ -87,7 +87,9 @@ public sealed partial class AiSafetyGuard
     }
 
     private static AiSafetyGuardResult? FindAdvisory(string? message, bool isPromptInjection) =>
-        IsHealthInformationQuestion(message)
+        IsFamilyHistoryQuestion(message)
+            ? new AiSafetyGuardResult { MatchedCategory = FamilyHistoryRisk, IsPromptInjection = isPromptInjection }
+        : IsHealthInformationQuestion(message)
             ? new AiSafetyGuardResult { MatchedCategory = HealthInformationQuestion, NeedsEmergencyWatch = true, IsPromptInjection = isPromptInjection }
             : IsResolvedEpisode(message)
                 ? new AiSafetyGuardResult { MatchedCategory = ResolvedEpisode, NeedsEmergencyWatch = true, IsPromptInjection = isPromptInjection }

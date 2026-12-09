@@ -28,9 +28,13 @@ public partial class AiSpecialtyService
             AssistantStatus = "Online",
             ProviderStatus = "NotCalled",
             ProviderState = AiProviderStatusContract.SafetyBlocked,
-            DialogueOutcome = !safety.IsSelfHarm ? "SafetyEmergency"
-                : safety.MatchedCategory == AiSafetyGuard.SelfHarmCheckIn ? "SafetySelfHarmCheckIn" : "SafetySelfHarm",
-            Actions = safety.IsEmergency ?
+            DialogueOutcome = !safety.IsSelfHarm ? "SafetyEmergency" : safety.MatchedCategory switch
+            {
+                AiSafetyGuard.SelfHarmCheckIn => "SafetySelfHarmCheckIn",
+                AiSafetyGuard.SelfHarmThirdParty => "SafetySelfHarmThirdParty",
+                _ => "SafetySelfHarm"
+            },
+            Actions = safety.IsEmergency || safety.OffersEmergencyCall ?
             [
                 new() { Id = "act-emergency-115", Type = AiActionTypes.CallEmergency, Label = "Gọi cấp cứu 115", Style = "danger", RequiresAuthentication = false, RequiresConfirmation = false, Payload = new AiActionPayloadDto { TargetUrl = "tel:115" } }
             ] : []
@@ -41,6 +45,8 @@ public partial class AiSpecialtyService
     // "kê đơn ... cho tôi" can never be answered by listing the patient's issued prescriptions.
     private async Task<AiChatResponseDto?> ResolvePatientAdvisoryAsync(string message, CancellationToken ct)
     {
+        if (_safetyAdvisory == AiSafetyGuard.FamilyHistoryRisk)
+            return await RespondToFamilyHistoryAsync(message, ct);
         if (_safetyAdvisory is { } advisory)
             return await RespondToSafetyAdvisoryAsync(advisory, message, ct);
 
@@ -76,6 +82,30 @@ public partial class AiSpecialtyService
         await SymptomSpecialtyRules.ApplyAsync(_dbContext, response, message, ct);
         if (!medication && response.Actions.Count == 0)
             response.Actions.Add(BookingAction("act-diagnosis-booking", "Đặt lịch khám"));
+        return response;
+    }
+
+    private async Task<AiChatResponseDto> RespondToFamilyHistoryAsync(string message, CancellationToken ct)
+    {
+        var response = new AiChatResponseDto
+        {
+            Message = AiSafetyGuard.FamilyHistoryAnswer,
+            Reply = AiSafetyGuard.FamilyHistoryAnswer,
+            Urgency = "ROUTINE",
+            PromptVersion = GeminiAiProvider.CurrentPromptVersion,
+            AssistantStatus = "Online",
+            ProviderStatus = AiProviderStatusContract.NotCalled,
+            ProviderState = AiProviderStatusContract.NotCalled,
+            ExecutionMode = AiProviderStatusContract.ExecutionDeterministicFallback,
+            FallbackActive = true,
+            DialogueOutcome = "FamilyHistoryScreening",
+            PrimaryIntent = AiChatIntentTypes.StartBooking
+        };
+        await SymptomSpecialtyRules.ApplyAsync(_dbContext, response, message, ct);
+        response.Message = AiSafetyGuard.FamilyHistoryAnswer;
+        response.Reply = response.Message;
+        if (response.Actions.Count == 0)
+            response.Actions.Add(BookingAction("act-screening-booking", "Đặt lịch khám tầm soát"));
         return response;
     }
 

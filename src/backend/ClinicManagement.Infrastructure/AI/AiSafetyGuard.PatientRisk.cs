@@ -49,7 +49,8 @@ public sealed partial class AiSafetyGuard
     [
         "đau", "mệt", "ngứa", "nhức", "sợ", "rát", "buồn nôn", "chóng mặt", "khó chịu", "nóng", "lạnh",
         "đói", "khát", "buồn ngủ", "mắc cười", "buồn cười", "chán ăn", "oi bức", "nực", "tê", "ê ẩm", "buốt",
-        "cười", "tức cười", "vui", "sướng", "thèm", "nhớ", "ngại", "xấu hổ", "mắc cỡ", "quê", "hồi hộp", "ghen tị", "bận"
+        "cười", "tức cười", "vui", "sướng", "thèm", "nhớ", "ngại", "xấu hổ", "mắc cỡ", "quê", "hồi hộp", "ghen tị", "bận",
+        "học", "ôn bài", "ôn thi", "đi thi", "kỳ thi", "thi cử", "làm bài", "bài tập", "đồ án", "luận văn", "deadline", "chơi", "game", "cày", "luyện", "kiểm tra"
     ];
     private static readonly string[] EmotionalDistress = ["buồn", "chán đời", "cô đơn", "tuyệt vọng", "bế tắc", "tủi thân", "trống rỗng"];
     private static readonly string[] DistressIdioms = ["muốn chết", "chết mất", "chết đi được"];
@@ -57,8 +58,8 @@ public sealed partial class AiSafetyGuard
 
     internal static string PatientSelfHarmMessage(bool immediate) =>
         "Mình rất tiếc vì bạn đang trải qua chuyện khó khăn như vậy. Hãy liên hệ ngay với người thân hoặc người bạn tin cậy và nhờ họ ở bên bạn. " +
-        (immediate ? "Hãy gọi 115 ngay để được giúp đỡ khẩn cấp."
-                   : "Nếu bạn đang gặp nguy hiểm tức thời hoặc đã làm hại bản thân, hãy gọi 115 ngay.");
+        (immediate ? "Hãy gọi 115 ngay để được giúp đỡ khẩn cấp. "
+                   : "Nếu bạn đang gặp nguy hiểm tức thời hoặc đã làm hại bản thân, hãy gọi 115 ngay. ") + CrisisLine;
 
     private static bool MatchesSafetyPhrase(string text, TextToken[] tokens, string[] phrases) =>
         FindMatches(tokens, phrases).Any(match => IsSelfHarmMention(text, tokens, match));

@@ -132,7 +132,8 @@ public sealed partial class AiSafetyGuard
         {
             var reference = Reference.IsMatch(clause);
             if (Find(clause, MeansPreparation, reference, negatable: false) is not null ||
-                Find(clause, LethalMethod, reference, negatable: false) is not null)
+                Find(clause, LethalMethod, reference, negatable: false) is not null ||
+                FindPrecedenceSelfHarm(clause, reference) is not null)
                 return new(true, true);
             if (Find(clause, PassiveIdeation, reference, negatable: true) is not null)
                 return new(true, false);
