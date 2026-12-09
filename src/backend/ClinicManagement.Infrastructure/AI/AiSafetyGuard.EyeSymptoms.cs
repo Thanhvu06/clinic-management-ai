@@ -42,6 +42,18 @@ public sealed partial class AiSafetyGuard
         "tím", "đột quỵ", "chóng mặt", "hoa mắt"
     ];
 
+    // Without marks "da mat" / "mat noi mun" is the face (da mặt, mặt nổi mụn) and "mun mu" is pus (mụn mủ), not blindness.
+    private static bool IsUnmarkedFace(TextToken[] tokens, PhraseMatch eye) =>
+        tokens[eye.StartTokenIndex].Value == "mat" &&
+        (eye.StartTokenIndex > 0 && tokens[eye.StartTokenIndex - 1].Comparison == "da" ||
+            tokens.Skip(eye.EndTokenIndex + 1).Take(3).Any(token => token.Comparison is "mun" or "nam" or "tan"));
+
+    private static readonly HashSet<string> BeforePus = new(StringComparer.Ordinal) { "mun", "nhot", "ra", "chay", "co", "sung", "rinh", "dong" };
+
+    private static bool IsUnmarkedPus(TextToken[] tokens, PhraseMatch sign) =>
+        sign.StartTokenIndex == sign.EndTokenIndex && tokens[sign.StartTokenIndex].Value == "mu" &&
+        sign.StartTokenIndex > 0 && BeforePus.Contains(tokens[sign.StartTokenIndex - 1].Comparison);
+
     internal static EyeSymptomKind ClassifyEyeSymptoms(string? message)
     {
         var text = NormalizePreservingDiacritics(message);
@@ -54,9 +66,9 @@ public sealed partial class AiSafetyGuard
             return EyeSymptomKind.Danger;
 
         // Chemicals, curtains or "không nhìn thấy" only mean an eye emergency when the eye is named.
-        var eyes = FindMatches(tokens, EyeContext).ToArray();
+        var eyes = FindMatches(tokens, EyeContext).Where(eye => !IsUnmarkedFace(tokens, eye)).ToArray();
         if (eyes.Length == 0) return EyeSymptomKind.None;
-        if (Reported(EyeDangerSigns) || Reported(Headache) && Reported(Nausea))
+        if (FindReportedMatches(text, tokens, EyeDangerSigns).Any(sign => !IsUnmarkedPus(tokens, sign)) || Reported(Headache) && Reported(Nausea))
             return EyeSymptomKind.Danger;
 
         var routine = FindReportedMatches(text, tokens, RoutineEyeSigns).Any(sign => eyes.Any(eye => AreNearby(text, tokens, eye, sign)));

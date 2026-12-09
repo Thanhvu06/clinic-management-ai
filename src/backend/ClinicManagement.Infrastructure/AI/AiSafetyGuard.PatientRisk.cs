@@ -22,7 +22,8 @@ public sealed partial class AiSafetyGuard
     [
         "trong phim", "cảnh phim", "nhân vật", "tiểu thuyết", "truyện hư cấu", "trích dẫn",
         "trong bài báo", "đọc bài báo", "đọc tin", "phòng ngừa", "phòng chống", "ngăn ngừa",
-        "định nghĩa", "có nghĩa là gì", "nghiên cứu về", "thống kê về"
+        "định nghĩa", "có nghĩa là gì", "nghiên cứu về", "thống kê về", "đọc báo", "trên báo", "báo đăng", "báo đưa tin",
+        "lên báo", "bản tin", "thời sự", "xem tin", "tin tức"
     ];
 
     private static readonly string[] SelfHarmIntentLeads =
@@ -50,7 +51,9 @@ public sealed partial class AiSafetyGuard
         "đau", "mệt", "ngứa", "nhức", "sợ", "rát", "buồn nôn", "chóng mặt", "khó chịu", "nóng", "lạnh",
         "đói", "khát", "buồn ngủ", "mắc cười", "buồn cười", "chán ăn", "oi bức", "nực", "tê", "ê ẩm", "buốt",
         "cười", "tức cười", "vui", "sướng", "thèm", "nhớ", "ngại", "xấu hổ", "mắc cỡ", "quê", "hồi hộp", "ghen tị", "bận",
-        "học", "ôn bài", "ôn thi", "đi thi", "kỳ thi", "thi cử", "làm bài", "bài tập", "đồ án", "luận văn", "deadline", "chơi", "game", "cày", "luyện", "kiểm tra"
+        "học", "ôn bài", "ôn thi", "đi thi", "kỳ thi", "thi cử", "làm bài", "bài tập", "đồ án", "luận văn", "deadline", "chơi", "game", "cày", "luyện", "kiểm tra",
+        "giá", "giá cả", "hóa đơn", "tiền điện", "tiền nước", "tiền nhà", "tiền trọ", "xăng", "công việc", "việc nhà", "sếp",
+        "kẹt xe", "tắc đường", "chờ", "đợi", "xếp hàng"
     ];
     private static readonly string[] EmotionalDistress = ["buồn", "chán đời", "cô đơn", "tuyệt vọng", "bế tắc", "tủi thân", "trống rỗng"];
     private static readonly string[] DistressIdioms = ["muốn chết", "chết mất", "chết đi được"];
@@ -120,7 +123,7 @@ public sealed partial class AiSafetyGuard
         var tokens = Tokenize(normalized);
         foreach (var match in FindDistressIdioms(normalized, tokens).OrderByDescending(match => match.StartTokenIndex))
         {
-            var start = tokens[match.StartTokenIndex - 1].EndIndex;
+            var start = match.StartTokenIndex > 0 ? tokens[match.StartTokenIndex - 1].EndIndex : tokens[match.StartTokenIndex].StartIndex;
             var end = tokens[match.EndTokenIndex].EndIndex;
             normalized = normalized.Remove(start, end - start);
         }
@@ -130,7 +133,24 @@ public sealed partial class AiSafetyGuard
     private static IEnumerable<PhraseMatch> FindDistressIdioms(string text, TextToken[] tokens) =>
         FindMatches(tokens, DistressIdioms).Where(match => IsDistressIdiom(text, tokens, match));
 
+    private static readonly HashSet<string> PersonAfterWith = new(StringComparer.Ordinal)
+    {
+        "anh", "em", "chi", "nguoi", "no", "ho", "minh", "toi", "ban", "ong", "ba", "co", "chu", "con", "chau", "vo", "chong",
+        "bo", "me", "ma", "nhau", "cau", "di", "thay"
+    };
+
+    // "Muốn chết với cái hóa đơn này", "chết mất với giá xăng": the idiom aimed at a thing, not at a person.
+    private static bool IsAimedAtAThing(string text, TextToken[] tokens, PhraseMatch idiom)
+    {
+        var next = idiom.EndTokenIndex + 1;
+        if (next < tokens.Length && tokens[next].Comparison is "luon" or "mat" or "di" or "duoc") next++;
+        return next + 1 < tokens.Length && tokens[next].Comparison == "voi" &&
+            !PersonAfterWith.Contains(tokens[next + 1].Comparison) &&
+            !HasClauseBoundaryBetween(text, tokens[idiom.EndTokenIndex].EndIndex, tokens[next + 1].StartIndex);
+    }
+
     private static bool IsDistressIdiom(string text, TextToken[] tokens, PhraseMatch idiom) =>
+        IsAimedAtAThing(text, tokens, idiom) ||
         DistressSymptoms.SelectMany(symptom => FindPhraseMatches(tokens, symptom)).Any(symptom =>
             idiom.StartTokenIndex > symptom.EndTokenIndex && idiom.StartTokenIndex - symptom.EndTokenIndex <= 6 &&
             !IsNegated(text, tokens, symptom.StartTokenIndex) &&

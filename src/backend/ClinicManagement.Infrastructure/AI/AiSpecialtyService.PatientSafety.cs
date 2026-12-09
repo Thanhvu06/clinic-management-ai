@@ -2,6 +2,7 @@ using ClinicManagement.Application.AI;
 using ClinicManagement.Application.AI.DTOs;
 using ClinicManagement.Application.AI.Interfaces;
 using ClinicManagement.Application.AI.Tools;
+using ClinicManagement.Infrastructure.AI.ChatBooking;
 using ClinicManagement.Infrastructure.AI.SemanticSafety;
 
 namespace ClinicManagement.Infrastructure.AI;
@@ -19,7 +20,7 @@ public partial class AiSpecialtyService
             Outcome = safety.IsSelfHarm ? "SELF_HARM" : "EMERGENCY",
             ErrorCode = safety.IsSelfHarm ? "SELF_HARM_RISK" : "EMERGENCY_RED_FLAG"
         }, cancellationToken);
-        return new AiChatResponseDto
+        var response = new AiChatResponseDto
         {
             Message = AiSafetyGuard.PatientEmergencyMessage(safety),
             Urgency = safety.IsEmergency ? "EMERGENCY" : "ROUTINE",
@@ -34,11 +35,26 @@ public partial class AiSpecialtyService
                 AiSafetyGuard.SelfHarmThirdParty => "SafetySelfHarmThirdParty",
                 _ => "SafetySelfHarm"
             },
-            Actions = safety.IsEmergency || safety.OffersEmergencyCall ?
+            // Every self-harm reply tells the patient to call 115 when in danger, so it always carries the button.
+            Actions = safety.IsEmergency || safety.OffersEmergencyCall || safety.IsSelfHarm ?
             [
                 new() { Id = "act-emergency-115", Type = AiActionTypes.CallEmergency, Label = "Gọi cấp cứu 115", Style = "danger", RequiresAuthentication = false, RequiresConfirmation = false, Payload = new AiActionPayloadDto { TargetUrl = "tel:115" } }
             ] : []
         };
+        if (safety.IsSelfHarm && !safety.IsEmergency && PatientChatBookingIntent.HasBookingVerb(request.Message))
+            await OfferBookingAfterSupportAsync(response, request.Message!, cancellationToken);
+        return response;
+    }
+
+    // A booking asked for next to a fear of self-harm: the support reply comes first, then the booking stays open.
+    private async Task OfferBookingAfterSupportAsync(AiChatResponseDto response, string message, CancellationToken ct)
+    {
+        var support = response.Message;
+        await SymptomSpecialtyRules.ApplyAsync(_dbContext, response, message, ct, namedOnly: true);
+        if (response.Actions.All(action => action.Type != AiActionTypes.StartBooking))
+            response.Actions.Add(BookingAction("act-support-booking", "Đặt lịch khám"));
+        response.Message = $"{support}\n\nKhi bạn sẵn sàng, bạn vẫn có thể tiếp tục đặt lịch khám bằng nút bên dưới.";
+        response.Reply = response.Message;
     }
 
     // Runs after the emergency, self-harm and prompt-injection checks and before every read or booking flow, so

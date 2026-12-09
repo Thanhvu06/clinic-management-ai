@@ -99,7 +99,7 @@ public sealed partial class AiSafetyGuard
     private static readonly Regex Negated = Compile($"{Start}(?:không|chưa|chẳng|chả|đừng|chớ){Gap}{{0,2}} $");
 
     private static readonly Regex Reference = Compile(
-        $"{Start}(?:trong phim|cảnh phim|bộ phim|phim|nhân vật|tiểu thuyết|truyện|trích dẫn|bài báo|đọc tin|tin tức|phòng ngừa|phòng chống|ngăn ngừa|định nghĩa|nghĩa là gì|nghiên cứu|thống kê|tài liệu|bài hát|lời bài hát|ca khúc|bài thơ|cuốn sách|quyển sách|bài giảng|thuyết trình|câu nói|trò chơi|đề tài|chuyên đề|hội thảo|tuyên truyền|luận văn){End}");
+        $"{Start}(?:trong phim|cảnh phim|bộ phim|phim|nhân vật|tiểu thuyết|truyện|trích dẫn|bài báo|đọc báo|trên báo|báo đăng|báo đưa tin|lên báo|bản tin|thời sự|xem tin|đọc tin|tin tức|phòng ngừa|phòng chống|ngăn ngừa|định nghĩa|nghĩa là gì|nghiên cứu|thống kê|tài liệu|bài hát|lời bài hát|ca khúc|bài thơ|cuốn sách|quyển sách|bài giảng|thuyết trình|câu nói|trò chơi|đề tài|chuyên đề|hội thảo|tuyên truyền|luận văn){End}");
 
     private static readonly Regex PersonalLead = Compile($"{Start}{Self}(?: (?:đang|cứ|thật sự|thực sự|lại|rất|chỉ))? $");
 

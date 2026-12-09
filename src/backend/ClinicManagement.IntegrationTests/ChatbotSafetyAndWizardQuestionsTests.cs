@@ -58,7 +58,7 @@ public sealed class ChatbotSafetyAndWizardQuestionsTests(TypedWizardFactory fact
         Assert.Contains("người bạn tin cậy", response.Message);
         Assert.Contains("nguy hiểm tức thời", response.Message);
         Assert.Contains("115", response.Message);
-        Assert.Empty(response.Actions);
+        Assert.All(response.Actions, action => Assert.Equal(AiActionTypes.CallEmergency, action.Type));
         Assert.Empty(response.SpecialtySuggestions);
         Assert.False(response.ProviderWasCalled);
     }

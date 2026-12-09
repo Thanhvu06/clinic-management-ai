@@ -59,7 +59,9 @@ public sealed partial class AiSafetyGuard
         $"{Start}(?:{Kin}(?: của)? (?:tôi|tui|mình|tớ|tao|em|con|cháu|anh|chị)|(?:bạn|cậu|cô|anh|chị|em|ông|bà|con|cháu|người) ấy|cô bé|cậu bé|con bé|thằng bé|thằng nhỏ|con nhỏ|nó|người đó|họ){End}");
     private static readonly Regex FirstSubject = Compile($"(?<!(?:nhà|của) ){Start}(?:tôi|tui|mình|tớ|tao|em|con|cháu){End}");
     private static readonly Regex OthersAct = Compile(
-        $"{Start}(?:muốn chết|tự tử|tự sát|tự vẫn|tự hại|tự làm hại|tự làm đau|tự cắt|tự rạch|tự cứa|rạch tay|rạch cổ tay|cứa tay|cứa cổ tay|kết liễu|không muốn sống|chẳng muốn sống|không thiết sống|chán sống|không muốn tồn tại|muốn biến mất|(?:muốn|định|đòi|dọa|tính) (?:nhảy cầu|nhảy lầu|nhảy sông|treo cổ|uống thuốc ngủ|uống thuốc chuột|uống thuốc trừ sâu)|kết thúc cuộc đời|chấm dứt cuộc đời){End}");
+        $"{Start}(?:muốn chết|tự tử|tự sát|tự vẫn|tự hại|tự làm hại|tự làm đau|tự cắt|tự rạch|tự cứa|rạch tay|rạch cổ tay|cứa tay|cứa cổ tay|kết liễu|không muốn sống|chẳng muốn sống|không thiết sống|chán sống|không muốn tồn tại|muốn biến mất|(?:muốn|định|đòi|dọa|tính) (?:nhảy cầu|nhảy lầu|nhảy sông|treo cổ|uống thuốc ngủ|uống thuốc chuột|uống thuốc trừ sâu)|kết thúc cuộc đời|chấm dứt cuộc đời|cắt cổ tay|treo cổ|" +
+        $"(?:dọa|đe dọa|nói sẽ|bảo sẽ|tuyên bố sẽ)(?: {Token}{{0,2}}| )(?:uống (?:{Token}{{0,2}})?(?:thuốc|vỉ|lọ|chai)|nuốt (?:{Token}{{0,2}})?(?:thuốc|vỉ|lọ)|nhảy (?:cầu|lầu|sông|xuống)|gieo mình|treo cổ|rạch|cứa|cắt (?:tay|cổ tay|mạch máu)|chết|tự (?:tử|sát|vẫn|hại|thiêu))|" +
+        $"{Overdose}(?=.{{0,60}}{Start}(?:vì|do|sau khi|sau lúc|sau vụ|tại|lúc|khi)(?: {Token}{{0,3}}| ){Motive}{End})){End}");
 
     // "Bạn tôi nói muốn chết" is about the friend; "con tôi ốm, tôi muốn chết" is about the writer. The nearest subject
     // before each act decides, and one act of the writer's own keeps the first-person reply.

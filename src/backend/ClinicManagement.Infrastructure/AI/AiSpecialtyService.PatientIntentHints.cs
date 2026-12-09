@@ -72,7 +72,7 @@ public partial class AiSpecialtyService
         string text, int version, CancellationToken ct)
     {
         var symptoms = SymptomSpecialtyRules.HasSymptom(message);
-        if (AppointmentMention.IsMatch(text) && !NegativeAppointment.IsMatch(text))
+        if (AppointmentMention.IsMatch(text) && !NegativeAppointment.IsMatch(text) && !IsNewBookingOnly(message))
         {
             if (MoveAppointment.IsMatch(text))
                 return await ResolveAppointmentChangeAsync(request, text, "reschedule", version, ct);
