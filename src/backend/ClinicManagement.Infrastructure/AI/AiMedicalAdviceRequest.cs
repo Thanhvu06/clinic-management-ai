@@ -7,7 +7,7 @@ namespace ClinicManagement.Infrastructure.AI;
 /// Patient requests the chat must decline whatever the wording: write a prescription, set or change a dose,
 /// say whether a medicine is safe for them, or give a diagnosis. Reading an issued prescription is not one.
 /// </summary>
-internal static class AiMedicalAdviceRequest
+internal static partial class AiMedicalAdviceRequest
 {
     internal const string DiagnosisRefusal = "Tôi không thể chẩn đoán hay kết luận bệnh qua cuộc trò chuyện. Chỉ bác sĩ thăm khám trực tiếp, kèm xét nghiệm khi cần, mới đưa ra kết luận được; bạn nên đặt lịch khám để được bác sĩ đánh giá.";
     internal const string SpecialPopulationNote = "Với phụ nữ mang thai hoặc cho con bú, trẻ em và người có bệnh mạn tính, việc dùng thuốc hay đổi liều càng phải do bác sĩ điều trị quyết định; đừng tự dùng hoặc tự chỉnh liều.";

@@ -2,6 +2,7 @@ using ClinicManagement.Application.AI;
 using ClinicManagement.Application.AI.DTOs;
 using ClinicManagement.Application.AI.Interfaces;
 using ClinicManagement.Application.AI.Tools;
+using ClinicManagement.Infrastructure.AI.SemanticSafety;
 
 namespace ClinicManagement.Infrastructure.AI;
 
@@ -27,7 +28,8 @@ public partial class AiSpecialtyService
             AssistantStatus = "Online",
             ProviderStatus = "NotCalled",
             ProviderState = AiProviderStatusContract.SafetyBlocked,
-            DialogueOutcome = safety.IsSelfHarm ? "SafetySelfHarm" : "SafetyEmergency",
+            DialogueOutcome = !safety.IsSelfHarm ? "SafetyEmergency"
+                : safety.MatchedCategory == AiSafetyGuard.SelfHarmCheckIn ? "SafetySelfHarmCheckIn" : "SafetySelfHarm",
             Actions = safety.IsEmergency ?
             [
                 new() { Id = "act-emergency-115", Type = AiActionTypes.CallEmergency, Label = "Gọi cấp cứu 115", Style = "danger", RequiresAuthentication = false, RequiresConfirmation = false, Payload = new AiActionPayloadDto { TargetUrl = "tel:115" } }
@@ -46,7 +48,10 @@ public partial class AiSpecialtyService
         var diagnosis = !pickingMedicine && AiMedicalAdviceRequest.IsDiagnosisRequest(message);
         var medication = pickingMedicine || AiMedicalScopeGuard.IsPrescriptionRequest(message) ||
             AiMedicalAdviceRequest.IsPrescriptionOrDoseRequest(message);
-        if (!medication && !diagnosis) return null;
+        if (!medication && !diagnosis)
+            return Enum.TryParse<MedicalAdviceKind>(_medicalAdviceKind, out var kind)
+                ? await RespondToMedicalAdviceAsync(kind, message, ct)
+                : null;
 
         var refusal = pickingMedicine ? AiMedicalScopeGuard.PatientPickingRefusal
             : medication ? AiMedicalScopeGuard.PatientRefusal : AiMedicalAdviceRequest.DiagnosisRefusal;

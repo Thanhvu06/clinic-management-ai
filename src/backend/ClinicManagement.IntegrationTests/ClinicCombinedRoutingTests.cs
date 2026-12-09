@@ -150,6 +150,10 @@ public sealed class ClinicLiveRoutingFactory : CustomWebApplicationFactory
         {
             services.AddHttpClient("ClinicHoldout", client => client.Timeout = Timeout.InfiniteTimeSpan)
                 .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { UseProxy = false });
+            services.RemoveAll<ClinicManagement.Infrastructure.AI.SemanticSafety.PatientSemanticSafetyGate>();
+            services.AddSingleton(provider => PatientSelfHarmThresholdTests.BuiltGate(new OllamaKnowledgeClient(
+                provider.GetRequiredService<IHttpClientFactory>().CreateClient("ClinicHoldout"),
+                Options.Create(new OllamaOptions { IsEnabled = true, BaseUrl = "http://127.0.0.1:11434", TimeoutSeconds = 75 }))));
             services.RemoveAll<ClinicSemanticRouter>();
             services.AddSingleton(provider =>
             {
