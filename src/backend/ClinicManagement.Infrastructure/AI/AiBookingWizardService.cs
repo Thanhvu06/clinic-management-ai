@@ -14,6 +14,7 @@ using ClinicManagement.Application.Doctors.DTOs;
 using ClinicManagement.Application.Doctors.Interfaces;
 using ClinicManagement.Application.Specialties.DTOs;
 using ClinicManagement.Application.Specialties.Interfaces;
+using ClinicManagement.Infrastructure.AI.ChatBooking;
 using ClinicManagement.Infrastructure.Persistence;
 using ClinicManagement.Infrastructure.Appointments;
 using ClinicManagement.Infrastructure.Expiry;
@@ -116,7 +117,31 @@ public sealed class AiBookingWizardService(
         CancellationToken ct, long? specialtyId = null, long? doctorId = null)
     {
         var (preferredDay, dayPart) = AiBookingWizardPreference.Parse(typed, clock.VietnamToday);
+        var typedDate = PatientBookingDateParser.Parse(typed, clock.VietnamNow);
+        if (preferredDay == 0 && typedDate.Status == BookingDateStatus.Valid) preferredDay = typedDate.Date!.Value.DayNumber;
+        if (dayPart == BookingDayPart.None) dayPart = typedDate.Part;
         var fresh = new BookingWizardSelection(Guid.NewGuid(), PreferredDay: preferredDay, DayPart: dayPart);
+        var started = await StartFromHintAsync(hint, user, session, ct, specialtyId, doctorId, fresh);
+        if (TypedDateNotice(typedDate) is { } notice) started.Message = $"{notice} {started.Message}";
+        return started;
+    }
+
+    private string? TypedDateNotice(BookingDateRequest typed)
+    {
+        var today = clock.VietnamToday;
+        return typed.Status switch
+        {
+            BookingDateStatus.Invalid => $"Ngày {typed.InvalidText} không tồn tại trên lịch nên chưa được chọn.",
+            BookingDateStatus.Past when typed.PastTime => "Khung giờ bạn nhập hôm nay đã qua nên chưa được chọn.",
+            BookingDateStatus.Past => $"Ngày {typed.Date!.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)} đã qua nên không thể đặt lịch.",
+            BookingDateStatus.TooFar => $"Trợ lý chỉ nhận lịch trong {PatientBookingDateParser.WindowDays} ngày tới (đến {today.AddDays(PatientBookingDateParser.WindowDays - 1).ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}).",
+            _ => null
+        };
+    }
+
+    private async Task<AiBookingWizardResponseDto> StartFromHintAsync(string? hint, Guid user, string session, CancellationToken ct,
+        long? specialtyId, long? doctorId, BookingWizardSelection fresh)
+    {
         if (specialtyId.HasValue && doctorId.HasValue)
             return await RenderAsync(fresh with { Stage = BookingWizardStage.Day, SpecialtyId = specialtyId.Value, DoctorId = doctorId.Value },
                 user, session, ct, keepDoctorStepWhenEmpty: false);
@@ -342,6 +367,8 @@ public sealed class AiBookingWizardService(
         var text = AiTextNormalizer.NormalizeForComparison(input);
         var message = $"Mình chưa xác định được lựa chọn \"{AiTextNormalizer.Normalize(input)}\". Bạn chọn giúp một mục bên dưới nhé.";
         AiBookingWizardOptionDto? option = null;
+        if (!string.IsNullOrWhiteSpace(input) && input.Length <= 200 && await AnswerStepPreferenceAsync(state, input, response, user, session, ct) is { } answered)
+            return answered;
         if (string.IsNullOrWhiteSpace(input) || input.Length > 200)
             message = "Vui lòng nhập lựa chọn từ 1 đến 200 ký tự hoặc chọn một mục bên dưới nhé.";
         else if (state.Stage == BookingWizardStage.Day && ParseDay(text, clock.VietnamToday) is { } day)
@@ -394,6 +421,32 @@ public sealed class AiBookingWizardService(
         response.AssistantMode = "Clarifying";
         response.RouteToChat = true;
         return response;
+    }
+
+    // Short answers that are not an option label: a part of day, "any doctor/specialty" or "earliest".
+    private async Task<AiBookingWizardResponseDto?> AnswerStepPreferenceAsync(BookingWizardSelection state, string input,
+        AiBookingWizardResponseDto rendered, Guid user, string session, CancellationToken ct)
+    {
+        var typed = PatientBookingDateParser.Parse(input, clock.VietnamNow);
+        AiBookingWizardOptionDto? Option(Func<string, bool> match) => rendered.Options.FirstOrDefault(item => match(AiTextNormalizer.NormalizeForComparison(item.Label)));
+        AiBookingWizardOptionDto? pick = state.Stage switch
+        {
+            BookingWizardStage.Doctor when PatientChatBookingIntent.WantsAnyDoctor(input) || typed.Earliest && typed.Status == BookingDateStatus.None =>
+                Option(label => label.StartsWith("bac si nao cung duoc", StringComparison.Ordinal)),
+            BookingWizardStage.Specialty when PatientChatBookingIntent.WantsAnyDoctor(input) || PatientChatBookingIntent.WantsAnySpecialty(input) =>
+                Option(label => label.Contains("noi tong quat", StringComparison.Ordinal)),
+            BookingWizardStage.Day when typed.Earliest && typed.Status == BookingDateStatus.None => rendered.Options.FirstOrDefault(),
+            _ => null
+        };
+        if (pick is not null && tokens.Read(pick.Token, user, session, "pick") is { } picked)
+            return await RenderAsync(picked, user, session, ct);
+        var onlyPart = typed.Part != BookingDayPart.None && typed.Status == BookingDateStatus.None && typed.Time is null &&
+            state.Stage is BookingWizardStage.Specialty or BookingWizardStage.Doctor or BookingWizardStage.Day;
+        if (!onlyPart) return null;
+        var withPart = await RenderAsync(state with { DayPart = typed.Part }, user, session, ct);
+        if (withPart.ErrorCode is null && state.Stage != BookingWizardStage.Day)
+            withPart.Message = $"Đã ghi nhận bạn muốn khám {AiBookingWizardPreference.Label(typed.Part)}. {withPart.Message}";
+        return withPart;
     }
 
     internal static DateOnly? ParseDay(string text, DateOnly today, bool includeTodayForWeekday = false)

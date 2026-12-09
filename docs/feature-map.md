@@ -237,6 +237,7 @@
 - [useAiBookingFlow.ts](../src/frontend/src/hooks/useAiBookingFlow.ts)
 - [aiCopilotApi.ts](../src/frontend/src/api/aiCopilotApi.ts)
 - [AiBookingWizardController.cs](../src/backend/ClinicManagement.Api/Controllers/AI/AiBookingWizardController.cs)
+- Đặt lịch mới gõ trong chat (ngày tương đối, ngày sai/quá khứ/quá xa, nhiều lượt): [AiSpecialtyService.ChatBooking.cs](../src/backend/ClinicManagement.Infrastructure/AI/AiSpecialtyService.ChatBooking.cs), [ChatBooking](../src/backend/ClinicManagement.Infrastructure/AI/ChatBooking); test [AiChatBookingFlowTests.cs](../src/backend/ClinicManagement.IntegrationTests/AiChatBookingFlowTests.cs), [PatientBookingDateParserTests.cs](../src/backend/ClinicManagement.IntegrationTests/PatientBookingDateParserTests.cs).
 - [AI](../src/backend/ClinicManagement.Application/AI)
 - [AI](../src/backend/ClinicManagement.Infrastructure/AI)
 - [tools](../src/tools)

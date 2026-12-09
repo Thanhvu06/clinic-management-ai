@@ -32,6 +32,7 @@ public partial class AiSpecialtyService
     public async Task<AiChatResponseDto> ChatAsync(AiChatRequestDto request, CancellationToken cancellationToken = default)
     {
         _followUpAnswered = null;
+        (_chatBooking, _chatBookingPaused, _chatBookingOpened) = (null, null, null);
         _emergencyWatch = false;
         _headacheWatch = false;
         var original = request.Message;
@@ -46,6 +47,7 @@ public partial class AiSpecialtyService
             request.Message = original;
         }
         if (response.DialogueOutcome == "UnclearInput") await ApplyOutOfScopeAsync(response, original ?? "", cancellationToken);
+        FinishChatBookingTurn(response);
         MarkMissingInformation(response);
         AppendEmergencyWatch(response);
         await RememberPatientFollowUpAsync(request, response, cancellationToken);
@@ -164,7 +166,9 @@ public partial class AiSpecialtyService
         if (string.IsNullOrWhiteSpace(request.SessionId) || userId is null) return;
         var anchor = PatientFollowUpStore.Fingerprint(request.Message);
         AiFollowUpState? next;
-        if (response.Urgency == "EMERGENCY" || (response.DialogueOutcome ?? "").StartsWith("Safety", StringComparison.Ordinal))
+        var safetyTurn = response.Urgency == "EMERGENCY" || (response.DialogueOutcome ?? "").StartsWith("Safety", StringComparison.Ordinal);
+        var booking = safetyTurn ? null : _chatBooking is { } kept ? kept with { Anchor = anchor } : null;
+        if (safetyTurn)
             next = null;
         else if (_followUpAnswered is { } answered)
             next = new AiFollowUpState
@@ -189,7 +193,7 @@ public partial class AiSpecialtyService
 
         try
         {
-            await PatientFollowUpStore.SaveAsync(_dbContext, request.SessionId, userId, next, ct);
+            await PatientFollowUpStore.SaveAsync(_dbContext, request.SessionId, userId, next, ct, booking);
         }
         catch (DbUpdateException ex)
         {

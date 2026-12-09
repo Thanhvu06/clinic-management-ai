@@ -35,12 +35,15 @@ internal static class PatientFollowUpStore
         }
     }
 
-    public static Task SaveAsync(AppDbContext db, string? sessionId, Guid? userId, AiFollowUpState? state, CancellationToken ct)
+    public static Task SaveAsync(AppDbContext db, string? sessionId, Guid? userId, AiFollowUpState? state, CancellationToken ct,
+        ChatBooking.PatientChatBookingState? booking = null)
     {
         if (string.IsNullOrWhiteSpace(sessionId) || userId is null) return Task.CompletedTask;
-        var json = state is null ? null : JsonSerializer.Serialize(new AiConversationMemoryState
+        var json = state is null && booking is null ? null : JsonSerializer.Serialize(new AiConversationMemoryState
         {
-            Role = PatientRole, FollowUp = state, SanitizedSummary = $"role={PatientRole};topic={state.Topic}"
+            Role = PatientRole, FollowUp = state, SanitizedSummary = $"role={PatientRole};topic={state?.Topic ?? ChatBooking.PatientChatBookingState.Intent}",
+            LastIntent = booking is null ? null : ChatBooking.PatientChatBookingState.Intent,
+            ConfirmedEntities = booking?.ToEntities() ?? new Dictionary<string, string>()
         }, JsonOptions);
         return db.AiSessions.Where(x => x.SessionId == sessionId && x.UserId == userId)
             .ExecuteUpdateAsync(x => x.SetProperty(s => s.ConversationStateJson, json), ct);
