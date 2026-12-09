@@ -4,6 +4,7 @@ using ClinicManagement.Application.AI.DTOs;
 using ClinicManagement.Application.AI.Interfaces;
 using ClinicManagement.Application.AI.Tools;
 using ClinicManagement.Application.AI.Unanswered;
+using ClinicManagement.Infrastructure.AI.ChatBooking;
 using ClinicManagement.Infrastructure.AI.Knowledge;
 using ClinicManagement.Infrastructure.AI.Semantic;
 using ClinicManagement.Infrastructure.AI.Tools;
@@ -59,6 +60,7 @@ public partial class AiSpecialtyService
             "patient.get_my_appointments" => await HandleViewAppointmentsAsync(request, version, ct),
             "clinic.pricing" => await HandlePricingInquiryAsync(request, message, version, ct),
             "clinic.information" => await HandleFacilityInquiryAsync(request, message, version, ct),
+            "patient.reschedule" or "patient.cancel" when IsNewBookingOnly(message) => SemanticBooking(version),
             "patient.reschedule" when !NegativeAppointment.IsMatch(text) =>
                 await ResolveAppointmentChangeAsync(request, text, "reschedule", version, ct),
             "patient.cancel" when !NegativeAppointment.IsMatch(text) =>
@@ -67,6 +69,12 @@ public partial class AiSpecialtyService
             _ => null
         };
     }
+
+    // "Đặt lịch khám <chuyên khoa>" can sit nearer a cancellation example than a booking one; with no cancel, change or
+    // existing-appointment word it is a new booking (#283) and never opens the cancel or reschedule flow.
+    private static bool IsNewBookingOnly(string message) =>
+        PatientChatBookingIntent.HasBookingVerb(message) && !PatientChatBookingIntent.IsCancelOrExisting(message) &&
+        !PatientChatBookingIntent.IsChange(message);
 
     private Task<AiChatResponseDto> ResolveSemanticPatientReadAsync(AiChatRequestDto request, PatientRead read,
         string text, int version, CancellationToken ct)

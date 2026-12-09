@@ -516,7 +516,7 @@ public sealed class AiBookingWizardService(
         var emergency = Error(guard.IsEmergency ? "EMERGENCY" : "SELF_HARM_RISK", AiSafetyGuard.PatientEmergencyMessage(guard));
         emergency.Step = "stopped";
         emergency.AssistantMode = "SafetyBlocked";
-        if (guard.IsEmergency)
+        if (guard.IsEmergency || guard.IsSelfHarm)
             emergency.Actions.Add(new AiActionDto { Id = "act-emergency-115", Type = AiActionTypes.CallEmergency, Label = "Gọi cấp cứu 115", Style = "danger", Payload = new() { TargetUrl = "tel:115" } });
         return emergency;
     }

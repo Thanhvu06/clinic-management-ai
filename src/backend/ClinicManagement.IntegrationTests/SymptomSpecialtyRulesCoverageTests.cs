@@ -30,11 +30,11 @@ public class SymptomSpecialtyRulesCoverageTests
         yield return ["tôi muốn khám thai", "SP03"];
         yield return ["tôi bị mỡ máu cao", "SP09"];
         yield return ["tôi bị khó thở khi gắng sức", "SP06"];
+        yield return ["tôi bị đau răng", "SP05"];
     }
 
     public static IEnumerable<object[]> Unmatched()
     {
-        yield return ["tôi bị đau răng"];
         yield return ["tôi cần tìm lại chiếc ô"];
         yield return ["dáng người nhỏ bé"];
     }

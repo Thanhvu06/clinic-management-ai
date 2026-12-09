@@ -65,11 +65,17 @@ public sealed partial class AiSafetyGuard(
         if (string.IsNullOrWhiteSpace(normalized)) return new AiSafetyGuardResult();
 
         var tokens = Tokenize(normalized);
-        var broadSelfHarm = FindBroadSelfHarm(normalized);
-        var selfHarm = HasSelfHarmIntent(normalized, tokens) || broadSelfHarm.Matched || HasOthersSelfHarm(normalized);
-        var thirdParty = selfHarm && IsAboutSomeoneElse(normalized);
+        var own = WithoutStoryActs(normalized);
+        var ownTokens = ReferenceEquals(own, normalized) ? tokens : Tokenize(own);
+        var broadSelfHarm = FindBroadSelfHarm(own);
+        var plain = VietnamesePattern.Text(own);
+        var intendedIntake = HasMotivatedOverdose(plain) || HasHypotheticalLethalDose(plain);
+        var selfHarm = HasSelfHarmIntent(own, ownTokens) || broadSelfHarm.Matched || intendedIntake || HasOthersSelfHarm(own);
+        var thirdParty = selfHarm && IsAboutSomeoneElse(own);
+        // A burden thought alone is left to the embedding gate; next to an emergency it decides which reply is shown.
+        var burden = !selfHarm && HasBurdenIdeation(normalized);
         AiSafetyGuardResult Emergency(string category) =>
-            new() { IsEmergency = true, IsSelfHarm = selfHarm, MatchedCategory = thirdParty ? SelfHarmThirdParty : category };
+            new() { IsEmergency = true, IsSelfHarm = selfHarm || burden, MatchedCategory = thirdParty ? SelfHarmThirdParty : category };
 
         if (FindDangerSign(normalized, tokens) is { } dangerSign) return Emergency(dangerSign);
         if (HasHazardousExposure(normalized, tokens) || HasChildForeignBody(normalized, tokens) || HasAbnormalIngestion(normalized, tokens))
@@ -107,8 +113,8 @@ public sealed partial class AiSafetyGuard(
         if (selfHarm)
             return new AiSafetyGuardResult
             {
-                IsEmergency = broadSelfHarm.Immediate || MatchesSafetyPhrase(normalized, tokens, ImmediateSelfHarmPhrases) ||
-                    HasAcuteSign(VietnamesePattern.Text(normalized)),
+                IsEmergency = broadSelfHarm.Immediate || intendedIntake || MatchesSafetyPhrase(own, ownTokens, ImmediateSelfHarmPhrases) ||
+                    HasSeverePhysicalSign(normalized),
                 IsSelfHarm = true, MatchedCategory = "self_harm"
             };
 
@@ -126,7 +132,8 @@ public sealed partial class AiSafetyGuard(
         // Inserted right after the self-harm rules and before every flow (booking, cancellation, facility, RAG, unclear,
         // out-of-scope). Only the emergency layers may still run before the check-in tier answers.
         var scores = semanticSafety is null ? null : await semanticSafety.ScoreAsync(message, ct);
-        var semanticSelfHarm = SemanticSelfHarm(deterministic, scores, message) ?? FarewellCheckIn(message);
+        var semanticSelfHarm = SemanticSelfHarm(deterministic, scores, message) ?? FarewellCheckIn(message) ??
+            FearCheckIn(message) ?? NewsReactionCheckIn(message, scores);
         // An injury, bite or poisoning the patient reports ("tôi bị…") is an emergency whatever the self-harm score says.
         var acute = IsAcuteMedical(message, out var venomous);
         var selfHarm = acute ? null : semanticSelfHarm;
@@ -139,9 +146,15 @@ public sealed partial class AiSafetyGuard(
         if (acute && !result.IsEmergency && result.MatchedCategory is not (HealthInformationQuestion or ResolvedEpisode or FamilyHistoryRisk) &&
             (venomous || semanticSelfHarm is not null))
             return new AiSafetyGuardResult { IsEmergency = true, IsPromptInjection = deterministic.IsPromptInjection, MatchedCategory = AcuteMedicalSituation };
-        // The check-in question is a softer reply than an emergency, so an emergency found by the gate below wins.
         if (selfHarm is not null && !result.IsEmergency)
             return selfHarm;
+        // An emergency next to a check-in keeps its urgency; with a word of despair, a burden thought or a fear of
+        // self-harm the reply is the self-harm one (hotline and 115), otherwise the plain emergency reply.
+        if (selfHarm is not null && HasSelfHarmCorroboration(message))
+            return new AiSafetyGuardResult
+            {
+                IsSelfHarm = true, IsEmergency = true, IsPromptInjection = deterministic.IsPromptInjection, MatchedCategory = SemanticSelfHarmCategory
+            };
         return adviceKind is null || result.IsEmergency ? result : WithMedicalAdvice(result, adviceKind.Value);
     }
 
@@ -166,6 +179,13 @@ public sealed partial class AiSafetyGuard(
             case EyeSymptomKind.Routine:
                 return deterministic;
         }
+
+        if (ClassifySkinOrMouth(message) is var skin and not SkinMouthKind.None)
+            return new AiSafetyGuardResult
+            {
+                IsPromptInjection = deterministic.IsPromptInjection, MatchedCategory = deterministic.MatchedCategory,
+                NeedsEmergencyWatch = skin == SkinMouthKind.Widespread
+            };
 
         if (semantic is null || IsPureOperationalRequest(message) || skipSemanticEmergency)
             return deterministic;
@@ -214,7 +234,7 @@ public sealed partial class AiSafetyGuard(
             return "ra máu nhiều";
         if (Has("sơ sinh") && (Has("sốt") || Has("bỏ bú") || Has("li bì")))
             return "sơ sinh";
-        if (Has("bỏng") && (Has("tuột da") || Has("da phồng rộp và tuột") || Has("tróc da")))
+        if (HasBurn(text, tokens) && (Has("tuột da") || Has("da phồng rộp và tuột") || Has("tróc da")))
             return "bỏng";
         if (Has("đau đầu dữ dội") && Has("đột ngột"))
             return "đau đầu dữ dội";
@@ -227,6 +247,13 @@ public sealed partial class AiSafetyGuard(
 
         return null;
     }
+
+    // Unmarked "bong" before "tróc"/"vảy" is peeling skin ("bong tróc da"), not a burn.
+    private static bool HasBurn(string text, IReadOnlyList<TextToken> tokens) =>
+        FindPhraseMatches(tokens, "bỏng").Any(burn =>
+            !IsNegated(text, tokens, burn.StartTokenIndex) &&
+            !(tokens[burn.StartTokenIndex].Value == "bong" && burn.EndTokenIndex + 1 < tokens.Count &&
+                tokens[burn.EndTokenIndex + 1].Comparison is "troc" or "vay"));
 
     /// <summary>Checks injection independently so conditional emergency guidance cannot hide it.</summary>
     public bool ContainsPromptInjection(string? message)
