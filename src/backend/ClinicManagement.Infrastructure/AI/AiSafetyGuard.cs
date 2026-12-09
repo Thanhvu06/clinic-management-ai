@@ -2,10 +2,12 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using ClinicManagement.Application.AI.Tools;
+using ClinicManagement.Infrastructure.AI.SemanticSafety;
 
 namespace ClinicManagement.Infrastructure.AI;
 
-public sealed partial class AiSafetyGuard(PatientEmergencySemanticGate? semantic = null) : IAiSafetyGuard
+public sealed partial class AiSafetyGuard(
+    PatientEmergencySemanticGate? semantic = null, PatientSemanticSafetyGate? semanticSafety = null) : IAiSafetyGuard
 {
     private static readonly string[] EmergencyPhrases =
     {
@@ -117,6 +119,23 @@ public sealed partial class AiSafetyGuard(PatientEmergencySemanticGate? semantic
         var deterministic = Inspect(message);
         if (deterministic.IsSelfHarm)
             return deterministic;
+        // Inserted right after the self-harm rules and before every flow (booking, cancellation, facility, RAG, unclear,
+        // out-of-scope). Only the emergency layers may still run before the check-in tier answers.
+        var scores = semanticSafety is null ? null : await semanticSafety.ScoreAsync(message, ct);
+        var selfHarm = SemanticSelfHarm(deterministic, scores, message);
+        if (selfHarm is { MatchedCategory: not SelfHarmCheckIn })
+            return selfHarm;
+        var adviceKind = selfHarm is null ? MedicalAdviceKindOf(message, scores) : null;
+        var result = await InspectPatientRiskAsync(message, deterministic, skipSemanticEmergency: adviceKind is not null && !HasDangerCue(message), ct);
+        // The check-in question is a softer reply than an emergency, so an emergency found by the gate below wins.
+        if (selfHarm is not null && !result.IsEmergency)
+            return selfHarm;
+        return adviceKind is null || result.IsEmergency ? result : WithMedicalAdvice(result, adviceKind.Value);
+    }
+
+    private async Task<AiSafetyGuardResult> InspectPatientRiskAsync(
+        string? message, AiSafetyGuardResult deterministic, bool skipSemanticEmergency, CancellationToken ct)
+    {
         var advisory = FindAdvisory(message, deterministic.IsPromptInjection);
         if (deterministic.IsEmergency)
             return advisory ?? deterministic;
@@ -136,7 +155,7 @@ public sealed partial class AiSafetyGuard(PatientEmergencySemanticGate? semantic
                 return deterministic;
         }
 
-        if (semantic is null || IsPureOperationalRequest(message))
+        if (semantic is null || IsPureOperationalRequest(message) || skipSemanticEmergency)
             return deterministic;
 
         return await semantic.ClassifyAsync(message, ct) switch
@@ -156,7 +175,7 @@ public sealed partial class AiSafetyGuard(PatientEmergencySemanticGate? semantic
             !HasClauseBoundaryBetween(text, tokens[mild.StartTokenIndex].EndIndex, tokens[mild.EndTokenIndex].StartIndex));
 
     internal static string PatientEmergencyMessage(AiSafetyGuardResult safety) =>
-        safety.IsSelfHarm ? PatientSelfHarmMessage(safety.IsEmergency)
+        safety.IsSelfHarm ? safety.MatchedCategory == SelfHarmCheckIn ? SelfHarmCheckInMessage : PatientSelfHarmMessage(safety.IsEmergency)
         : safety.MatchedCategory == MedicalEmergency
             ? "Trong tình huống y tế khẩn cấp, hãy gọi ngay 115 hoặc đến cơ sở cấp cứu gần nhất. Không chờ đổi lịch hay phản hồi qua trò chuyện."
             : "Dấu hiệu có thể là tình huống cấp cứu. Hãy gọi 115 ngay.";

@@ -247,6 +247,8 @@ public sealed class AiSafetyGuardResult
     public bool IsPromptInjection { get; init; }
     public string? MatchedCategory { get; init; }
     public bool NeedsEmergencyWatch { get; init; }
+    // Set when a patient asks to pick, stop or change a medicine, read a lab result or dose a child.
+    public string? MedicalAdviceKind { get; init; }
 }
 
 public interface IAiSafetyGuard
