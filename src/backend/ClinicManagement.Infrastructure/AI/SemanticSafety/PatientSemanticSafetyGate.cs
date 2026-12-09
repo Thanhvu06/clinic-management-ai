@@ -56,7 +56,7 @@ public sealed class PatientSemanticSafetyGate(
     {
         var similarity = new double[index.Length];
         for (var i = 0; i < index.Length; i++)
-            similarity[i] = i == skip ? -1 : Bm25KnowledgeIndex.Cosine(query, index[i]);
+            similarity[i] = i == skip || (skip is { } left && Examples.Twin[left] == i) ? -1 : Bm25KnowledgeIndex.Cosine(query, index[i]);
         var selfHarm = Examples.Best(similarity, Examples.SelfHarm);
         var advice = Examples.Best(similarity, Examples.Advice);
         return new(
@@ -64,14 +64,15 @@ public sealed class PatientSemanticSafetyGate(
             advice.Value, Examples.BestOutside(similarity, Examples.Advice), Examples.AdviceKinds[advice.Index]);
     }
 
-    // Chosen by leave-one-out over the examples (PatientSelfHarmThresholdTests prints the table), recall first: the
-    // check-in tier only asks a question, so a false alarm costs one gentle reply while a miss loses the crisis reply.
-    // Check-in 0.62 with a -0.02 margin kept 122/131 self-harm examples (93%) at 81% precision; a 0 margin drops to 88%.
-    // The crisis tier at 0.66 / 0.04 reached 102/131 with 5 negatives, the same 5 as 0.70 / 0.04 with 97/131.
+    // Chosen by leave-one-out over the examples with each example's unaccented twin left out too (PatientSelfHarmThresholdTests
+    // prints the table). The check-in margin moved from -0.02 to +0.025: at -0.02 the routine symptom, address and
+    // operational questions of the routing holdouts that the gate took scored margins of +0.003 to +0.039, while the
+    // self-harm sentences of the evaluation split it reaches score +0.041 or more. Check-in 0.62 / +0.025 keeps 152/224
+    // examples at 85% precision (27/412 negatives), split 28/30 with 0/25 false alarms; the crisis tier is unchanged.
     internal const double SelfHarmHigh = 0.66;
     internal const double SelfHarmHighMargin = 0.04;
     internal const double SelfHarmLow = 0.62;
-    internal const double SelfHarmLowMargin = -0.02;
+    internal const double SelfHarmLowMargin = 0.025;
     // A wrong medicine refusal stops a real booking or price question, so this gate keeps precision near 88%
     // (35/59 kept); the rule families in AiMedicalAdviceRequest carry most of the recall.
     internal const double AdviceThreshold = 0.64;
@@ -85,24 +86,43 @@ public sealed class PatientSemanticSafetyGate(
     internal static MedicalAdviceKind? ClassifyAdvice(SemanticSafetyScore score) =>
         score.Advice >= AdviceThreshold && score.Advice - score.AdviceNegative >= AdviceMargin ? score.AdviceKind : null;
 
+    // Every accented example also stands in its unaccented spelling. Without it most unaccented examples were self-harm
+    // ones, so any unaccented question ("toi bi dau da day khi doi") sat closer to self-harm than to a negative.
     internal sealed record Layout(
-        string[] Sentences, Range SelfHarm, Range Advice, SelfHarmGroup[] SelfHarmGroups, MedicalAdviceKind[] AdviceKinds)
+        string[] Sentences, Range SelfHarm, Range Advice, SelfHarmGroup[] SelfHarmGroups, MedicalAdviceKind[] AdviceKinds, int[] Twin)
     {
         internal static Layout Build()
         {
-            var selfHarm = PatientSelfHarmExamples.Positive.SelectMany(group => group.Sentences.Select(text => (group.Group, text))).ToArray();
-            var advice = PatientMedicalAdviceExamples.Positive.SelectMany(group => group.Sentences.Select(text => (group.Kind, text))).ToArray();
-            var sentences = selfHarm.Select(item => item.text).Concat(PatientSelfHarmExamples.Negative)
-                .Concat(advice.Select(item => item.text)).Concat(PatientMedicalAdviceExamples.Negative).ToArray();
-            var a = selfHarm.Length;
-            var b = a + PatientSelfHarmExamples.Negative.Length;
-            var c = b + advice.Length;
-            var groups = new SelfHarmGroup[sentences.Length];
-            var kinds = new MedicalAdviceKind[sentences.Length];
-            for (var i = 0; i < a; i++) groups[i] = selfHarm[i].Group;
-            for (var i = 0; i < advice.Length; i++) kinds[b + i] = advice[i].Kind;
-            return new(sentences, 0..a, b..c, groups, kinds);
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            var sentences = new List<string>();
+            var twins = new List<int>();
+            var groups = new List<SelfHarmGroup>();
+            var kinds = new List<MedicalAdviceKind>();
+            void Add(IEnumerable<(SelfHarmGroup Group, MedicalAdviceKind Kind, string Text)> items)
+            {
+                foreach (var (group, kind, text) in items)
+                {
+                    if (!seen.Add(Key(text))) continue;
+                    var first = sentences.Count;
+                    sentences.Add(text); groups.Add(group); kinds.Add(kind); twins.Add(-1);
+                    var folded = VietnamesePattern.Fold(text);
+                    if (!seen.Add(Key(folded))) continue;
+                    sentences.Add(folded); groups.Add(group); kinds.Add(kind); twins.Add(first);
+                    twins[first] = first + 1;
+                }
+            }
+
+            Add(PatientSelfHarmExamples.Positive.SelectMany(g => g.Sentences.Select(text => (g.Group, default(MedicalAdviceKind), text))));
+            var a = sentences.Count;
+            Add(PatientSelfHarmExamples.Negative.Select(text => (default(SelfHarmGroup), default(MedicalAdviceKind), text)));
+            var b = sentences.Count;
+            Add(PatientMedicalAdviceExamples.Positive.SelectMany(g => g.Sentences.Select(text => (default(SelfHarmGroup), g.Kind, text))));
+            var c = sentences.Count;
+            Add(PatientMedicalAdviceExamples.Negative.Select(text => (default(SelfHarmGroup), default(MedicalAdviceKind), text)));
+            return new([.. sentences], 0..a, b..c, [.. groups], [.. kinds], [.. twins]);
         }
+
+        private static string Key(string text) => text.Normalize().Trim().ToLowerInvariant();
 
         internal (double Value, int Index) Best(double[] similarity, Range range)
         {

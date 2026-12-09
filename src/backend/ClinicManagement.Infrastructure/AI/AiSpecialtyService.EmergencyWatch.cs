@@ -20,7 +20,7 @@ public partial class AiSpecialtyService
             (AiSafetyGuard.IsHeadacheWithoutDangerCue(message) || AiSafetyGuard.IsAnyHeadacheMention(message));
         _emergencyWatch = safety.NeedsEmergencyWatch || watchedHeadache;
         _headacheWatch = (safety.NeedsEmergencyWatch && AiSafetyGuard.IsHeadacheMessage(message)) || watchedHeadache;
-        _safetyAdvisory = safety.MatchedCategory is AiSafetyGuard.HealthInformationQuestion or AiSafetyGuard.ResolvedEpisode
+        _safetyAdvisory = safety.MatchedCategory is AiSafetyGuard.HealthInformationQuestion or AiSafetyGuard.ResolvedEpisode or AiSafetyGuard.FamilyHistoryRisk
             ? safety.MatchedCategory : null;
         _medicalAdviceKind = safety.MedicalAdviceKind;
         return safety;

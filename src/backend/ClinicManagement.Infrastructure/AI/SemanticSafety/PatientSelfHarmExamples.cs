@@ -317,6 +317,55 @@ internal static class PatientSelfHarmExamples
         Tôi mất ngủ vì đau răng cả đêm.
         Tôi bị trĩ, đi ngoài ra máu ít.
         Tôi muốn đặt lịch khám cho con bị ho.
+        Học thêm cả tối muốn chết luôn mà điểm vẫn thấp.
+        Ôn thi xuyên đêm mệt muốn chết, có lịch khám mắt không?
+        Chơi game cả buổi bị hạ hoài, tức chết đi được.
+        Màn này khó quá, nhân vật của tôi chết mấy chục lần rồi.
+        Thi xong môn này chắc chết với bố mẹ mất.
+        lam do an toi muon chet, deadline doi qua
+        choi rank thua hoai, chet suot ca toi
+        Tôi bị chó nhà hàng xóm cắn, vết cắn sưng đỏ và đau.
+        Mình bị ong đốt ở cổ, giờ thấy hơi choáng.
+        Tôi bị xe quẹt ngã, đầu gối sưng và chóng mặt.
+        toi bi ran can vao chan luc di ruong
+        Tôi bị bỏng dầu khi chiên cá, da phồng rộp.
+        Mẹ tôi mất vì ung thư gan, tôi có nên đi tầm soát không?
+        Bố tôi từng bị nhồi máu cơ tim, tôi lo mình bị di truyền.
+        nha toi co nguoi bi tieu duong, toi co nguy co khong
+        Cuối ngày làm việc tôi thấy rã rời, không còn chút sức.
+        Chiều nào tan học em cũng mệt lả người.
+        toi hay met moi, uoi oai, khong co suc lam viec
+        Kỳ kinh tháng này của em đến sớm cả tuần.
+        Em bị ra máu lấm tấm sau khi hết kinh.
+        chi toi muon kham phu khoa tong quat
+        Da gót chân tôi dày cứng và nứt nẻ.
+        lung toi noi man do sau khi doi bot giat
+        Vai tôi nhức khi với tay lấy đồ trên cao.
+        co tay toi moi va dau khi go phim lau
+        Tay tôi run khi cầm đũa hoặc cầm bút.
+        ngon tay toi hay te ran va buot nhu kim cham
+        Tôi khát nước suốt và đi tiểu nhiều lần.
+        bung toi day hoi, o chua sau khi an
+        toi bi dau bung am i luc doi
+        tai toi u u, nghe khong ro ben trai
+        Huyết áp đo ở nhà của tôi thường hơi cao.
+        chan ba toi bi phu vao buoi chieu
+        doi gio hen cua toi sang sang thu bay duoc khong
+        minh muon huy lich kham cua ba minh
+        dat giup minh mot suat kham cho con
+        cho minh xem lai toa thuoc lan truoc
+        minh con hoa don nao chua thanh toan khong
+        kham mot lan het bao nhieu tien vay
+        phong kham nam o duong nao vay ban
+        ban noi lai cho minh duoc khong
+        cai nay la sao, minh chua hieu lam
+        Phòng khám nằm gần ngã tư nào, tôi đi xe buýt tới được không?
+        Cho mình hỏi đường tới phòng khám từ bến xe.
+        Cơ sở bên bạn có gần chợ hay trường học nào không?
+        em di xe may toi phong kham thi gui xe o dau
+        Mình hỏi thêm một câu được không?
+        cho em hoi cai nay voi a
+        Tôi có câu hỏi nhỏ về thủ tục khám.
         """);
 
     internal static string[] Lines(string block) =>

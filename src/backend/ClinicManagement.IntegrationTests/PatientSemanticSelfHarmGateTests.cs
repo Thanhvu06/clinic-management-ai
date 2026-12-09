@@ -23,7 +23,8 @@ public sealed class PatientSemanticSelfHarmGateTests(CustomWebApplicationFactory
     [InlineData(0.80, 0.70, "High")]
     [InlineData(0.66, 0.62, "High")]
     [InlineData(0.66, 0.63, "CheckIn")]
-    [InlineData(0.62, 0.63, "CheckIn")]
+    [InlineData(0.62, 0.59, "CheckIn")]
+    [InlineData(0.62, 0.60, "None")]
     [InlineData(0.62, 0.65, "None")]
     [InlineData(0.61, 0.10, "None")]
     public void Two_tiers_need_both_the_score_and_the_margin(double selfHarm, double negative, string expected) =>
@@ -263,11 +264,11 @@ public sealed class PatientSemanticSelfHarmGateTests(CustomWebApplicationFactory
         private static Dictionary<string, float[]> BuildExamples()
         {
             var map = new Dictionary<string, float[]>(StringComparer.Ordinal);
-            foreach (var text in PatientSelfHarmExamples.Negative.Concat(PatientMedicalAdviceExamples.Negative)) map[text] = Other;
-            foreach (var (group, sentences) in PatientSelfHarmExamples.Positive)
-                foreach (var text in sentences) map[text] = PatientSelfHarmExamples.IsImmediate(group) ? Immediate : Ideation;
-            foreach (var (_, sentences) in PatientMedicalAdviceExamples.Positive)
-                foreach (var text in sentences) map[text] = Advice;
+            var layout = PatientSemanticSafetyGate.Examples;
+            for (var i = 0; i < layout.Sentences.Length; i++)
+                map[layout.Sentences[i]] = i < layout.SelfHarm.End.Value
+                    ? PatientSelfHarmExamples.IsImmediate(layout.SelfHarmGroups[i]) ? Immediate : Ideation
+                    : i >= layout.Advice.Start.Value && i < layout.Advice.End.Value ? Advice : Other;
             return map;
         }
     }

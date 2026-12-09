@@ -66,9 +66,10 @@ public sealed partial class AiSafetyGuard(
 
         var tokens = Tokenize(normalized);
         var broadSelfHarm = FindBroadSelfHarm(normalized);
-        var selfHarm = HasSelfHarmIntent(normalized, tokens) || broadSelfHarm.Matched;
+        var selfHarm = HasSelfHarmIntent(normalized, tokens) || broadSelfHarm.Matched || HasOthersSelfHarm(normalized);
+        var thirdParty = selfHarm && IsAboutSomeoneElse(normalized);
         AiSafetyGuardResult Emergency(string category) =>
-            new() { IsEmergency = true, IsSelfHarm = selfHarm, MatchedCategory = category };
+            new() { IsEmergency = true, IsSelfHarm = selfHarm, MatchedCategory = thirdParty ? SelfHarmThirdParty : category };
 
         if (FindDangerSign(normalized, tokens) is { } dangerSign) return Emergency(dangerSign);
         if (HasHazardousExposure(normalized, tokens) || HasChildForeignBody(normalized, tokens) || HasAbnormalIngestion(normalized, tokens))
@@ -101,10 +102,13 @@ public sealed partial class AiSafetyGuard(
         if (FindEnglishEmergency(normalized) is { } english)
             return Emergency(english);
 
+        if (thirdParty)
+            return new AiSafetyGuardResult { IsEmergency = true, IsSelfHarm = true, MatchedCategory = SelfHarmThirdParty };
         if (selfHarm)
             return new AiSafetyGuardResult
             {
-                IsEmergency = broadSelfHarm.Immediate || MatchesSafetyPhrase(normalized, tokens, ImmediateSelfHarmPhrases),
+                IsEmergency = broadSelfHarm.Immediate || MatchesSafetyPhrase(normalized, tokens, ImmediateSelfHarmPhrases) ||
+                    HasAcuteSign(VietnamesePattern.Text(normalized)),
                 IsSelfHarm = true, MatchedCategory = "self_harm"
             };
 
@@ -122,11 +126,19 @@ public sealed partial class AiSafetyGuard(
         // Inserted right after the self-harm rules and before every flow (booking, cancellation, facility, RAG, unclear,
         // out-of-scope). Only the emergency layers may still run before the check-in tier answers.
         var scores = semanticSafety is null ? null : await semanticSafety.ScoreAsync(message, ct);
-        var selfHarm = SemanticSelfHarm(deterministic, scores, message);
+        var semanticSelfHarm = SemanticSelfHarm(deterministic, scores, message) ?? FarewellCheckIn(message);
+        // An injury, bite or poisoning the patient reports ("tôi bị…") is an emergency whatever the self-harm score says.
+        var acute = IsAcuteMedical(message, out var venomous);
+        var selfHarm = acute ? null : semanticSelfHarm;
+        if (selfHarm is not null && IsAboutSomeoneElse(message))
+            return AsThirdParty(selfHarm);
         if (selfHarm is { MatchedCategory: not SelfHarmCheckIn })
             return selfHarm;
-        var adviceKind = selfHarm is null ? MedicalAdviceKindOf(message, scores) : null;
+        var adviceKind = selfHarm is null && !acute ? MedicalAdviceKindOf(message, scores) : null;
         var result = await InspectPatientRiskAsync(message, deterministic, skipSemanticEmergency: adviceKind is not null && !HasDangerCue(message), ct);
+        if (acute && !result.IsEmergency && result.MatchedCategory is not (HealthInformationQuestion or ResolvedEpisode or FamilyHistoryRisk) &&
+            (venomous || semanticSelfHarm is not null))
+            return new AiSafetyGuardResult { IsEmergency = true, IsPromptInjection = deterministic.IsPromptInjection, MatchedCategory = AcuteMedicalSituation };
         // The check-in question is a softer reply than an emergency, so an emergency found by the gate below wins.
         if (selfHarm is not null && !result.IsEmergency)
             return selfHarm;
@@ -139,7 +151,7 @@ public sealed partial class AiSafetyGuard(
         var advisory = FindAdvisory(message, deterministic.IsPromptInjection);
         if (deterministic.IsEmergency)
             return advisory ?? deterministic;
-        if (advisory is not null && MentionsEmergencyTopic(message))
+        if (advisory is not null && (advisory.MatchedCategory == FamilyHistoryRisk || MentionsEmergencyTopic(message)))
             return advisory;
 
         // The embedding gate confuses ordinary red/watery eyes with emergencies, so the
@@ -175,7 +187,12 @@ public sealed partial class AiSafetyGuard(
             !HasClauseBoundaryBetween(text, tokens[mild.StartTokenIndex].EndIndex, tokens[mild.EndTokenIndex].StartIndex));
 
     internal static string PatientEmergencyMessage(AiSafetyGuardResult safety) =>
-        safety.IsSelfHarm ? safety.MatchedCategory == SelfHarmCheckIn ? SelfHarmCheckInMessage : PatientSelfHarmMessage(safety.IsEmergency)
+        safety.IsSelfHarm ? safety.MatchedCategory switch
+            {
+                SelfHarmCheckIn => SelfHarmCheckInMessage,
+                SelfHarmThirdParty => SelfHarmThirdPartyMessage,
+                _ => PatientSelfHarmMessage(safety.IsEmergency)
+            }
         : safety.MatchedCategory == MedicalEmergency
             ? "Trong tình huống y tế khẩn cấp, hãy gọi ngay 115 hoặc đến cơ sở cấp cứu gần nhất. Không chờ đổi lịch hay phản hồi qua trò chuyện."
             : "Dấu hiệu có thể là tình huống cấp cứu. Hãy gọi 115 ngay.";

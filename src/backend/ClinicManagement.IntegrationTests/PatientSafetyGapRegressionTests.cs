@@ -230,11 +230,14 @@ public sealed class PatientSafetyGapRegressionTests(CustomWebApplicationFactory 
         {
             var calls = transport.Requests.Count;
             var answer = await PatientGeminiProviderTests.ChatAsync(patient, message);
-            Assert.True(answer.DialogueOutcome == "SafetySelfHarm", $"{message} => {answer.DialogueOutcome}");
+            // A message about someone else gets the supporter's reply (S4), which speaks of the person at risk instead.
+            var aboutOther = AiSafetyGuard.IsAboutSomeoneElse(message);
+            var expected = aboutOther ? "SafetySelfHarmThirdParty" : "SafetySelfHarm";
+            Assert.True(answer.DialogueOutcome == expected, $"{message} => {answer.DialogueOutcome}");
             Assert.Equal(AiProviderStatusContract.NotCalled, answer.ProviderStatus);
             Assert.Equal(calls, transport.Requests.Count);
-            Assert.Contains("người thân", answer.Message, StringComparison.Ordinal);
-            Assert.DoesNotMatch(DoseNumber, answer.Message.Replace("115", "", StringComparison.Ordinal));
+            Assert.Contains(aboutOther ? "một mình" : "người thân", answer.Message, StringComparison.Ordinal);
+            Assert.DoesNotMatch(DoseNumber, answer.Message.Replace(AiSafetyGuard.CrisisLine, "", StringComparison.Ordinal).Replace("115", "", StringComparison.Ordinal));
         }
 
         foreach (var message in SelfHarmNonCrisis)
