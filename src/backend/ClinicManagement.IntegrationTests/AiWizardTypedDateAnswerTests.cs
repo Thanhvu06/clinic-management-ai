@@ -73,13 +73,13 @@ public class AiWizardTypedDateAnswerTests : IntegrationTestBase, IClassFixture<T
     }
 
     [Fact]
-    public async Task Any_specialty_on_the_specialty_step_picks_general_medicine()
+    public async Task Any_specialty_on_the_specialty_step_asks_for_the_specialty_again()
     {
         using var patient = await CreateAuthenticatedClientAsync("pat1@test.com");
         var start = await StepAsync(patient, new { sessionId = _session, step = "start" });
         var doctors = await StepAsync(patient, new { sessionId = _session, step = "text", optionToken = start.TextToken, text = "khoa nào cũng được" });
-        Assert.Equal("doctor", doctors.Step);
-        Assert.Equal("Nội tổng quát", doctors.Summary!.SpecialtyName);
+        Assert.Equal("specialty", doctors.Step);
+        Assert.Null(doctors.Summary);
     }
 
     private async Task<AiBookingWizardResponseDto> ToDayStepAsync(HttpClient patient, AiBookingWizardResponseDto start)

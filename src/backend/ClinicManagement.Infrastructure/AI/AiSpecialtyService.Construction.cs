@@ -11,6 +11,8 @@ namespace ClinicManagement.Infrastructure.AI;
 
 public partial class AiSpecialtyService
 {
+    private readonly SemanticSafety.PatientSafetyScreen _safetyScreen;
+
     public AiSpecialtyService(
         AppDbContext dbContext,
         IAiSpecialtySuggestionProvider aiProvider,
@@ -30,7 +32,8 @@ public partial class AiSpecialtyService
         IAiProviderHealth? providerHealth = null,
         ClinicManagement.Application.AI.Knowledge.IClinicKnowledgeAnswerer? knowledgeAnswerer = null, Microsoft.Extensions.Options.IOptions<ClinicManagement.Application.Common.Expiry.ExpiryRulesOptions>? expiryOptions = null, Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.Identity.IdentityOptions>? identityOptions = null,
         Semantic.ClinicSemanticRouter? semanticRouter = null,
-        IAiProviderConfigurationInspector? providerConfiguration = null)
+        IAiProviderConfigurationInspector? providerConfiguration = null,
+        SemanticSafety.PatientSafetyScreen? safetyScreen = null)
     {
         _dbContext = dbContext;
         _aiProvider = aiProvider;
@@ -51,5 +54,6 @@ public partial class AiSpecialtyService
         _semanticRouter = semanticRouter;
         (_knowledgeAnswerer, _expiryOptions, _identityOptions) = (knowledgeAnswerer, expiryOptions, identityOptions);
         _providerConfiguration = providerConfiguration;
+        _safetyScreen = safetyScreen ?? new SemanticSafety.PatientSafetyScreen(_safetyGuard, _auditService, dbContext, currentUserService);
     }
 }

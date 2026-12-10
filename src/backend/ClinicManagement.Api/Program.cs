@@ -202,6 +202,7 @@ builder.Services.AddMemoryCache();
 builder.Services.AddScoped<ClinicManagement.Application.AI.Unanswered.IAiUnansweredQuestionService,ClinicManagement.Infrastructure.AI.Unanswered.AiUnansweredQuestionService>();
 builder.Services.AddScoped<ClinicManagement.Application.AI.Interfaces.IClinicAiContextService, ClinicManagement.Infrastructure.AI.ClinicAiContextService>();
 builder.Services.AddScoped<ClinicManagement.Application.AI.Tools.IAiSafetyGuard, ClinicManagement.Infrastructure.AI.AiSafetyGuard>();
+builder.Services.AddScoped<ClinicManagement.Infrastructure.AI.SemanticSafety.PatientSafetyScreen>();
 ClinicManagement.Infrastructure.AI.RoleIntentRuntimeRegistration.AddRoleIntentRuntime(builder.Services, builder.Configuration);
 builder.Services.AddScoped<ClinicManagement.Application.AI.Planning.IAiStructuredPlanner, ClinicManagement.Infrastructure.AI.Planning.GeminiStructuredPlanner>();
 builder.Services.AddSingleton<ClinicManagement.Application.AI.Planning.IAiProviderHealth, ClinicManagement.Infrastructure.AI.Planning.AiProviderHealth>();
