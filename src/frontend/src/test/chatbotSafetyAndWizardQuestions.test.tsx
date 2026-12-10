@@ -96,12 +96,12 @@ it.each([
 it.each([
     [poisonCases[3], 'EMERGENCY', emergencyReply],
     [selfHarmCases[1], 'SELF_HARM_RISK', selfHarmReply]
-])('keeps an open wizard and shows safety for %s', async (message, errorCode, copy) => {
+])('closes an open wizard and shows safety for %s', async (message, errorCode, copy) => {
     post.mockResolvedValueOnce(response(wizard)).mockResolvedValueOnce(response({ errorCode, message: copy }));
     const { result } = renderHook(() => useAiBookingFlow(), { wrapper });
     await act(() => result.current.handleWizardStep('start'));
     await act(() => result.current.handleSendMessage(message));
-    expect(result.current.wizard?.textToken).toBe('current-step');
+    expect(result.current.wizard).toBeNull();
     expect(result.current.messages.at(-1)).toMatchObject({ content: copy, providerState: 'SafetyBlocked' });
 });
 

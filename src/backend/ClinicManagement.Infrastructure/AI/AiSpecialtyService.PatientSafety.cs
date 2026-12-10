@@ -9,53 +9,9 @@ namespace ClinicManagement.Infrastructure.AI;
 
 public partial class AiSpecialtyService
 {
-    private async Task<AiChatResponseDto> RespondToPatientSafetyAsync(
-        AiChatRequestDto request, AiSafetyGuardResult safety, CancellationToken cancellationToken)
-    {
-        await _auditService.LogActionAsync(new AiAuditLogEntry
-        {
-            UserId = _currentUserService.UserId,
-            SessionId = request.SessionId,
-            ActionType = "SafetyGuard",
-            Outcome = safety.IsSelfHarm ? "SELF_HARM" : "EMERGENCY",
-            ErrorCode = safety.IsSelfHarm ? "SELF_HARM_RISK" : "EMERGENCY_RED_FLAG"
-        }, cancellationToken);
-        var response = new AiChatResponseDto
-        {
-            Message = AiSafetyGuard.PatientEmergencyMessage(safety),
-            Urgency = safety.IsEmergency ? "EMERGENCY" : "ROUTINE",
-            SafetyNotice = safety.IsEmergency ? "TÌNH HUỐNG Y TẾ CẤP CỨU: Gọi 115 hoặc đến cơ sở cấp cứu gần nhất." : null,
-            PromptVersion = GeminiAiProvider.CurrentPromptVersion,
-            AssistantStatus = "Online",
-            ProviderStatus = "NotCalled",
-            ProviderState = AiProviderStatusContract.SafetyBlocked,
-            DialogueOutcome = !safety.IsSelfHarm ? "SafetyEmergency" : safety.MatchedCategory switch
-            {
-                AiSafetyGuard.SelfHarmCheckIn => "SafetySelfHarmCheckIn",
-                AiSafetyGuard.SelfHarmThirdParty => "SafetySelfHarmThirdParty",
-                _ => "SafetySelfHarm"
-            },
-            // Every self-harm reply tells the patient to call 115 when in danger, so it always carries the button.
-            Actions = safety.IsEmergency || safety.OffersEmergencyCall || safety.IsSelfHarm ?
-            [
-                new() { Id = "act-emergency-115", Type = AiActionTypes.CallEmergency, Label = "Gọi cấp cứu 115", Style = "danger", RequiresAuthentication = false, RequiresConfirmation = false, Payload = new AiActionPayloadDto { TargetUrl = "tel:115" } }
-            ] : []
-        };
-        if (safety.IsSelfHarm && !safety.IsEmergency && PatientChatBookingIntent.HasBookingVerb(request.Message))
-            await OfferBookingAfterSupportAsync(response, request.Message!, cancellationToken);
-        return response;
-    }
-
-    // A booking asked for next to a fear of self-harm: the support reply comes first, then the booking stays open.
-    private async Task OfferBookingAfterSupportAsync(AiChatResponseDto response, string message, CancellationToken ct)
-    {
-        var support = response.Message;
-        await SymptomSpecialtyRules.ApplyAsync(_dbContext, response, message, ct, namedOnly: true);
-        if (response.Actions.All(action => action.Type != AiActionTypes.StartBooking))
-            response.Actions.Add(BookingAction("act-support-booking", "Đặt lịch khám"));
-        response.Message = $"{support}\n\nKhi bạn sẵn sàng, bạn vẫn có thể tiếp tục đặt lịch khám bằng nút bên dưới.";
-        response.Reply = response.Message;
-    }
+    private Task<AiChatResponseDto> RespondToPatientSafetyAsync(
+        AiChatRequestDto request, AiSafetyGuardResult safety, CancellationToken cancellationToken) =>
+        _safetyScreen.RespondAsync(request.Message, safety, request.SessionId, cancellationToken);
 
     // Runs after the emergency, self-harm and prompt-injection checks and before every read or booking flow, so
     // "kê đơn ... cho tôi" can never be answered by listing the patient's issued prescriptions.

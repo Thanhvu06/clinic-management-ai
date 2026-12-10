@@ -196,6 +196,8 @@ public sealed class AiCopilotResponseDto
     public string? ErrorCode { get; init; }
     public string? Clarification { get; init; }
     public string? SafetyNotice { get; init; }
+    // The /ai/chat safety reply when the patient safety screen stopped typed text sent here; shown exactly like chat shows it.
+    public AiChatResponseDto? PatientSafety { get; init; }
     public string? NavigationRoute { get; init; }
     public string? Navigation { get; init; }
     public IReadOnlyList<string> SuggestedPrompts { get; init; } = Array.Empty<string>();

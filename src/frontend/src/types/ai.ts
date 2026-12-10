@@ -341,6 +341,7 @@ export interface AiChatRequestPayload {
     context: Array<{ role: "user" | "model"; content: string }>;
     intent?: AiChatIntent;
     hasOpenBookingWizard?: boolean;
+    openBookingWizardStep?: string;
     pendingSpecialtyId?: number;
     pendingDoctorId?: number;
     pendingSlotId?: number;
@@ -480,6 +481,8 @@ export interface AiBookingWizardResponse {
     errorCode?: string;
     providerWasCalled: false;
     routeToChat?: boolean;
+    /** The /ai/chat reply when the shared patient safety screen stopped the typed text. */
+    patientSafety?: AiChatResponse;
 }
 
 export interface AiSuggestionMenuRequest {

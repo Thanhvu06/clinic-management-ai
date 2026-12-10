@@ -55,4 +55,6 @@ public sealed class AiBookingWizardResponseDto
     public string? ErrorCode { get; set; }
     public bool ProviderWasCalled { get; set; } = false;
     public bool RouteToChat { get; set; }
+    // The /ai/chat reply for typed text the patient safety screen stopped; the client shows it in place of the wizard.
+    public AiChatResponseDto? PatientSafety { get; set; }
 }

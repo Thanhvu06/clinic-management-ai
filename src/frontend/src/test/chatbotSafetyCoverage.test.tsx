@@ -78,7 +78,7 @@ it.each([
     const open = renderHook(() => useAiBookingFlow(), { wrapper });
     await act(() => open.result.current.handleWizardStep('start'));
     await act(() => open.result.current.handleSendMessage(message));
-    expect(open.result.current.wizard?.textToken).toBe('coverage-step');
+    expect(open.result.current.wizard).toBeNull();
     expect(mocks.post.mock.calls[1][1]).toMatchObject({ step: 'text', optionToken: 'coverage-step', text: message });
     expect(open.result.current.messages.at(-1)).toMatchObject({ content: copy, dialogueOutcome });
     open.unmount();

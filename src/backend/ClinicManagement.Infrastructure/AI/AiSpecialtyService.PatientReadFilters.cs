@@ -116,8 +116,11 @@ public partial class AiSpecialtyService
             await ResolveAppointmentCancelAsync(request, target, passiveDraftVersion, cancellationToken, hasDraft) is { } matchingAppointments)
             return matchingAppointments;
 
-        if (!hasDraft && appointmentChange == "reschedule" && await ResolveAppointmentChangeAsync(request,
-                AiTextNormalizer.NormalizeForComparison(cleanMessage), appointmentChange, passiveDraftVersion, cancellationToken) is { } reschedule)
+        // "đổi lịch hẹn/lịch khám" names a booked appointment, so a draft left open never turns it into a draft cancel;
+        // with no appointment to change, the draft is cancelled as before.
+        if ((!hasDraft || NamesBookedAppointment(cleanMessage)) && appointmentChange == "reschedule" && await ResolveAppointmentChangeAsync(request,
+                AiTextNormalizer.NormalizeForComparison(cleanMessage), appointmentChange, passiveDraftVersion, cancellationToken) is { } reschedule &&
+            (!hasDraft || reschedule.DialogueOutcome != "NothingToCancel"))
             return reschedule;
 
         if (!scopeResult.HasResolved && !hasLocalDraft && activeDraftScopes.Count == 1 &&
@@ -245,6 +248,9 @@ public partial class AiSpecialtyService
         }
         return WithDraftVersionSync(statelessCancelResponse, passiveDraftVersion);
     }
+
+    private static bool NamesBookedAppointment(string message) =>
+        Regex.IsMatch(AiTextNormalizer.NormalizeForComparison(message), @"\b(?:doi|doi lai) (?:lich hen|lich kham|cuoc hen)\b");
 
     private string? AppointmentChange(string message)
     {
