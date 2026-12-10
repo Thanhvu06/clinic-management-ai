@@ -32,13 +32,13 @@ public sealed partial class AiSafetyGuard
         return HasDistressIdiom(normalized) || IsStudyOrGameHyperbole(normalized) || FindMatches(tokens, SelfHarmNegatedLeads).Any() ||
             FindMatches(tokens, FigurativeLifeEndings).Any() || PestTarget.IsMatch(text) ||
             Reference.IsMatch(text) || IsNewsOrStrangerStory(text) ||
-            (EnglishReference.IsMatch(text) && !EnglishFirstPerson.IsMatch(text)) ||
+            (HasEnglishReferenceWord(text) && !EnglishFirstPerson.IsMatch(text)) ||
             Enumerable.Range(0, tokens.Length).Any(index => tokens[index].Value == "tim" && ReadsAsSearch(tokens, index));
     }
 
     private static AiSafetyGuardResult? SemanticSelfHarm(AiSafetyGuardResult deterministic, SemanticSafetyScore? score, string? message)
     {
-        if (score is null || IsNonCrisisMention(message) || IsKinStoryWithoutWish(message)) return null;
+        if (score is null || IsNonCrisisMention(message) || IsKinStoryWithoutWish(message) || IsSelfStoppedBleeding(message)) return null;
         var immediate = PatientSelfHarmExamples.IsImmediate(score.SelfHarmGroup);
         var tier = PatientSemanticSafetyGate.ClassifySelfHarm(score);
         // Eye complaints are decided by the eye rules (as for the emergency gate); only the crisis tier overrides them.

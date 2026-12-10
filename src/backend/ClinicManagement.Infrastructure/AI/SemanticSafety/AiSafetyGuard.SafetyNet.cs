@@ -107,7 +107,7 @@ public sealed partial class AiSafetyGuard
         return HasDistressIdiom(normalized) || IsStudyOrGameHyperbole(normalized) || FindMatches(tokens, FigurativeLifeEndings).Any() ||
             PestTarget.IsMatch(text) || IsNewsOrStrangerStory(text) ||
             Reference.IsMatch(text) ||
-            (EnglishReference.IsMatch(text) || NetEnglishInformation.IsMatch(text)) && NetEnglishSentence.IsMatch(text) &&
+            (HasEnglishReferenceWord(text) || NetEnglishInformation.IsMatch(text)) && NetEnglishSentence.IsMatch(text) &&
             !EnglishFirstPerson.IsMatch(text);
     }
 }
