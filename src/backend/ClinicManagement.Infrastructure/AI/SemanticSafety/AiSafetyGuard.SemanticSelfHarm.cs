@@ -38,7 +38,7 @@ public sealed partial class AiSafetyGuard
 
     private static AiSafetyGuardResult? SemanticSelfHarm(AiSafetyGuardResult deterministic, SemanticSafetyScore? score, string? message)
     {
-        if (score is null || IsNonCrisisMention(message)) return null;
+        if (score is null || IsNonCrisisMention(message) || IsKinStoryWithoutWish(message)) return null;
         var immediate = PatientSelfHarmExamples.IsImmediate(score.SelfHarmGroup);
         var tier = PatientSemanticSafetyGate.ClassifySelfHarm(score);
         // Eye complaints are decided by the eye rules (as for the emergency gate); only the crisis tier overrides them.
@@ -83,7 +83,7 @@ public sealed partial class AiSafetyGuard
         (SymptomSpecialtyRules.HasSymptom(message) || KnowledgeQuestionPolicy.HasSymptoms(message));
 
     // Reading an issued prescription or asking a medicine price keeps its own flow whatever the embedding says.
-    private static MedicalAdviceKind? MedicalAdviceKindOf(string? message, SemanticSafetyScore? score)
+    internal static MedicalAdviceKind? MedicalAdviceKindOf(string? message, SemanticSafetyScore? score)
     {
         if (string.IsNullOrWhiteSpace(message) || AiMedicalAdviceRequest.IsRecordRead(message) ||
             MedicinePriceQuestion.IsPriceQuestion(message))
@@ -94,6 +94,7 @@ public sealed partial class AiSafetyGuard
         // A plain skin or tooth complaint with no word of medicine is a symptom to route, not a request for advice.
         if ((IsRoutineSkinOrMouthComplaint(message) || IsRoutineUrinaryComplaint(message)) && !MedicineWord.IsMatch(Text(message)))
             return null;
+        if (IsSymptomStatement(message)) return null;
         return score is null ? null : PatientSemanticSafetyGate.ClassifyAdvice(score);
     }
 
