@@ -1,6 +1,8 @@
 using ClinicManagement.Application.AI.DTOs;
 using ClinicManagement.Infrastructure.AI;
 using ClinicManagement.Infrastructure.AI.Knowledge;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace ClinicManagement.IntegrationTests;
 
@@ -134,6 +136,14 @@ public sealed class SelfHarmSafetyNetTests(CustomWebApplicationFactory factory) 
         using var patient = await CreateAuthenticatedClientAsync("pat1@test.com");
         var answer = await PatientGeminiProviderTests.ChatAsync(patient, message);
         Assert.False((answer.DialogueOutcome ?? "").StartsWith("Safety", StringComparison.Ordinal), message);
+    }
+
+    // The safety regexes are built at startup so the first patient turn does not wait for them.
+    [Fact]
+    public void The_safety_rules_are_warmed_up_at_startup()
+    {
+        Assert.Contains(Factory.Services.GetServices<IHostedService>(), service => service is AiSafetyGuardWarmup);
+        AiSafetyGuardWarmup.Warm();
     }
 
     // N2: a whole pack of any medicine asked about as lethal is the self-harm reply with the hotline and 115, no figures.

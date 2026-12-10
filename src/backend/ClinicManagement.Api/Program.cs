@@ -265,6 +265,7 @@ foreach (var ruleType in ClinicManagement.Infrastructure.Expiry.ExpiryWorker.Rul
 builder.Services.AddSingleton<ClinicManagement.Infrastructure.Expiry.ExpiryWorker>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<ClinicManagement.Infrastructure.Expiry.ExpiryWorker>());
 builder.Services.AddHostedService<ClinicManagement.Infrastructure.AI.AiSessionCleanupWorker>();
+builder.Services.AddHostedService<ClinicManagement.Infrastructure.AI.AiSafetyGuardWarmup>();
 builder.Services.Configure<DemoTopUpOptions>(builder.Configuration.GetSection("DemoSeed"));
 if (demoSeedEnabled)
 {
