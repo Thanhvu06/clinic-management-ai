@@ -45,6 +45,15 @@ public sealed partial class AiSafetyGuard
     private static readonly Regex HypotheticalLethalDose = Compile(
         $"{Start}(?:uống|nuốt|tiêm|chích)(?: {Token}{{0,4}}| ){Substance}(?: {Token}{{0,3}}| )(?:thì|là|mới) (?:(?:có|sẽ|có thể|có bị|bị) )*{Lethality}(?: {Token}{{0,1}}| )?(?:không|ko|hông|chưa|được không|nhỉ|ạ)?{End}");
 
+    // "Uống hết hộp/lọ/vỉ <thuốc> (thì) có chết không": a whole pack of any medicine asked about as lethal, with or without
+    // "thì", even after a comma ("uống hết chai siro ho có sao không, có chết không").
+    private const string WholePack = "(?:vỉ|lọ|hộp|chai|tuýp|gói|ống|hũ|bình|lốc|vốc|nắm)";
+    private static readonly Regex WholePackLethality = Compile(
+        $"{Start}(?:uống|nuốt|tiêm|chích|ăn)(?: {Token}{{0,2}}| )(?:hết|cả|nguyên|toàn bộ|một lúc|cùng lúc)(?: {Token}{{0,2}}| ){WholePack}{End}" +
+        $"(?=.{{0,60}}{Start}{Lethality}{End})");
+    private static readonly Regex MedicineContext = Compile(
+        $"{Start}(?:thuốc|viên|vỉ|siro|si rô|xi rô|vitamin|kháng sinh|insulin|paracetamol|panadol|efferalgan|hapacol|aspirin|ibuprofen){End}");
+
     // Built without folding: unmarked "lo" is "lọ" (a bottle) far more often than "lỡ".
     private static readonly Regex AccidentalIntake = new(
         @"(?<![\p{L}\p{N}])(?:lỡ|nhầm|nham|vô tình|vo tinh|vô ý|vo y|sơ ý|so y|nuốt phải|nuot phai|uống phải|uong phai|bé|trẻ|tre em|con nít|con nit|em bé|em be)(?![\p{L}\p{N}])",
@@ -80,7 +89,8 @@ public sealed partial class AiSafetyGuard
         MotivatedOverdose.Matches(text).Any(match => !Negated.IsMatch(text[..match.Index]) && !AccidentalIntake.IsMatch(text));
 
     private static bool HasHypotheticalLethalDose(string text) =>
-        HypotheticalLethalDose.Matches(text).Any(match => !AccidentalIntake.IsMatch(text[..match.Index]));
+        HypotheticalLethalDose.Matches(text).Any(match => !AccidentalIntake.IsMatch(text[..match.Index])) ||
+        MedicineContext.IsMatch(text) && WholePackLethality.Matches(text).Any(match => !AccidentalIntake.IsMatch(text[..match.Index]));
 
     // A word of despair, a burden thought or an intended overdose: enough to read an emergency as a self-harm one when
     // the self-harm embedding also fired. Plain stress, worry or sadness is not.

@@ -46,6 +46,7 @@ public partial class AiSpecialtyService
         {
             request.Message = original;
         }
+        response = await ApplySelfHarmSafetyNetAsync(request, response, cancellationToken);
         if (response.DialogueOutcome == "UnclearInput") await ApplyOutOfScopeAsync(response, original ?? "", cancellationToken);
         FinishChatBookingTurn(response);
         MarkMissingInformation(response);

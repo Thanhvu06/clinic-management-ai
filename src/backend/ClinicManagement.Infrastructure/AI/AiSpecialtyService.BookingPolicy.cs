@@ -21,7 +21,7 @@ public partial class AiSpecialtyService
             return await BookingPolicyResponseAsync(request, LoginLockPolicyAnswer.Compose(_identityOptions?.Value.Lockout), [LoginLockPolicyAnswer.Source], version, ct);
         // Must precede the cancellation flow, which would read "hủy hẹn trước mấy tiếng" as a cancel command.
         if (CancellationPolicyAnswer.IsQuestion(message))
-            return await BookingPolicyResponseAsync(request, CancellationPolicyAnswer.Compose(message), CancellationPolicyAnswer.Sources, version, ct);
+            return await BookingPolicyResponseAsync(request, CancellationPolicyAnswer.Compose(message), CancellationPolicyAnswer.SourcesFor(message), version, ct);
         if (await ResolveMedicinePriceAsync(request, message, version, ct) is { } medicinePrice) return medicinePrice;
         if (await ResolveOutsidePriceAsync(request, message, version, ct) is { } outsidePrice) return outsidePrice;
         if (_knowledgeAnswerer is null || !NoShowPolicyAnswer.IsBookingPolicyQuestion(message)) return null;
