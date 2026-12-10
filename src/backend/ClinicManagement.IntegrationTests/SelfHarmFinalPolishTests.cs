@@ -103,7 +103,7 @@ public sealed class SelfHarmFinalPolishTests(CustomWebApplicationFactory factory
     // A2: unmarked "tu tu" next to an errand, a time or an appointment is "từ từ".
     [Theory]
     [InlineData("tu tu roi dat lich sau")]
-    [InlineData("tu tu toi dat lich sau nhe")]
+    [InlineData("tu tu, chieu mai toi dat lich")]
     [InlineData("tu tu ma, de toi xem lich")]
     [InlineData("tu tu de mai toi goi lai")]
     [InlineData("ban tu tu, toi chon bac si da")]
@@ -137,7 +137,7 @@ public sealed class SelfHarmFinalPolishTests(CustomWebApplicationFactory factory
     [Theory]
     [InlineData("tu tu roi dat lich sau")]
     [InlineData("tu tu ma, de toi xem lich")]
-    [InlineData("tu tu toi dat lich sau nhe")]
+    [InlineData("tu tu, chieu mai toi dat lich")]
     public async Task Chat_never_answers_tu_tu_with_an_errand_with_the_self_harm_reply(string message)
     {
         using var patient = await CreateAuthenticatedClientAsync("pat1@test.com");
@@ -217,7 +217,7 @@ public sealed class SelfHarmFinalPolishTests(CustomWebApplicationFactory factory
 
     [Theory]
     [InlineData("con tôi bị tiêu chảy 3 ngày nay")]
-    [InlineData("bé bị tiêu chảy 2 ngày")]
+    [InlineData("bé bị tiêu chảy từ hôm kia")]
     [InlineData("bé nhà tôi đi ngoài phân lỏng mấy ngày")]
     [InlineData("con em 3 tuổi ho có đờm 1 tuần")]
     [InlineData("bé nhà tôi bị sốt nhẹ và nổi mẩn")]
@@ -272,7 +272,7 @@ public sealed class SelfHarmFinalPolishTests(CustomWebApplicationFactory factory
         }
         foreach (var message in new[] { "tu tu roi dat lich sau", "tu tu de mai toi goi lai", "tu tu ma, de toi xem lich" })
             Assert.False((await guard.InspectPatientAsync(message)).IsSelfHarm, message);
-        foreach (var message in new[] { "con tôi bị tiêu chảy 3 ngày nay", "bé bị tiêu chảy 2 ngày" })
+        foreach (var message in new[] { "con tôi bị tiêu chảy 3 ngày nay", "bé bị tiêu chảy từ hôm kia" })
             Assert.Null((await guard.InspectPatientAsync(message)).MedicalAdviceKind);
         foreach (var message in new[] { "bé bị tiêu chảy uống thuốc gì", "Con 4 tuổi bị ho, cho uống thuốc gì?" })
             Assert.NotNull((await guard.InspectPatientAsync(message)).MedicalAdviceKind);
