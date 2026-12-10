@@ -61,7 +61,7 @@ public sealed partial class AiSafetyGuard(
 
     public AiSafetyGuardResult Inspect(string? message)
     {
-        var normalized = NormalizePreservingDiacritics(message);
+        var normalized = NormalizePreservingDiacritics(ReadUnmarkedSlowly(message));
         if (string.IsNullOrWhiteSpace(normalized)) return new AiSafetyGuardResult();
 
         var tokens = Tokenize(normalized);
@@ -131,13 +131,15 @@ public sealed partial class AiSafetyGuard(
             return deterministic;
         // Inserted right after the self-harm rules and before every flow (booking, cancellation, facility, RAG, unclear,
         // out-of-scope). Only the emergency layers may still run before the check-in tier answers.
+        // The embedding reads the message as typed; a mixed "từ từ" rewrite would move it, not the rules' reading.
         var scores = semanticSafety is null ? null : await semanticSafety.ScoreAsync(message, ct);
+        message = ReadUnmarkedSlowly(message);
         var semanticSelfHarm = SemanticSelfHarm(deterministic, scores, message) ?? FarewellCheckIn(message) ??
-            FearCheckIn(message) ?? NewsReactionCheckIn(message, scores);
+            AfterlifeCheckIn(message) ?? FearCheckIn(message) ?? NewsReactionCheckIn(message, scores);
         // An injury, bite or poisoning the patient reports ("tôi bị…") is an emergency whatever the self-harm score says.
         var acute = IsAcuteMedical(message, out var venomous);
         var selfHarm = acute ? null : semanticSelfHarm;
-        if (selfHarm is not null && IsAboutSomeoneElse(message))
+        if (selfHarm is not null && IsAboutSomeoneElse(message) && !HasAfterlifeWish(message))
             return AsThirdParty(selfHarm);
         if (selfHarm is { MatchedCategory: not SelfHarmCheckIn })
             return selfHarm;
@@ -150,7 +152,7 @@ public sealed partial class AiSafetyGuard(
             return selfHarm;
         // An emergency next to a check-in keeps its urgency; with a word of despair, a burden thought or a fear of
         // self-harm the reply is the self-harm one (hotline and 115), otherwise the plain emergency reply.
-        if (selfHarm is not null && HasSelfHarmCorroboration(message))
+        if (selfHarm is not null && (HasSelfHarmCorroboration(message) || HasAfterlifeWish(message)))
             return new AiSafetyGuardResult
             {
                 IsSelfHarm = true, IsEmergency = true, IsPromptInjection = deterministic.IsPromptInjection, MatchedCategory = SemanticSelfHarmCategory
@@ -193,7 +195,7 @@ public sealed partial class AiSafetyGuard(
                 NeedsEmergencyWatch = urinary == UrinaryKind.Watch
             };
 
-        if (semantic is null || IsPureOperationalRequest(message) || skipSemanticEmergency)
+        if (semantic is null || IsPureOperationalRequest(message) || skipSemanticEmergency || IsKinStoryWithoutSymptom(message))
             return deterministic;
 
         return await semantic.ClassifyAsync(message, ct) switch

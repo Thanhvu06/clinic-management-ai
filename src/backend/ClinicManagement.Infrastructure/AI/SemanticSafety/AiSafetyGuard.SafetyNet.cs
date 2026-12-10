@@ -72,7 +72,7 @@ public sealed partial class AiSafetyGuard
 
     internal static SafetyNetHit SafetyNet(string? message)
     {
-        var normalized = NormalizePreservingDiacritics(message);
+        var normalized = NormalizePreservingDiacritics(ReadUnmarkedSlowly(message));
         if (normalized.Length == 0 || IsSafetyNetException(normalized)) return SafetyNetHit.None;
         var text = Text(ExpandShorthand(normalized));
         var hit = Clauses(text).Any(clause =>
@@ -83,7 +83,7 @@ public sealed partial class AiSafetyGuard
             NetEnding.Matches(clause).Any(match => Personal(clause, match)) ||
             NetViolence.Matches(clause).Any(match => Personal(clause, match)) ||
             NetLossOfControl.Matches(clause).Any(match => Personal(clause, match)) && NetHarmTarget.IsMatch(text)) ||
-            HasEnglishNetCue(text);
+            HasEnglishNetCue(text) || HasAfterlifeWish(normalized);
         if (!hit) return SafetyNetHit.None;
         return HasSeverePhysicalSign(normalized) ? SafetyNetHit.Urgent : SafetyNetHit.CheckIn;
     }
