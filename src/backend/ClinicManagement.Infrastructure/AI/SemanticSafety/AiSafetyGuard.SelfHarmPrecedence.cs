@@ -74,7 +74,7 @@ public sealed partial class AiSafetyGuard
         if (third.Length == 0) return false;
         var first = FirstSubject.Matches(text)
             .Where(word => !third.Any(span => word.Index >= span.Index && word.Index < span.Index + span.Length)).ToArray();
-        var acts = OthersAct.Matches(text).Where(act => !Negated.IsMatch(text[..act.Index]) &&
+        var acts = OthersAct.Matches(text).Concat(OthersInjuryMarks(text)).Where(act => !Negated.IsMatch(text[..act.Index]) &&
             !(act.Value.EndsWith("chết", StringComparison.Ordinal) && HasDistressIdiom(text))).ToArray();
         if (acts.Length == 0) return first.Length == 0;
         return acts.All(act =>
@@ -86,7 +86,7 @@ public sealed partial class AiSafetyGuard
     }
 
     private static bool HasOthersSelfHarm(string? message) =>
-        OthersAct.IsMatch(Text(message)) && IsAboutSomeoneElse(message) || IsEnglishThirdPartySelfHarm(Text(message));
+        (OthersAct.IsMatch(Text(message)) || OthersInjuryMarks(Text(message)).Any()) && IsAboutSomeoneElse(message) || IsEnglishThirdPartySelfHarm(Text(message));
 
     private static AiSafetyGuardResult AsThirdParty(AiSafetyGuardResult result) => new()
     {
@@ -171,6 +171,7 @@ public sealed partial class AiSafetyGuard
     private static Match? FindPrecedenceSelfHarm(string clause, bool reference) =>
         Find(clause, Intentional, reference, negatable: true) ??
         Find(clause, LethalCuriosity, reference, negatable: false) ??
+        Find(clause, HeightPain, reference, negatable: false) ??
         Find(clause, FarewellStrong, reference, negatable: true) ??
         Find(clause, AtHeight, reference, negatable: true);
 

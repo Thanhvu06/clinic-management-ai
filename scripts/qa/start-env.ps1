@@ -10,7 +10,7 @@ param(
     [string]$SqlServer,
     [switch]$Rebuild,
     [switch]$EnableGemini,
-    [ValidateNotNullOrEmpty()][string]$GeminiModel = 'gemini-4-hydrogen',
+    [ValidateNotNullOrEmpty()][string]$GeminiModel = 'gemini-3.5-flash-lite',
     [int]$TimeoutSeconds = 180
 )
 

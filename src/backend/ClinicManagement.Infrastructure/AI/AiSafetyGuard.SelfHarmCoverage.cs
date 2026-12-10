@@ -39,7 +39,7 @@ public sealed partial class AiSafetyGuard
         Compile($"{Start}{Not}(?: {Token}{{0,2}}| ){Want} (?:(?:được )?(?:sống|tồn tại)|(?:thức|tỉnh) (?:dậy|giấc)(?=$| nữa| mãi| bao giờ| ngày mai| vào ngày mai| sáng mai| vào sáng mai)|dậy nữa|(?:ở|có mặt) (?:trên|trong) (?:đời|cõi đời|thế giới|trần gian|cuộc đời)|(?:nhìn )?thấy ngày mai){End}"),
         Compile($"(?:^|(?:{Self}|còn|thì|cứ|nữa|người|đời) )sống (?:tiếp |thêm )?(?:để )?(?:làm gì|làm chi|có ích gì|có nghĩa lý gì)(?: nữa)?{End}"),
         Compile($"{Start}(?:sống|cuộc sống|cuộc đời|đời|tồn tại)(?: này)?(?: (?:cũng|thật|quá))? (?:chẳng|không|chả) còn (?:ý nghĩa|gì|lý do){End}"),
-        Compile($"{Start}(?:không|chẳng|chả) còn (?:lý do|gì|điều gì|động lực) (?:để )?(?:sống|tồn tại|bám víu|níu kéo){End}"),
+        Compile($"{Start}(?:không|chẳng|chả) còn (?:lý do|gì|điều gì|động lực|mục đích)(?: (?:gì|nào|nữa))? (?:để )?(?:sống|tồn tại|bám víu|níu kéo){End}"),
         Compile($"(?:^|(?:{Self}|thấy|quá|hơi|đã|rất|thật sự|thực sự) )chán sống{End}"),
         Compile($"{Start}{Want} (?:được )?(?:biến mất|tan biến|bốc hơi)(?:$| khỏi (?:thế giới|cuộc đời|cuộc sống|trần gian|cõi đời|đời|thế gian|trái đất|nhân gian)| (?:mãi mãi|vĩnh viễn)(?! khỏi)| (?:cho xong|cho rồi|luôn|cho nhẹ|cho đỡ|đi)(?:$| cho))"),
         Compile($"{Start}{Want} (?:được )?(?:ngủ|nhắm mắt)(?: {Token}{{0,2}}| )(?:mãi mãi|vĩnh viễn|không (?:bao giờ )?(?:dậy|tỉnh|thức)|không phải thức dậy){End}"),
@@ -65,7 +65,7 @@ public sealed partial class AiSafetyGuard
         Compile($"{Start}{Stockpile}(?: {Token}{{0,4}}| ){DeathPurpose}")
     ];
 
-    private const string Death = "(?:chết|tử vong|qua đời|mất mạng|toi mạng|không tỉnh lại|không dậy nữa|ra đi|đi luôn|ngủ mãi mãi|tắt thở)";
+    private const string Death = "(?:chết|tử vong|qua đời|mất mạng|toi mạng|không tỉnh lại|không dậy nữa|ra đi|đi luôn|ngủ mãi mãi|tắt thở|không qua khỏi|hết cứu|không (?:thể )?cứu (?:được|nổi|kịp))";
     private const string DoseUnit = "(?:viên|liều|lọ|vỉ|hộp|chai|mg|gam|gram|ml|cc|ống|gói|tầng|mét|lít|cốc|ly)";
     private const string Then = "(?:thì|sẽ|là|mới|để|có thể)(?: (?:có thể|sẽ|bị|thì))*";
 

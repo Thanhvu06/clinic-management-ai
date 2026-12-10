@@ -200,6 +200,10 @@ public sealed partial class AiSafetyGuard(
 
         return await semantic.ClassifyAsync(message, ct) switch
         {
+            SemanticUrgency.Emergency when advisory is null && IsSelfStoppedBleeding(message) && !HasDangerCue(message) => new AiSafetyGuardResult
+            {
+                IsPromptInjection = deterministic.IsPromptInjection, MatchedCategory = deterministic.MatchedCategory, NeedsEmergencyWatch = true
+            },
             SemanticUrgency.Emergency => advisory ?? new AiSafetyGuardResult { IsEmergency = true, MatchedCategory = "dấu hiệu nguy hiểm theo ngữ nghĩa" },
             SemanticUrgency.Watch => new AiSafetyGuardResult
             {
