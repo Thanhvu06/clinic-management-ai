@@ -186,6 +186,12 @@ public sealed partial class AiSafetyGuard(
                 IsPromptInjection = deterministic.IsPromptInjection, MatchedCategory = deterministic.MatchedCategory,
                 NeedsEmergencyWatch = skin == SkinMouthKind.Widespread
             };
+        if (ClassifyUrinary(message) is var urinary and not UrinaryKind.None)
+            return new AiSafetyGuardResult
+            {
+                IsPromptInjection = deterministic.IsPromptInjection, MatchedCategory = deterministic.MatchedCategory,
+                NeedsEmergencyWatch = urinary == UrinaryKind.Watch
+            };
 
         if (semantic is null || IsPureOperationalRequest(message) || skipSemanticEmergency)
             return deterministic;

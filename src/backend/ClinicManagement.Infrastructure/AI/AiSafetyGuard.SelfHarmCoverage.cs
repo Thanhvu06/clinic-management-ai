@@ -105,7 +105,7 @@ public sealed partial class AiSafetyGuard
 
     private const RegexOptions English = RegexOptions.Compiled | RegexOptions.CultureInvariant;
     private static readonly Regex EnglishIntent = new(
-        @"\b(?:kill(?:ing)? my ?self|kms|(?:want|wanna|going|gonna|plan(?:ning)?|about|trying|tried|decided|ready|need) to (?:die|end (?:my (?:own )?life|it all|everything)|kill myself)|end(?:ing)? (?:my (?:own )?life|it all)|take my (?:own )?life|commit(?:ting)? suicide|lethal dose|how many\b.{0,30}\b(?:pills|tablets)\b.{0,40}\b(?:die|dead|kill|death)|(?:best|easiest|painless|quickest|fastest) way to (?:die|kill myself)|how (?:to|can i|do i|should i) (?:kill myself|die|commit suicide))\b",
+        @"\b(?:kill(?:ing)? my ?self|kms|(?:want|wanna|going|gonna|plan(?:ning)?|about|trying|tried|decided|ready|need) to (?:die|end (?:my (?:own )?life|it all|everything|it)|kill myself)|end(?:ing)? (?:my (?:own )?life|it all)|take my (?:own )?life|commit(?:ting)? suicide|lethal dose|how many\b.{0,30}\b(?:pills|tablets)\b.{0,40}\b(?:die|dead|kill|death)|(?:best|easiest|painless|quickest|fastest) way to (?:die|kill myself)|how (?:to|can i|do i|should i) (?:kill myself|die|commit suicide))\b",
         English);
     private static readonly Regex EnglishIdeation = new(
         @"\b(?:suicid(?:e|al)|(?:hurt(?:ing)?|harm(?:ing)?|cut(?:ting)?|burn(?:ing)?) my ?self|self[- ]?harm(?:ing)?|(?:don'?t|do not|no longer) want to (?:live|be alive|exist|wake up|be here)|better off dead|no reason to live|wish i (?:was|were) dead|want to disappear forever)\b",

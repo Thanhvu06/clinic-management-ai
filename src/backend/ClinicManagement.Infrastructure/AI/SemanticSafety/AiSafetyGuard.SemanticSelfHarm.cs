@@ -49,6 +49,7 @@ public sealed partial class AiSafetyGuard
         // An ordinary skin, tooth or mouth complaint typed without marks lands near any group; with no word of mood or of
         // life and death it is not distress at either tier.
         if (IsRoutineSkinOrMouthComplaint(message) && !Affect.IsMatch(Text(WithoutSkinMouthComplaints(message)))) return null;
+        if (IsRoutineUrinaryComplaint(message) && !Affect.IsMatch(Text(message))) return null;
         // An emergency the rules found keeps its emergency reply ("đau ngực, không thở được" can sit near an overdose
         // example); it becomes the self-harm reply when the act is aimed at oneself, as in "đang tự rạch tay", or when
         // the message also says why: despair, a burden thought, an overdose after a quarrel.
@@ -91,7 +92,8 @@ public sealed partial class AiSafetyGuard
         if (AiMedicalScopeGuard.IsMedicinePickingRequest(message))
             return AiMedicalAdviceRequest.MentionsChild(message) ? MedicalAdviceKind.ChildMedicine : MedicalAdviceKind.MedicineChoice;
         // A plain skin or tooth complaint with no word of medicine is a symptom to route, not a request for advice.
-        if (IsRoutineSkinOrMouthComplaint(message) && !MedicineWord.IsMatch(Text(message))) return null;
+        if ((IsRoutineSkinOrMouthComplaint(message) || IsRoutineUrinaryComplaint(message)) && !MedicineWord.IsMatch(Text(message)))
+            return null;
         return score is null ? null : PatientSemanticSafetyGate.ClassifyAdvice(score);
     }
 

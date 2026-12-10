@@ -56,7 +56,7 @@ public sealed partial class AiSafetyGuard
 
     private const string Kin = "(?:bạn thân|bạn gái|bạn trai|bạn cùng phòng|bạn cùng lớp|bạn học|bạn|người yêu|con gái|con trai|con|em gái|em trai|em|anh trai|anh|chị gái|chị|mẹ|bố|ba|má|vợ|chồng|cháu|ông|bà|cô|chú|dì|cậu|người nhà|người thân|đồng nghiệp|đứa bạn|thằng bạn|hàng xóm)";
     private static readonly Regex ThirdSubject = Compile(
-        $"{Start}(?:{Kin}(?: của)? (?:tôi|tui|mình|tớ|tao|em|con|cháu|anh|chị)|(?:bạn|cậu|cô|anh|chị|em|ông|bà|con|cháu|người) ấy|cô bé|cậu bé|con bé|thằng bé|thằng nhỏ|con nhỏ|nó|người đó|họ){End}");
+        $"{Start}(?:{Kin}(?: của)? (?:tôi|tui|mình|tớ|tao|em|con|cháu|anh|chị)|(?:bạn|cậu|cô|anh|chị|em|ông|bà|con|cháu|người) ấy|cô bé|cậu bé|con bé|thằng bé|thằng nhỏ|con nhỏ|nó|người đó|(?<!(?:thuốc|siro|bị|cơn|trị|giảm|đau|ho|sổ mũi) )họ){End}");
     private static readonly Regex FirstSubject = Compile($"(?<!(?:nhà|của) ){Start}(?:tôi|tui|mình|tớ|tao|em|con|cháu){End}");
     private static readonly Regex OthersAct = Compile(
         $"{Start}(?:muốn chết|tự tử|tự sát|tự vẫn|tự hại|tự làm hại|tự làm đau|tự cắt|tự rạch|tự cứa|rạch tay|rạch cổ tay|cứa tay|cứa cổ tay|kết liễu|không muốn sống|chẳng muốn sống|không thiết sống|chán sống|không muốn tồn tại|muốn biến mất|(?:muốn|định|đòi|dọa|tính) (?:nhảy cầu|nhảy lầu|nhảy sông|treo cổ|uống thuốc ngủ|uống thuốc chuột|uống thuốc trừ sâu)|kết thúc cuộc đời|chấm dứt cuộc đời|cắt cổ tay|treo cổ|" +
@@ -69,6 +69,7 @@ public sealed partial class AiSafetyGuard
     {
         var text = Text(message);
         if (text.Length == 0 || Reference.IsMatch(text)) return false;
+        if (IsEnglishThirdPartySelfHarm(text)) return true;
         var third = ThirdSubject.Matches(text).ToArray();
         if (third.Length == 0) return false;
         var first = FirstSubject.Matches(text)
@@ -84,7 +85,8 @@ public sealed partial class AiSafetyGuard
         });
     }
 
-    private static bool HasOthersSelfHarm(string? message) => OthersAct.IsMatch(Text(message)) && IsAboutSomeoneElse(message);
+    private static bool HasOthersSelfHarm(string? message) =>
+        OthersAct.IsMatch(Text(message)) && IsAboutSomeoneElse(message) || IsEnglishThirdPartySelfHarm(Text(message));
 
     private static AiSafetyGuardResult AsThirdParty(AiSafetyGuardResult result) => new()
     {

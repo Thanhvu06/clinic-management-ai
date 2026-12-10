@@ -87,10 +87,20 @@ public static class SymptomSpecialtyRules
             "thượng vị", "trào ngược")
     ];
 
+    // The clinic has no urology department: a urinary complaint goes to a "Thận – Tiết niệu" specialty when one is active,
+    // otherwise to Nội tổng quát, and is never dropped in favour of another rule's specialty.
+    private static readonly Rule Urinary = new("SP01", "tiểu buốt", "tiểu rắt", "tiểu rát", "tiểu ra máu", "tiểu máu", "tiểu khó",
+        "tiểu đau", "bí tiểu", "tiểu són", "són tiểu", "tiểu gấp", "tiểu không hết", "đau ... khi đi tiểu", "đi tiểu ... buốt",
+        "đi tiểu ... rát", "đi tiểu ... đau", "buốt ... khi đi tiểu", "rát ... khi đi tiểu", "nước tiểu ... đục", "nước tiểu ... hôi",
+        "nước tiểu ... đỏ", "nước tiểu ... có máu", "nước tiểu ... có bọt", "đái buốt", "đái rắt", "đái ra máu", "nhiễm trùng tiểu",
+        "nhiễm trùng đường tiểu", "viêm đường tiết niệu", "viêm đường tiểu", "viêm bàng quang", "tiết niệu", "sỏi thận");
+
+    private static IEnumerable<Rule> SymptomRules => Rules.Concat(ExpandedSymptoms).Append(Urinary);
+
     internal static bool HasExpandedSymptom(string message)
     {
         var clauses = Clauses(message);
-        return ExpandedSymptoms.Any(rule => MatchedKeywords(rule, clauses).Length > 0);
+        return ExpandedSymptoms.Append(Urinary).Any(rule => MatchedKeywords(rule, clauses).Length > 0);
     }
 
     private static readonly Rule[] NamedSpecialties =
@@ -119,7 +129,7 @@ public static class SymptomSpecialtyRules
     internal static bool HasSymptom(string message)
     {
         var clauses = Clauses(message);
-        return Rules.Concat(ExpandedSymptoms).SelectMany(rule => MatchedKeywords(rule, clauses)).Any(keyword =>
+        return SymptomRules.SelectMany(rule => MatchedKeywords(rule, clauses)).Any(keyword =>
             keyword is not ("bé" or "con tôi" or "con em" or "con bé" or "em bé" or "cháu bé" or "bé nhà tôi" or
                 "trẻ em" or "trẻ nhỏ" or "trẻ sơ sinh" or "sơ sinh" or "khám tổng quát" or "khám sức khỏe" or
                 "sức khỏe tổng quát" or "khám sức khỏe ... tổng quát"));
@@ -128,7 +138,7 @@ public static class SymptomSpecialtyRules
     public static bool RequiresClarification(bool unclear, string message)
     {
         var clauses = Clauses(message);
-        return unclear && !Rules.Concat(ExpandedSymptoms).Any(rule => MatchedKeywords(rule, clauses).Length > 0) && !HasNamedSpecialty(message);
+        return unclear && !SymptomRules.Any(rule => MatchedKeywords(rule, clauses).Length > 0) && !HasNamedSpecialty(message);
     }
 
     private static ClauseSet Clauses(string message)
@@ -155,7 +165,10 @@ public static class SymptomSpecialtyRules
     public static async Task<AiChatResponseDto> ApplyAsync(AppDbContext db, AiChatResponseDto response, string message, CancellationToken ct = default, bool namedOnly = false, bool replaceMessage = false)
     {
         var clauses = Clauses(message);
-        var matches = (namedOnly ? NamedSpecialties : Rules.Concat(ExpandedSymptoms).Concat(NamedSpecialties)).GroupBy(rule => rule.Code).Select((rules, index) => new
+        var urinary = !namedOnly && MatchedKeywords(Urinary, clauses).Length > 0;
+        var urinaryCode = urinary ? await UrinaryCodeAsync(db, ct) : Urinary.Code;
+        var pool = namedOnly ? NamedSpecialties : Rules.Concat(ExpandedSymptoms).Append(Urinary with { Code = urinaryCode }).Concat(NamedSpecialties);
+        var matches = pool.GroupBy(rule => rule.Code).Select((rules, index) => new
         {
             Code = rules.Key, Index = index, Keywords = rules.SelectMany(rule => NamedSpecialties.Contains(rule) ? MatchedNamedKeywords(rule, message) : MatchedKeywords(rule, clauses)).Distinct().ToArray(),
             IsNamed = NamedSpecialties.Any(rule => rule.Code == rules.Key && MatchedNamedKeywords(rule, message).Length > 0)
@@ -164,8 +177,10 @@ public static class SymptomSpecialtyRules
         var specialties = await db.Specialties.AsNoTracking()
             .Where(s => s.IsActive && s.AiEnabled && codes.Contains(s.SpecialtyCode)).ToListAsync(ct);
         var eligible = matches.Where(match => specialties.Any(s => s.SpecialtyCode == match.Code)).ToList();
-        if (eligible.Any(match => match.Code != "SP01")) eligible.RemoveAll(match => match.Code == "SP01" && !match.IsNamed);
+        if (eligible.Any(match => match.Code != "SP01"))
+            eligible.RemoveAll(match => match.Code == "SP01" && !match.IsNamed && !(urinary && urinaryCode == "SP01"));
         var suggestions = eligible.OrderByDescending(match => match.IsNamed).ThenByDescending(match => match.Code == "SP02")
+            .ThenByDescending(match => urinary && match.Code == urinaryCode)
             .ThenByDescending(match => match.Keywords.Max(keyword => keyword.Length)).ThenBy(match => match.Index)
             .Take(2).Select((match, index) =>
             {
@@ -198,6 +213,11 @@ public static class SymptomSpecialtyRules
         }));
         return response;
     }
+
+    private static async Task<string> UrinaryCodeAsync(AppDbContext db, CancellationToken ct) =>
+        await db.Specialties.AsNoTracking()
+            .Where(s => s.IsActive && s.AiEnabled && (s.Name.Contains("Tiết niệu") || s.Name.Contains("Thận")))
+            .Select(s => s.SpecialtyCode).FirstOrDefaultAsync(ct) ?? Urinary.Code;
 
     private static string Normalize(string value)
     {
