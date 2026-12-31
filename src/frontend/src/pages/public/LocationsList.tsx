@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import axiosClient from '../../api/axiosClient';
 import type { ClinicLocationDto } from '../../types';
 import styles from './PublicPages.module.css';
+import { LocationPhoto } from './landing/LocationPhoto';
 import { InlineError } from '../../components/common/InlineError';
 import { LinkButton } from '../../components/common/LinkButton';
 import { getApiErrorMessage } from '../../utils/apiError';
@@ -88,15 +89,9 @@ export const LocationsList: React.FC = () => {
                 </div>
             ) : (
                 <div className={styles.locations}>
-                    {filteredLocations.map((loc, index) => (
+                    {filteredLocations.map(loc => (
                         <div key={loc.id} className={styles.location}>
-                            <img
-                                className={styles.locationPhoto}
-                                src={index % 2 ? '/images/co-so/phong-cho.webp' : '/images/co-so/quay-tiep-nhan.webp'}
-                                alt={index % 2 ? 'Ảnh minh họa phòng chờ' : 'Ảnh minh họa quầy tiếp nhận'}
-                                width={1200}
-                                height={800}
-                            />
+                            <LocationPhoto locationId={loc.id} className={styles.locationPhoto} />
                             <div className={styles.locationBody}>
                             <div className={styles.flexLayout13}>
                                 <div>

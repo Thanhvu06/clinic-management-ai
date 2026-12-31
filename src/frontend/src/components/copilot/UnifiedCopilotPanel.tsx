@@ -1,5 +1,6 @@
 import { formatCopilotDateTime } from './displayFormatters';
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Bot, CheckCircle2, ExternalLink, RotateCcw, Send, ShieldCheck, Square, X } from 'lucide-react';
 import { useUnifiedCopilot, type UnifiedCopilotMessage } from './useUnifiedCopilot';
 import { terminalActionLabel } from './patientActionConfirmation';
@@ -68,7 +69,8 @@ const MessageBubble: React.FC<{
     );
 };
 
-export const UnifiedCopilotPanel: React.FC = () => {
+// launcherSlot: undefined = nút nằm tại chỗ; null = thanh đầu trang chưa gắn xong vào DOM.
+export const UnifiedCopilotPanel: React.FC<{ launcherSlot?: HTMLElement | null }> = ({ launcherSlot }) => {
     const copilot = useUnifiedCopilot();
     const launcherRef = useRef<HTMLButtonElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -104,7 +106,11 @@ export const UnifiedCopilotPanel: React.FC = () => {
     };
 
     if (!copilot.user) return null;
-    if (!copilot.open) return <div className={styles.shell}><button ref={launcherRef} type="button" className={styles.launcher} onClick={() => copilot.setOpen(true)} aria-label={`Mở ${copilot.config.label}`}><Bot size={22} /><span className="visually-hidden">{copilot.config.shortLabel}</span></button></div>;
+    if (!copilot.open) {
+        if (launcherSlot === null) return null;
+        const launcher = <button ref={launcherRef} type="button" className={launcherSlot ? styles.headerLauncher : styles.launcher} title={launcherSlot ? 'Trợ lý' : undefined} onClick={() => copilot.setOpen(true)} aria-label={`Mở ${copilot.config.label}`}><Bot size={22} /><span className="visually-hidden">{copilot.config.shortLabel}</span></button>;
+        return launcherSlot ? createPortal(launcher, launcherSlot) : <div className={styles.shell}>{launcher}</div>;
+    }
 
     const latestAssistant = copilot.messages.slice().reverse().find(message => message.role === 'assistant');
     const empty = !copilot.messages.some(message => message.role === 'user');

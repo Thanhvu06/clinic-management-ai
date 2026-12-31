@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { ClinicLocationDto } from '../../../types';
+import { LocationPhoto } from './LocationPhoto';
 import shared from './LandingSections.module.css';
 import styles from './LocationSection.module.css';
 
@@ -12,7 +13,7 @@ export function LocationSection({ locations }: { locations: ClinicLocationDto[] 
                 {locations.length > 1 && <Link to="/locations">Tất cả cơ sở</Link>}
             </div>
             <div className={locations.length === 1 ? styles.single : styles.grid}>
-                {locations.length === 1 && <img className={styles.photo} src="/images/co-so/phong-cho.webp" alt="Phòng chờ sáng với quầy tiếp nhận và ghế ngồi" width={1200} height={800} loading="lazy" />}
+                {locations.length === 1 && <LocationPhoto locationId={locations[0].id} className={styles.photo} lazy />}
                 {locations.slice(0, 4).map(loc => <article key={loc.id} className={styles.location}>
                 <div><h3>{loc.name}</h3><p>{loc.address}</p></div>
                 <div>{loc.openingHours && <p className={shared.muted}>Giờ làm việc: {loc.openingHours}</p>}

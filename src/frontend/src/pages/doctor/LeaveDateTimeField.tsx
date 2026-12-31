@@ -66,7 +66,7 @@ export function LeaveDateTimeField({ value = '', onChange, status, ...props }: L
                         if (current && event.target.value) pick(current.format('YYYY-MM-DD'), event.target.value);
                     }} />
             </div>}>
-            <Button type="text" size="small" aria-label="Mở lịch" aria-haspopup="dialog" aria-expanded={panel !== null} disabled={props.disabled}
+            <Button type="text" size="small" className={styles.openButton} aria-label="Mở lịch" aria-haspopup="dialog" aria-expanded={panel !== null} disabled={props.disabled}
                 icon={<CalendarDays size={16} />} />
         </Popover>} />;
 }

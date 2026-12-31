@@ -1,3 +1,8 @@
 .calendar {
     width: min(17rem, calc(100vw - 3rem));
 }
+
+/* Nút lịch cao hơn một dòng chữ nên sẽ đẩy ô ngày cao hơn các ô bên cạnh. */
+.openButton {
+    margin-block: calc(var(--cc-space-xs) * -1);
+}

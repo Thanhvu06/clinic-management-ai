@@ -1,3 +1,5 @@
+import { matchesKeyword } from './matchesKeyword';
+
 export interface PublicImage {
     src: string;
     alt: string;
@@ -20,7 +22,6 @@ const specialtyImages = [
 const consultation: PublicImage = { src: '/images/quy-trinh/kham-benh.webp', alt: 'Bác sĩ trao đổi với người bệnh' };
 
 export function specialtyImage(name: string): PublicImage {
-    const normalized = name.toLocaleLowerCase('vi-VN');
-    const match = specialtyImages.find(([keywords]) => keywords.some(keyword => normalized.includes(keyword)));
+    const match = specialtyImages.find(([keywords]) => matchesKeyword(name, keywords));
     return match ? { src: `/images/chuyen-khoa/${match[1]}.webp`, alt: match[2] } : consultation;
 }

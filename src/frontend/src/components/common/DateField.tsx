@@ -67,7 +67,7 @@ export function DateField({value = '', onChange, min, max, allowOutOfRange = fal
                         onChange?.(date.format(isoFormat));
                     }} />}
             </div>}>
-            <Button type="text" size="small" aria-label="Mở lịch" aria-haspopup="dialog" aria-expanded={panel !== null} disabled={props.disabled}
+            <Button type="text" size="small" className={styles.openButton} aria-label="Mở lịch" aria-haspopup="dialog" aria-expanded={panel !== null} disabled={props.disabled}
                 icon={<CalendarDays size={16} />} />
         </Popover>} />;
 }

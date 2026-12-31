@@ -83,7 +83,7 @@
 
 .input:disabled {
     background-color: var(--cc-color-border-light);
-    color: var(--cc-color-text-muted);
+    color: var(--cc-color-text-dark);
     cursor: not-allowed;
     border-color: var(--cc-color-border);
 }

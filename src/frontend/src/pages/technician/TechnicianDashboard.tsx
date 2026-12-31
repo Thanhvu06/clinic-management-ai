@@ -106,7 +106,7 @@ export const TechnicianDashboard: React.FC = () => {
         (!categoryFilter || order.items.some(item => item.category === categoryFilter))
         && (!verificationFilter || order.verificationStatus === verificationFilter));
     const waitTime = (order: DiagnosticOrderDto) => {
-        if (order.status === 'Completed' || order.status === 'Cancelled') return diagnosticNotificationTime(order.orderedAtUtc);
+        if (order.status === 'Completed' || order.status === 'Cancelled') return <><div className={styles.secondary}>Chỉ định lúc</div><div>{diagnosticNotificationTime(order.orderedAtUtc)}</div></>;
         const orderedAt = new Date(order.orderedAtUtc).getTime();
         const minutes = Math.max(0, Math.floor(((lastUpdated?.getTime() ?? orderedAt) - orderedAt) / 60000));
         const text = minutes >= 60 ? `Chờ ${Math.floor(minutes / 60)} giờ ${minutes % 60} phút` : `Chờ ${minutes} phút`;
