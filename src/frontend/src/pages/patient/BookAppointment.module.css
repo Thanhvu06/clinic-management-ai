@@ -1,48 +1,16 @@
-.pageWrapper { max-width: 1200px; width: 100%; margin: 0 auto; padding: var(--cc-space-xl) var(--cc-space-lg); }
-.pageHeader { margin-bottom: var(--cc-space-lg); }
-.pageTitle { font-size: var(--cc-font-title); font-weight: 700; letter-spacing: -.02em; color: var(--cc-color-text-dark); margin: 0; }
-.pageSubtitle, .stepSubtitle, .consultationHint { color: var(--cc-color-text-secondary); }
-.pageSubtitle { margin: 0; }
-.stepperContainer { max-width: 760px; margin: 0 auto var(--cc-space-xl); }
-.bookingLayout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--cc-space-lg); align-items: start; }
-.mainCard { min-width: 0; }
-.stepTitle { font-size: 1.35rem; font-weight: 700; color: var(--cc-color-text-dark); margin: 0 0 var(--cc-space-xs); }
-.stepSubtitle { margin: 0 0 var(--cc-space-lg); }
-.selectionGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--cc-space-md); }
-.selectionCard { cursor: pointer; }
-.selectionCard:focus-visible { outline: 2px solid var(--cc-color-public-accent); outline-offset: 2px; }
-.selectionCardActive.selectionCardActive { border-color: var(--cc-color-public-accent); outline: 1px solid var(--cc-color-public-accent); background: var(--cc-color-public-accent-soft); }
-.selectionCard h4 { margin: 0 0 var(--cc-space-xxs); font-weight: 600; color: var(--cc-color-text-dark); }
-.selectionCard img { display: block; width: calc(100% + 2 * var(--cc-space-lg)); max-width: none; height: 104px; object-fit: cover; margin: calc(var(--cc-space-lg) * -1) calc(var(--cc-space-lg) * -1) var(--cc-space-sm); border-radius: calc(var(--cc-radius-md) - 1px) calc(var(--cc-radius-md) - 1px) 0 0; }
-.selectionCard h4 { font-size: var(--cc-font-subheading); }
-.selectionCard p { margin: 0; color: var(--cc-color-text-secondary); }
-.aiTag { margin: var(--cc-space-xs) 0 0; }
-.doctorAvatar { margin-bottom: var(--cc-space-xs); color: var(--cc-color-text-on-dark); background: var(--cc-color-primary); }
-.slotGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: var(--cc-space-sm); }
-.slotBtn { min-height: var(--cc-control-height); font-weight: 600; }
-.slotBtnActive { border-color: var(--cc-color-primary); }
-.dateField { max-width: 320px; }
-.stepFooter { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--cc-space-md); margin-top: var(--cc-space-xl); padding-top: var(--cc-space-lg); border-top: 1px solid var(--cc-color-border-light); }
-.consultationLink { color: var(--cc-color-primary); font-weight: 600; }
-.summaryTitle { color: var(--cc-color-text-dark); }
-.summaryList { display: flex; flex-direction: column; gap: var(--cc-space-md); }
-.summaryItem { display: flex; align-items: flex-start; gap: var(--cc-space-sm); }
-.summaryItemIcon { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 20px; height: 24px; color: var(--cc-color-primary); }
-.summaryItemLabel { font-size: .85rem; color: var(--cc-color-text-secondary); }
-.summaryItemValue { font-weight: 600; color: var(--cc-color-text-dark); }
-.summaryItemEmpty { color: var(--cc-color-text-muted); }
+.pageWrapper { max-width: 1200px; width: 100%; margin: 0 auto; padding: var(--cc-space-lg); }
+.pageTitle { margin: 0; font-size: var(--cc-font-title); font-weight: 700; letter-spacing: -.02em; color: var(--cc-color-text-dark); }
+.pageHeader { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--cc-space-xs) var(--cc-space-lg); margin-bottom: var(--cc-space-lg); }
+.consultationHint { font-size: var(--cc-text-body); color: var(--cc-color-text-secondary); }
+.consultationLink { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.checking { display: block; max-width: 1200px; width: 100%; margin: 0 auto; padding: var(--cc-space-lg); font-size: var(--cc-text-body); }
 .notice { margin-bottom: var(--cc-space-lg); }
-.successPanel { max-width: 740px; margin: 0 auto; }
-.successPanel .notice { margin-top: var(--cc-space-lg); }
-.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--cc-space-sm); }
-.loadingPanel { display: flex; flex-direction: column; align-items: center; gap: var(--cc-space-md); padding: var(--cc-space-xl); color: var(--cc-color-text-secondary); }
-.reviewPanel { margin-bottom: var(--cc-space-lg); }
-@media (max-width: 900px) { .bookingLayout { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 640px) { .pageWrapper { padding: var(--cc-space-lg) var(--cc-space-md); } .selectionGrid { grid-template-columns: minmax(0, 1fr); gap: var(--cc-space-sm); } .selectionCard :global(.ant-card-body) { padding: var(--cc-space-sm); } .selectionCard:has(img) :global(.ant-card-body) { position: relative; min-height: 104px; padding-left: calc(96px + var(--cc-space-md)); } .selectionCard img { position: absolute; inset: 0 auto 0 0; width: 96px; height: 100%; margin: 0; border-radius: calc(var(--cc-radius-md) - 1px) 0 0 calc(var(--cc-radius-md) - 1px); } .mainCard > :global(.ant-card-body) { padding: var(--cc-space-md); } .stepperContainer :global(.ant-steps-item-title) { font-size: .8rem; } .stepFooter > :last-child { width: 100%; } }
-@media (max-width: 640px) {
-    .successPanel > :global(.ant-card-body) { padding: var(--cc-space-md); }
-    .successPanel :global(.ant-result) { padding: var(--cc-space-md) 0 var(--cc-space-lg); }
-    .pageWrapper :global(.ant-descriptions-bordered) :global(.ant-descriptions-item-label),
-    .pageWrapper :global(.ant-descriptions-bordered) :global(.ant-descriptions-item-content) { padding: var(--cc-space-xs) var(--cc-space-sm); }
-    .pageWrapper :global(.ant-descriptions-item-label) { width: 38%; }
+.bookingLayout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--cc-space-lg); align-items: start; }
+.formCard { min-width: 0; padding: var(--cc-space-lg); border: 1px solid var(--cc-color-border); border-radius: var(--cc-card-radius); background: var(--cc-color-bg-container); box-shadow: var(--cc-card-shadow); }
+.successPanel { max-width: 640px; margin: 0 auto; }
+@media (max-width: 900px) {
+    .pageWrapper { padding: var(--cc-space-md); padding-bottom: 0; }
+    .bookingLayout { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .formCard { padding: var(--cc-space-md) 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+    .successPanel { padding: var(--cc-space-md); border: 1px solid var(--cc-color-border); border-radius: var(--cc-card-radius); background: var(--cc-color-bg-container); }
 }

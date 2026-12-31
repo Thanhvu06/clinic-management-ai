@@ -1,0 +1,4 @@
+.card { display: flex; flex-direction: column; gap: var(--cc-space-sm); padding: var(--cc-space-md); border: 1px solid var(--cc-color-danger); border-radius: var(--cc-radius-xl); background: var(--cc-color-danger-bg); color: var(--cc-color-text-dark); font-size: 1rem; line-height: 1.5; }
+.title { display: flex; align-items: center; gap: var(--cc-space-xs); color: var(--cc-color-danger-text); font-weight: 700; }
+.call { display: flex; align-items: center; justify-content: center; gap: var(--cc-space-xs); min-height: 48px; padding: var(--cc-space-xs) var(--cc-space-md); border-radius: var(--cc-radius-lg); background: var(--cc-color-danger); color: var(--cc-color-bg-container); font-weight: 700; }
+.call:hover { color: var(--cc-color-bg-container); text-decoration: underline; text-underline-offset: 3px; }

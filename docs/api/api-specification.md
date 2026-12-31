@@ -93,6 +93,8 @@ Nguồn: [AppointmentController.cs](../../src/backend/ClinicManagement.Api/Contr
 | --- | --- | --- | --- |
 | GET | `/api/v1/appointments/lookup` | Công khai | Tra cứu bằng mã lịch và số điện thoại |
 | POST | `/api/v1/appointments` | Patient | Tạo mới dữ liệu lịch hẹn bệnh nhân |
+| POST | `/api/v1/appointments/reason-check` | Patient | Kiểm tra an toàn lý do khám trước khi đặt, không tạo lịch; giới hạn tần suất `ai_endpoint` |
+| GET | `/api/v1/assistant/data-use` | Công khai | Cho biết trợ lý có đang dùng nhà cung cấp AI bên ngoài hay không |
 | GET | `/api/v1/appointments/my` | Patient | Xem lịch hẹn của bệnh nhân |
 | GET | `/api/v1/appointments/{id}` | Patient | Xem chi tiết lịch hẹn cá nhân |
 | GET | `/api/v1/appointments/{id}/history` | Patient | Xem lịch sử lịch hẹn |

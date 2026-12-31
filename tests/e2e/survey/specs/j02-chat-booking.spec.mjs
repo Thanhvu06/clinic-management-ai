@@ -29,7 +29,10 @@ for (const viewport of ['desktop', 'mobile']) {
                 await expect(chat.getByText(/Tai Mũi Họng|Hô hấp|Nội tổng quát/).first()).toBeVisible();
             });
             await test.step('Chọn chức năng đặt lịch', async () => {
-                await button(chat, 'Gợi ý: Đặt lịch khám').click();
+                await button(chat, 'Đặt lịch Nội tổng quát').click();
+                await expect(page.getByRole('dialog', { name: 'Đặt lịch khám', exact: true })).toBeVisible();
+                await button(page, 'Đóng form đặt lịch').click();
+                await button(chat, 'Trả lời từng bước trong chat').click();
                 await expect(wizard.locator('[aria-label^="Bước 1/6"]')).toBeVisible();
             });
             await test.step('Chọn chuyên khoa, bác sĩ, ngày và giờ', async () => {

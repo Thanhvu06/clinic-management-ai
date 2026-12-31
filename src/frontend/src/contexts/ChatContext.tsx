@@ -1,6 +1,7 @@
 import React, { createContext, useState, useContext, useEffect, useCallback, useRef } from "react";
 import { useAuth } from "../auth/AuthContext";
 import type { ChatMessage, AiBookingDraft, AiAction } from "../types/ai";
+import type { BookingFormRequest } from "../components/booking/bookingRequest";
 
 export type { ChatMessage } from "../types/ai";
 
@@ -10,6 +11,9 @@ interface ChatContextType {
     isChatOpen: boolean;
     openChat: () => void;
     closeChat: () => void;
+    bookingForm: BookingFormRequest | null;
+    openBookingForm: (request?: BookingFormRequest) => void;
+    closeBookingForm: () => void;
     pendingSpecialtyId: number | null;
     setPendingSpecialtyId: (id: number | null) => void;
     activeDraft: AiBookingDraft | null;
@@ -27,6 +31,9 @@ const defaultChatContext: ChatContextType = {
     isChatOpen: false,
     openChat: () => {},
     closeChat: () => {},
+    bookingForm: null,
+    openBookingForm: () => {},
+    closeBookingForm: () => {},
     pendingSpecialtyId: null,
     setPendingSpecialtyId: () => {},
     activeDraft: null,
@@ -369,6 +376,9 @@ const AccountBoundChatProvider: React.FC<{
     const [activeDraft, setActiveDraftState] = useState<AiBookingDraft | null>(() => loadStoredDraft(accountKey));
     const [messages, setMessagesState] = useState<ChatMessage[]>(() => loadStoredMessages(accountKey));
     const [aiAssistantStatus, setAiAssistantStatus] = useState<AssistantStatus>("Unchecked");
+    const [bookingForm, setBookingForm] = useState<BookingFormRequest | null>(null);
+    const openBookingForm = useCallback((request: BookingFormRequest = {}) => setBookingForm({ ...request }), []);
+    const closeBookingForm = useCallback(() => setBookingForm(null), []);
     const bookingContextVersionRef = useRef(0);
     const prevActiveDraftRef = useRef<AiBookingDraft | null>(activeDraft);
 
@@ -457,6 +467,9 @@ const AccountBoundChatProvider: React.FC<{
             isChatOpen,
             openChat,
             closeChat,
+            bookingForm,
+            openBookingForm,
+            closeBookingForm,
             pendingSpecialtyId,
             setPendingSpecialtyId,
             activeDraft,

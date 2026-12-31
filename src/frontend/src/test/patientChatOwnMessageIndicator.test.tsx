@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { MedicalChatWidget } from '../components/MedicalChatWidget';
 import { ChatProvider } from '../contexts/ChatContext';
+import { answerInSteps } from './bookingFormInput';
 import type { ApiResponse } from '../types';
 import type { AiBookingWizardResponse } from '../types/ai';
 
@@ -51,6 +52,7 @@ it('does not announce an own wizard message while the response and next step are
     post.mockResolvedValueOnce({ success: true, data: wizardState('specialty', 'Chọn chuyên khoa') });
     openChat();
     send('đặt lịch');
+    await answerInSteps();
     await screen.findByRole('heading', { name: 'Chọn chuyên khoa' });
     const area = scrollAboveLatest();
     const pending = deferred<ApiResponse<AiBookingWizardResponse>>();
