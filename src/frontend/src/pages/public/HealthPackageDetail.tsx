@@ -7,6 +7,7 @@ import { parseIncludedServices, formatVndCurrency } from '../../utils/formatters
 import { InlineError } from '../../components/common/InlineError';
 import { LoadingState } from '../../components/common/LoadingState';
 import { LinkButton } from '../../components/common/LinkButton';
+import { packageImage } from './landing/landingImages';
 import shared from './PublicPages.module.css';
 import styles from './HealthPackageDetail.module.css';
 
@@ -81,6 +82,7 @@ export const HealthPackageDetail: React.FC = () => {
 
             <div className={styles.layout}>
                 <div className={styles.main}>
+                    <img className={styles.photo} src={packageImage(pkg.name) ?? '/images/landing/goi-tong-quat.webp'} alt={`Minh họa ${pkg.name}`} width={800} height={600} />
                     <header>
                         <h1 className={styles.title}>{pkg.name}</h1>
                         <div className={styles.meta}>

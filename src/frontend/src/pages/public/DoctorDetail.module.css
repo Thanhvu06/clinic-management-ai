@@ -20,17 +20,17 @@
 }
 
 .avatar {
-    width: 64px;
-    height: 64px;
+    width: 80px;
+    height: 80px;
     flex-shrink: 0;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--cc-color-public-accent-soft);
-    color: var(--cc-color-public-accent);
+    background: var(--cc-color-public-accent);
+    color: var(--cc-color-text-on-dark);
     font-weight: 600;
-    font-size: 1.25rem;
+    font-size: 1.5rem;
 }
 
 .identity {
@@ -39,8 +39,9 @@
 
 .name {
     margin: 0 0 var(--cc-space-xxs);
-    font-size: 1.5rem;
-    font-weight: 600;
+    font-size: var(--cc-font-title);
+    letter-spacing: -0.02em;
+    font-weight: 700;
     color: var(--cc-color-text-dark);
     overflow-wrap: anywhere;
 }
@@ -50,7 +51,7 @@
     flex-wrap: wrap;
     gap: var(--cc-space-xxs) var(--cc-space-md);
     color: var(--cc-color-text-secondary);
-    font-size: 0.9rem;
+    font-size: 1rem;
 }
 
 .panel,
@@ -64,7 +65,7 @@
 
 .sectionTitle {
     margin: 0 0 var(--cc-space-sm);
-    font-size: 1.05rem;
+    font-size: 1.25rem;
     font-weight: 600;
     color: var(--cc-color-text-dark);
 }
@@ -111,7 +112,7 @@
 
 .dayCount,
 .dayFull {
-    font-size: 0.8rem;
+    font-size: 0.85rem;
     white-space: nowrap;
 }
 
@@ -200,6 +201,6 @@
     }
 
     .name {
-        font-size: 1.3rem;
+        font-size: 1.5rem;
     }
 }

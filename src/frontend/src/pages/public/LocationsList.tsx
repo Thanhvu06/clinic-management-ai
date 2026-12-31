@@ -87,9 +87,17 @@ export const LocationsList: React.FC = () => {
                     Chưa có cơ sở nào trong khu vực đã chọn.
                 </div>
             ) : (
-                <div className={styles.grid3}>
-                    {filteredLocations.map(loc => (
-                        <div key={loc.id} className={styles.card}>
+                <div className={styles.locations}>
+                    {filteredLocations.map((loc, index) => (
+                        <div key={loc.id} className={styles.location}>
+                            <img
+                                className={styles.locationPhoto}
+                                src={index % 2 ? '/images/co-so/phong-cho.webp' : '/images/co-so/quay-tiep-nhan.webp'}
+                                alt={index % 2 ? 'Ảnh minh họa phòng chờ' : 'Ảnh minh họa quầy tiếp nhận'}
+                                width={1200}
+                                height={800}
+                            />
+                            <div className={styles.locationBody}>
                             <div className={styles.flexLayout13}>
                                 <div>
                                     <span className={styles.text9}>
@@ -130,6 +138,7 @@ export const LocationsList: React.FC = () => {
                                     Chỉ đường
                                 </a>
                                 <LinkButton type="primary" to="/patient/book">Đặt lịch khám</LinkButton>
+                            </div>
                             </div>
                         </div>
                     ))}

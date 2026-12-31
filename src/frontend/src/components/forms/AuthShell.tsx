@@ -8,10 +8,12 @@ export interface AuthShellProps {
     subtitle?: string;
     children: React.ReactNode;
     footerLink?: React.ReactNode;
+    scene?: 'login' | 'register';
 }
 
-export const AuthShell: React.FC<AuthShellProps> = ({ title, subtitle, children, footerLink }) => (
+export const AuthShell: React.FC<AuthShellProps> = ({ title, subtitle, children, footerLink, scene = 'login' }) => (
     <div className={styles.authContainer}>
+        <div className={`${styles.authScene} ${scene === 'register' ? styles.authSceneRegister : ''}`} aria-hidden="true" />
         <div className={styles.authBox}>
             <Link to="/" className={styles.authLogo}>
                 <ShieldPlus size={22} aria-hidden="true" />

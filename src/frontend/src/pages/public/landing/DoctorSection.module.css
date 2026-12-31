@@ -1,9 +1,17 @@
-.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--cc-space-md); }
-.heading { display: flex; align-items: center; gap: var(--cc-space-sm); min-width: 0; }
-.heading p { margin-top: var(--cc-space-xxs); }
-.avatar { width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--cc-color-public-accent-soft); color: var(--cc-color-public-accent); font-weight: 600; font-size: .9rem; }
-@media (max-width: 1000px) and (min-width: 769px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 768px) {
-    .grid { display: flex; gap: var(--cc-space-sm); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: var(--cc-space-sm); }
-    .grid > * { flex: 0 0 80%; scroll-snap-align: start; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: calc(var(--cc-space-xl) * 1.5); }
+.doctor { display: flex; align-items: center; gap: var(--cc-space-md); min-width: 0; padding: var(--cc-space-md) 0; border-top: 1px solid var(--cc-color-border); }
+.avatar { width: 56px; height: 56px; flex-shrink: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--cc-color-public-accent); color: var(--cc-color-text-on-dark); font-weight: 600; font-size: 1.05rem; }
+.identity { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.identity h3 { margin: 0; font-size: var(--cc-font-subheading); font-weight: 600; line-height: 1.35; }
+.identity p { margin: 2px 0 0; font-size: .925rem; }
+.actions { display: flex; align-items: center; gap: var(--cc-space-md); flex-shrink: 0; font-size: .95rem; font-weight: 600; }
+.actions a:first-child { padding: var(--cc-space-xs) var(--cc-space-md); border: 1px solid var(--cc-color-public-accent); border-radius: var(--cc-radius-sm); }
+.actions a:first-child:hover { background: var(--cc-color-public-accent); color: var(--cc-color-text-on-dark); }
+.actions a:last-child:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 1000px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) {
+    .doctor { align-items: flex-start; gap: var(--cc-space-sm); }
+    .avatar { width: 44px; height: 44px; font-size: .95rem; }
+    .actions { flex-direction: column; align-items: center; gap: var(--cc-space-xs); font-size: .9rem; }
+    .actions a:first-child { padding-inline: var(--cc-space-sm); }
 }

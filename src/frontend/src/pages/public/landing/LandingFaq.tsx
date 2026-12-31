@@ -6,7 +6,7 @@ import styles from './LandingFaq.module.css';
 export function LandingFaq() {
     const [openFaq, setOpenFaq] = useState<string | undefined>('0');
     return <section className={shared.section} aria-labelledby="landing-faq-title">
-        <div className={shared.container}>
+        <div className={`${shared.container} ${styles.layout}`}>
             <div className={shared.sectionHeader}><h2 id="landing-faq-title">Câu hỏi thường gặp</h2></div>
             <div className={styles.faqContainer}>
                 <Collapse accordion collapsible="icon" activeKey={openFaq ? [openFaq] : []}
@@ -21,7 +21,7 @@ export function LandingFaq() {
                         children: <p className={styles.faqAnswer}>{item.answer}</p>
                     }))} />
             </div>
-            <p className={styles.credit}>Ảnh minh họa: Unsplash</p>
+            <p className={styles.credit}><span>Ảnh minh họa: Unsplash</span>, Pexels. Người trong ảnh không phải bác sĩ của phòng khám.</p>
         </div>
     </section>;
 }

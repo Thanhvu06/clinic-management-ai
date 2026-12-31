@@ -22,8 +22,8 @@ export const colors = {
 
     text: '#172033',
     textDark: '#0F172A',
-    textSecondary: '#667085',
-    textMuted: '#94A3B8',
+    textSecondary: 'rgb(79, 91, 110)',
+    textMuted: 'rgb(100, 116, 139)',
     textOnDark: '#F8FAFC',
     textOnDarkMuted: '#94A3B8',
 
@@ -125,7 +125,7 @@ export const tokenCssVariables: Record<string, string> = {
     '--cc-color-orange-light': colors.orangeLight,
     '--cc-color-orange-dark': colors.orangeDark,
     // Trang công khai và trang bệnh nhân chỉ dùng nhóm này cùng chữ/viền trung tính; trang nhân viên không đọc các biến này.
-    '--cc-color-public-bg': colors.bgSubtle,
+    '--cc-color-public-bg': 'var(--cc-paper)',
     '--cc-color-public-surface': colors.bgContainer,
     '--cc-color-public-accent': colors.primary,
     '--cc-color-public-accent-hover': colors.primaryHover,
@@ -174,6 +174,7 @@ export const antdTheme: ThemeConfig = {
         colorTextHeading: colors.textDark,
         colorTextSecondary: colors.textSecondary,
         colorTextTertiary: colors.textMuted,
+        colorTextPlaceholder: colors.textMuted,
         colorBorder: colors.border,
         colorBorderSecondary: colors.border,
         colorBgLayout: colors.bgLayout,
