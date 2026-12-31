@@ -839,13 +839,16 @@ async function runLocalSuggestionAndWizardAcceptance(browser) {
             const dialog = page.getByRole('dialog', { name: /ClinicCare AI/i });
             const before = db.prepare('SELECT COUNT(*) AS count FROM Appointments').get().count;
             const form = await openBookingForm(page, dialog);
-            const availability = page.waitForResponse(response => response.url().includes('/available-slots'));
+            const { name: specialtyName, doctors } = db.prepare('SELECT s.Name AS name, COUNT(*) AS doctors FROM Specialties s JOIN DoctorSpecialties d ON d.SpecialtyId = s.Id GROUP BY s.Id ORDER BY doctors DESC LIMIT 1').get();
+            const availability = [];
+            page.on('response', response => { if (response.url().includes('/available-slots')) availability.push(response.json()); });
             await form.getByRole('combobox', { name: 'Khoa', exact: true }).click();
-            await page.locator('.ant-select-dropdown:visible .ant-select-item-option').first().click();
-            const offered = (await (await availability).json()).data;
-            assert.ok(offered.length > 0, 'bookable slots must exist');
+            await page.locator('.ant-select-dropdown:visible .ant-select-item-option').getByText(specialtyName, { exact: true }).click();
             const days = form.getByRole('button', { name: /\d{2}\/\d{2}\/\d{4}/ });
             await days.first().waitFor({ state: 'visible' });
+            assert.equal(availability.length, doctors, 'the form must ask for the slots of every doctor in the specialty');
+            const offered = (await Promise.all(availability)).flatMap(result => result.data);
+            assert.ok(offered.length > 0, 'bookable slots must exist');
             for (const label of await days.allTextContents()) {
                 const [day, month, year] = label.match(/(\d{2})\/(\d{2})\/(\d{4})/).slice(1).map(Number);
                 assert.notEqual(new Date(Date.UTC(year, month - 1, day)).getUTCDay(), 0, 'Sunday must not be a date button');
@@ -1007,6 +1010,8 @@ async function runVisualAcceptance(browser) {
                     return state;
                 };
                 const form = await openBookingForm(page, dialog);
+                // The panel opens with a zoom; its size only counts once that has ended.
+                await page.waitForFunction(() => document.getAnimations().every(animation => animation.playState !== 'running' || animation.effect.getTiming().iterations === Infinity));
                 await page.screenshot({ path: join(screenshotsRoot, name + '-patient-booking-form.png'), animations: 'disabled' });
                 const formLayout = await form.evaluate(root => {
                     const box = root.querySelector('.ant-modal-container').getBoundingClientRect();
