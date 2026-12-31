@@ -40,7 +40,7 @@ export const colors = {
     warningBg: '#FFFBEB',
     danger: '#DC2626',
     dangerBg: '#FEF2F2',
-    info: '#0284C7',
+    info: 'rgb(3, 105, 161)',
     infoBg: '#F0F9FF',
     successBorder: 'rgb(167, 220, 200)',
     warningBorder: 'rgb(246, 215, 150)',

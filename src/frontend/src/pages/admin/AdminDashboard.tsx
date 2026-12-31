@@ -134,7 +134,7 @@ export const AdminDashboard: React.FC = () => {
                     ) : leaves.items.length === 0 ? (
                         <EmptyState title="Không có đơn nghỉ phép chờ duyệt" />
                     ) : (
-                        <DataTable columns={leaveColumns} data={leaves.items.slice(0, 5)} keyExtractor={item => item.id} ariaLabel="Đơn nghỉ phép chờ duyệt" />
+                        <DataTable stackOnMobile columns={leaveColumns} data={leaves.items.slice(0, 5)} keyExtractor={item => item.id} ariaLabel="Đơn nghỉ phép chờ duyệt" />
                     )}
                 </section>
                 <section className={styles.panel} aria-label="Hoạt động gần đây">

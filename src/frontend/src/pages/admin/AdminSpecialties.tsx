@@ -138,7 +138,7 @@ export const AdminSpecialties: React.FC = () => {
             {loading ? <LoadingState /> : loadError ? <InlineError message={loadError} onRetry={fetchSpecialties} />
                 : specialties.length === 0 ? <EmptyState title="Không tìm thấy dữ liệu." /> : <>
                     <div className={styles.specialtyTable}>
-                        <DataTable data={specialties} keyExtractor={specialty => specialty.id} columns={[
+                        <DataTable stackOnMobile data={specialties} keyExtractor={specialty => specialty.id} columns={[
                             { header: 'Mã khoa', accessor: specialty => <Typography.Text strong>{specialty.specialtyCode}</Typography.Text> },
                             { header: 'Tên chuyên khoa', accessor: specialty => <><Typography.Text strong>{specialty.name}</Typography.Text><Typography.Paragraph className={styles.specialtyDescription} type="secondary" ellipsis={{ rows: 1, tooltip: specialty.description }}>{specialty.description || 'Không có mô tả'}</Typography.Paragraph></> },
                             { header: 'Trạng thái', accessor: specialty => <Tag color={specialty.isActive ? 'success' : 'error'}>{specialty.isActive ? 'Đang hoạt động' : 'Ngừng hoạt động'}</Tag> },

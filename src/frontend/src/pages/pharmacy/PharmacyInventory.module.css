@@ -4,10 +4,10 @@
 .tableScroll table { min-width: 1000px; }
 .transactionTime { white-space: nowrap; }
 .inlineContent { display: flex; align-items: center; gap: var(--cc-space-xs); }
-.secondary { color: var(--cc-color-text-secondary); font-size: 12px; }
-.actorIcon { color: var(--cc-color-primary); }
+.secondary { color: var(--cc-color-text-secondary); font-size: 13px; }
+.actorIcon { color: var(--cc-color-text-muted); }
 .stockIncrease { color: var(--cc-color-success); }
-.stockDecrease { color: var(--cc-color-danger); }
+.stockDecrease { color: var(--cc-color-text-dark); }
 .pagination, .pageControls { display: flex; align-items: center; flex-wrap: wrap; gap: var(--cc-space-xs); }
 .pagination { justify-content: space-between; padding: var(--cc-space-md) 0; }
 .stockForm { display: flex; flex-direction: column; gap: var(--cc-space-md); }

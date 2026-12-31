@@ -3,7 +3,7 @@
 .doctorStatusFilter { width: 200px; }
 .doctorEmail { color: var(--cc-color-text-secondary); }
 .doctorExperience { margin-bottom: var(--cc-space-xxs); }
-.selectedSpecialtyName svg { color: var(--cc-color-teal); }
+.selectedSpecialtyName svg { color: var(--cc-color-text-muted); }
 .specialtyTags { display: flex; flex-wrap: wrap; gap: var(--cc-space-xxs); }
 .doctorTotal { margin-top: var(--cc-space-md); color: var(--cc-color-text-secondary); }
 .doctorFormAlert { margin-bottom: var(--cc-space-md); }

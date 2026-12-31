@@ -10,4 +10,4 @@
 .priceInput { width: 100%; }
 .formActions { display: flex; justify-content: flex-end; gap: var(--cc-space-xs); }
 @media (max-width: 1199px) { .kpiGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 575px) { .kpiGrid { grid-template-columns: 1fr; } }
+@media (max-width: 575px) { .kpiGrid { gap: var(--cc-space-xs); } }

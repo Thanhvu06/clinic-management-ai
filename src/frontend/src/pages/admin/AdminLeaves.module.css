@@ -4,7 +4,7 @@
 .leaveDoctorWarning { flex: 1; min-width: 240px; }
 .leaveTable { overflow-x: auto; }
 .leaveDoctor { display: flex; align-items: center; gap: var(--cc-space-xs); font-weight: 500; }
-.leaveDoctor svg { color: var(--cc-color-teal); }
+.leaveDoctor svg { color: var(--cc-color-text-muted); }
 .leaveTotal { margin-top: var(--cc-space-md); color: var(--cc-color-text-secondary); }
 .leaveReasonBox, .leaveAdminNoteBox { padding: var(--cc-space-sm); border-radius: var(--cc-radius-sm); margin-bottom: var(--cc-space-md); overflow-wrap: anywhere; white-space: pre-wrap; }
 .leaveReasonBox { background: var(--cc-color-bg-subtle); }

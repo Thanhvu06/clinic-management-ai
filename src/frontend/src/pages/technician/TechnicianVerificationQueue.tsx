@@ -34,7 +34,7 @@ export const TechnicianVerificationQueue = ({ reviewPath = '/diagnostics/orders'
     return <div className={styles.page}>
         <PageHeader title="Chờ duyệt kết quả" actions={<Button disabled={loading} onClick={() => void load()}><RefreshCw size={16} aria-hidden="true" />{loading ? 'Đang tải...' : 'Làm mới'}</Button>} />
         {loading ? <LoadingState message="Đang tải phiếu chờ duyệt..." /> : error ? <InlineError message={error} onRetry={() => void load()} /> : items.length === 0 ? <EmptyState title="Không có phiếu chờ duyệt" /> : <div className={styles.table}>
-            <DataTable ariaLabel="Phiếu chờ duyệt" data={items} keyExtractor={order => order.id} columns={[
+            <DataTable stackOnMobile ariaLabel="Phiếu chờ duyệt" data={items} keyExtractor={order => order.id} columns={[
                 { header: 'Mã phiếu', accessor: 'orderCode' },
                 { header: 'Bệnh nhân', accessor: 'patientName' },
                 { header: 'Dịch vụ', accessor: order => <>{order.items.filter(item => item.status !== 'Cancelled').map(item => <div key={item.id}>{item.serviceName}</div>)}{order.items.some(item => item.result?.hasCriticalValue) && <Tag className={styles.critical}>Có giá trị nguy hiểm</Tag>}</> },
