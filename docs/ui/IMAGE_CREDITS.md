@@ -35,3 +35,8 @@ Người trong ảnh không phải bác sĩ hay nhân viên của phòng khám; 
 | `quy-trinh/don-thuoc.webp` | Bước 4: đơn thuốc | https://unsplash.com/photos/8WYkI3cEZm8 | Vitaly Gariev | Unsplash |
 | `tai-khoan/dang-nhap.webp` | Đăng nhập | https://www.pexels.com/photo/19921278/ | Wutthichai Charoenburi | Pexels |
 | `tai-khoan/dang-ky.webp` | Đăng ký | https://www.pexels.com/photo/4266934/ | Cedric Fauntleroy | Pexels |
+| `trang-thai/lich-hen.webp` | Rỗng: lịch hẹn | https://www.pexels.com/photo/9259472/ | Jan van der Wolf | Pexels |
+| `trang-thai/ket-qua.webp` | Rỗng: kết quả | https://www.pexels.com/photo/8442367/ | Pavel Danilyuk | Pexels |
+| `trang-thai/don-thuoc.webp` | Rỗng: đơn thuốc | https://www.pexels.com/photo/7195122/ | Karola G (kaboompics) | Pexels |
+| `trang-thai/goi-kham.webp` | Rỗng: gói khám | https://www.pexels.com/photo/7108351/ | Pavel Danilyuk | Pexels |
+| `trang-thai/tai-kham.webp` | Rỗng: tái khám | https://www.pexels.com/photo/7108320/ | Pavel Danilyuk | Pexels |

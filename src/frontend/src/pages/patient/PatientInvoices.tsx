@@ -7,6 +7,7 @@ import { ExpiryBadge } from '../../components/common/ExpiryBadge';
 import { InvoiceStatus } from '../../types';
 import { InvoiceReceiptModal } from '../../components/billing/InvoiceReceiptModal';
 import { useDialog } from '../../contexts/DialogContext';
+import { Breadcrumb } from '../../components/Breadcrumb';
 import { PageHeader } from '../../components/common/PageHeader';
 import { DataTable } from '../../components/common/DataTable';
 import { StatusBadge } from '../../components/common/StatusBadge';
@@ -49,11 +50,12 @@ export const PatientInvoices: React.FC = () => {
     };
     const statusBadge = (status: InvoiceStatus) => <StatusBadge status={status === InvoiceStatus.Paid ? 'Paid' : status === InvoiceStatus.Unpaid ? 'Unpaid' : 'Cancelled'} label={status === InvoiceStatus.Paid ? 'Đã thanh toán' : status === InvoiceStatus.Unpaid ? 'Chờ thanh toán' : 'Đã hủy'} />;
     return <div className={styles.page}>
+        <Breadcrumb items={[{ label: 'Trang chủ', path: '/patient' }, { label: 'Hóa đơn' }]} />
         <PageHeader title="Hóa đơn của tôi"  actions={<Button onClick={fetchInvoices} loading={loading} icon={<RefreshCw size={18} />}>Làm mới</Button>} />
         <Alert type="info" showIcon title={<div><strong>Hướng dẫn thanh toán:</strong> Quý khách vui lòng xuất trình mã hóa đơn hoặc số điện thoại tại <strong>Quầy thu ngân / Lễ tân</strong> của phòng khám để hoàn tất thanh toán bằng Tiền mặt hoặc Chuyển khoản ngân hàng.</div>} />
         <div className={styles.filters}><div className={styles.statusFilterScroll}><Segmented value={statusFilter ?? 'all'} options={[{ label: 'Tất cả hóa đơn', value: 'all' }, { label: 'Chờ thanh toán', value: InvoiceStatus.Unpaid }, { label: 'Đã thanh toán', value: InvoiceStatus.Paid }, { label: 'Đã hủy', value: InvoiceStatus.Cancelled }]} onChange={value => { setStatusFilter(value === 'all' ? undefined : value as InvoiceStatus); setPage(1); }} /></div><span>Tổng số: <strong>{totalItems}</strong> hóa đơn</span></div>
         {loading ? <LoadingState message="Đang tải hóa đơn của bạn..." /> : error ? <InlineError message={error} onRetry={fetchInvoices} /> : invoices.length === 0 ? <EmptyState title="Chưa có hóa đơn nào" description="Hóa đơn sẽ tự động xuất hiện khi bác sĩ hoàn thành lượt khám hoặc bạn đăng ký gói khám sức khỏe." /> : <>
-            <DataTable data={invoices} keyExtractor={invoice => invoice.id} columns={[
+            <DataTable stackOnMobile data={invoices} keyExtractor={invoice => invoice.id} columns={[
                 { header: 'Mã hóa đơn', accessor: invoice => <strong>{invoice.invoiceCode}</strong> },
                 { header: 'Nguồn dịch vụ', accessor: invoice => <div>{invoice.sourceTypeName}<div className={styles.reference}>Mã tham chiếu: {invoice.appointmentCode || invoice.registrationCode || 'N/A'}</div></div> },
                 { header: 'Số tiền', accessor: invoice => formatVndCurrency(invoice.totalAmount) },

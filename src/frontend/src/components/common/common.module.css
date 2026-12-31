@@ -85,6 +85,44 @@
     white-space: nowrap;
 }
 
+/* Màn hẹp: mỗi dòng thành một khối nhãn–giá trị để không phải cuộn ngang mới đọc đủ. */
+@media screen and (max-width: 640px) {
+    .stackedTable :global(.ant-table-thead) {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .stackedTable :global(.ant-table-tbody > tr.ant-table-row) {
+        display: block;
+        padding: var(--cc-space-sm) 0;
+        border-bottom: 1px solid var(--cc-color-border);
+    }
+
+    .stackedTable :global(.ant-table-tbody > tr.ant-table-row:last-child) {
+        border-bottom: 0;
+    }
+
+    .stackedTable :global(.ant-table-tbody > tr.ant-table-row > td.ant-table-cell) {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--cc-space-md);
+        padding: var(--cc-space-xxs) var(--cc-space-md);
+        border: 0;
+        text-align: right;
+        overflow-wrap: anywhere;
+    }
+
+    .stackedTable :global(td.ant-table-cell)::before {
+        content: attr(data-label);
+        flex-shrink: 0;
+        color: var(--cc-color-text-secondary);
+        text-align: left;
+    }
+}
+
 .dataTableClickableRow {
     cursor: pointer;
 }
@@ -110,6 +148,62 @@
 
 .emptyAction {
     margin-top: var(--cc-space-sm);
+}
+
+.emptyWithPhoto {
+    display: grid;
+    grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+    grid-auto-rows: min-content;
+    align-content: center;
+    column-gap: var(--cc-space-xl);
+    justify-items: start;
+    padding: var(--cc-space-lg);
+    text-align: left;
+    background: var(--cc-color-bg-container);
+    border: 1px solid var(--cc-color-border);
+    border-radius: var(--cc-radius-md);
+}
+
+.emptyPhoto {
+    grid-row: 1 / span 4;
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: var(--cc-radius-sm);
+}
+
+.emptyWithPhoto > :not(.emptyPhoto) {
+    grid-column: 2;
+}
+
+.emptyWithPhoto > .emptyTitle:global(.ant-typography) {
+    align-self: end;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--cc-color-text-dark);
+}
+
+.emptyWithPhoto > .emptyDescription:global(.ant-typography) {
+    font-size: 1rem;
+}
+
+@media (max-width: 640px) {
+    .emptyWithPhoto {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: var(--cc-space-xs);
+        padding: var(--cc-space-md);
+    }
+
+    .emptyPhoto {
+        grid-row: auto;
+        aspect-ratio: 16 / 9;
+    }
+
+    .emptyWithPhoto > :not(.emptyPhoto) {
+        grid-column: 1;
+    }
 }
 
 /* LoadingState */

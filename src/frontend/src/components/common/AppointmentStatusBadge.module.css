@@ -20,8 +20,9 @@
 }
 
 :global(.ant-tag).green {
-    background-color: var(--cc-color-success);
-    color: var(--cc-color-text-dark);
+    background-color: var(--cc-color-success-bg);
+    color: var(--cc-color-success);
+    border-color: var(--cc-color-success);
 }
 
 :global(.ant-tag).gray {

@@ -8,15 +8,18 @@ interface EmptyStateProps {
     title: string;
     description?: string;
     action?: React.ReactNode;
+    photo?: { src: string; alt: string };
 }
 
 export const EmptyState: React.FC<EmptyStateProps> = ({
     title,
     description,
-    action
+    action,
+    photo
 }) => {
     return (
-        <div className={styles.emptyState} data-testid="empty-state">
+        <div className={photo ? `${styles.emptyState} ${styles.emptyWithPhoto}` : styles.emptyState} data-testid="empty-state">
+            {photo && <img src={photo.src} alt={photo.alt} width={640} height={480} loading="lazy" className={styles.emptyPhoto} />}
             <Typography.Text type="secondary" className={styles.emptyTitle}>{title}</Typography.Text>
             {description && (
                 <Typography.Text type="secondary" className={styles.emptyDescription}>
