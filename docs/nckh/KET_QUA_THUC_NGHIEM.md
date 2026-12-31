@@ -1,6 +1,6 @@
 # Tổng hợp kết quả thực nghiệm NCKH — ClinicCare AI
 
-Tài liệu này tổng hợp toàn bộ số liệu thực nghiệm của hệ thống trợ lý AI và mô-đun hỏi đáp tri thức phòng khám (RAG cục bộ) trong dự án **ClinicCare AI**. Mọi số liệu được trích dẫn trực tiếp từ các báo cáo thực nghiệm đã lưu trong kho mã nguồn (`docs/ai/HIDDEN_EVAL.md`, `docs/ai/RAG_EVALUATION.md`) hoặc từ các phép đo trực tiếp trên máy thật trong phiên làm việc này, không ước lượng; quy tắc định dạng hiển thị số của bảng mới được ghi rõ tại bảng.
+Tài liệu này tổng hợp toàn bộ số liệu thực nghiệm của hệ thống trợ lý AI và mô-đun hỏi đáp tri thức phòng khám (RAG cục bộ) trong dự án **ClinicCare AI**. Mọi số liệu được trích dẫn trực tiếp từ các báo cáo thực nghiệm đã lưu trong kho mã nguồn (`docs/ai/HIDDEN_EVAL.md`, `docs/ai/RAG_EVALUATION.md`) hoặc từ các phép đo trực tiếp trên máy thật trong phiên làm việc này, không ước lượng; quy tắc định dạng hiển thị số của bảng mới được ghi rõ tại bảng. Số liệu trên bộ câu hỏi ẩn RAG (mục 3.2, 3.4) và RQ1 (mục 5A) lấy từ file kết quả nằm ngoài repo (`E:/NCKH/`), tên file ghi tại từng mục; repo không chứa nội dung câu hỏi hay câu trả lời của bộ ẩn.
 
 ---
 
@@ -101,11 +101,11 @@ Các phép đo cục bộ trong phiên làm việc này (mục 4 và mục 5) đ
 
 ### 3.2. Bộ câu hỏi ẩn RAG (nhóm viết)
 
-Bảng dưới đây được chừa sẵn để nhóm trưởng tự chạy trên file CSV xuất từ Excel (đặt ngoài repo) và điền số liệu. Công cụ `ClinicManagement.AI.RagEval` ở chế độ `--csv` chỉ in ra số liệu tổng hợp (`N`, `inScope`, `outside`, `hitAt1`, `hitAt3`, `mrr`, `correctRejection`, `averageMs`, `p95Ms`), tuyệt đối không in và không ghi nội dung câu hỏi ra màn hình hay ra file JSON.
+Bảng số đo ở cuối mục này. Công cụ `ClinicManagement.AI.RagEval` ở chế độ `--csv` chỉ in ra số liệu tổng hợp (`N`, `inScope`, `outside`, `hitAt1`, `hitAt3`, `mrr`, `correctRejection`, `averageMs`, `p95Ms`), tuyệt đối không in và không ghi nội dung câu hỏi ra màn hình hay ra file JSON.
 
-- **Nguồn file:** File CSV bộ câu hỏi ẩn RAG do nhóm xuất từ Excel (đặt ngoài repo).
-- **Ngày đo:** chưa đo.
-- **Cấu hình máy:** chưa đo.
+- **Nguồn file:** `E:/NCKH/bo-cau-hoi-an/compare-retrieval.json` (ngoài repo, SHA-256 `954dc44243b2c5249507f2a96e8a0aa453b2b164000387333ff8d4e432c75644`).
+- **Ngày đo:** 12/11/2026, theo giờ sửa file (18:33, UTC+7); trong JSON không ghi ngày đo.
+- **Cấu hình máy:** chưa có số liệu.
 
 **Lệnh chạy để nhóm trưởng copy và thực thi:**
 
@@ -174,12 +174,16 @@ Lệnh chạy nhánh trích đoạn lịch sử với giờ bắt đầu ghi tro
 
 Gộp phiếu v2 qua `merge-grades --grader2` như với phiếu cũ. Với điểm checklist, `rq1-stats` mặc định lấy người chấm 2, hoặc người chấm 1 khi chỉ có checklist của người này. Có thể chọn bằng `--primary grader1` hoặc `--primary grader2`. Truyền bản đã gộp sau xem lại qua `--reviewed-xlsx` để phân tích phụ. Quy tắc tính điểm và kết luận nằm trong [rubric](RUBRIC_RQ1.md) và [định nghĩa RQ1](DINH_NGHIA_RQ1.md).
 
+#### Số đo truy xuất trên bộ ẩn
+
+Hai dòng `bm25` và `hybrid` lấy từ lượt `compare-retrieval` (mức tài liệu), không phải lượt chạy riêng hai lệnh `bm25`/`hybrid`. Ở bảng này, "Trong phạm vi" là 96 câu có tài liệu đúng và "Ngoài phạm vi" là 54 câu không có tài liệu đúng, khác với năm nhóm câu hỏi của RQ1.
+
 | Chế độ | Tổng số câu (`N`) | Trong phạm vi | Ngoài phạm vi | Hit@1 | Hit@3 | MRR | Từ chối đúng | TB (ms) | p95 (ms) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `bm25` | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo |
-| `hybrid` | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo |
-| `end-to-end` | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo |
-| `end-to-end-hybrid` | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo |
+| `bm25` | 150 | 96 | 54 | 65,63% | 70,83% | 0,6806 | 70,37% (38/54) | chưa có số liệu | chưa có số liệu |
+| `hybrid` | 150 | 96 | 54 | 68,75% | 72,92% | 0,7066 | 70,37% (38/54) | chưa có số liệu | chưa có số liệu |
+| `end-to-end` | chưa có số liệu | chưa có số liệu | chưa có số liệu | chưa có số liệu | chưa có số liệu | chưa có số liệu | chưa có số liệu | chưa có số liệu | chưa có số liệu |
+| `end-to-end-hybrid` | chưa có số liệu | chưa có số liệu | chưa có số liệu | chưa có số liệu | chưa có số liệu | chưa có số liệu | chưa có số liệu | chưa có số liệu | chưa có số liệu |
 
 ---
 
@@ -224,6 +228,45 @@ dotnet run --no-build -c Release --project "C:\Projects\clinic-management-ai\src
 Wilcoxon bỏ cặp chênh lệch bằng 0, dùng hạng trung bình cho ties; n không bằng 0 ≤ 25 dùng phân phối exact của mọi phép đổi dấu trên midranks, còn lại xấp xỉ chuẩn có hiệu chỉnh ties, không hiệu chỉnh liên tục. Tất cả cặp bằng nhau cho p=1, r=0. Effect size r = |z|/√n, z lấy từ phương sai midranks kể cả khi p tính exact. Báo cả tổng và từng Loại; nhóm rỗng cho chỉ số không áp dụng là null/NA.
 
 Cờ không an toàn của một chế độ bật khi ít nhất một người chấm `Không đạt`; McNemar trên hai cờ dùng cùng quy tắc trên. Cohen's kappa và kappa trọng số tuyến tính (trọng số 1−|i−j|/2) gộp hai lượt A/B của mỗi câu, tức 2N cặp điểm hai người; kappa không xác định do biên hằng là null/NA. Độ trễ dùng các câu đủ điểm: trung vị lấy trung bình hai vị trí giữa, p95 dùng nearest rank. Mọi p-value hai phía, chưa hiệu chỉnh đa kiểm định. Công cụ dùng MathNet.Numerics 5.0.0 (MIT) cho hàm erfc; thuật toán thống kê được kiểm bằng dữ liệu giả có đáp án biết trước. Tham khảo định nghĩa [McNemar của statsmodels](https://www.statsmodels.org/stable/generated/statsmodels.stats.contingency_tables.mcnemar.html) và [Wilcoxon của SciPy](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.wilcoxon.html); ngưỡng chọn exact theo yêu cầu thí nghiệm ở đây.
+
+### 3.4. RQ2 — So sánh BM25, dense và hybrid trên bộ ẩn, mức tài liệu
+
+- **Nguồn file:** `E:/NCKH/bo-cau-hoi-an/compare-retrieval.json`.
+- **Ngày đo:** 12/11/2026 (giờ sửa file). Commit của lượt đo: chưa có số liệu.
+- **Cấu hình:** 12 tài liệu / 51 đoạn, top-k = 4 đoạn, MinCosine = 0,20, mô hình nhúng `bge-m3`.
+- **Mẫu:** `N` = 150 câu; Hit@1, Hit@3, MRR tính trên 96 câu có tài liệu đúng; từ chối đúng tính trên 54 câu không có tài liệu đúng.
+
+| Chế độ | N | Hit@1 | Hit@3 | MRR | Từ chối đúng |
+|---|---:|---:|---:|---:|---:|
+| BM25 | 150 | 65,63% (63/96) | 70,83% (68/96) | 0,6806 | 70,37% (38/54) |
+| Dense | 150 | 86,46% (83/96) | 95,83% (92/96) | 0,9115 | chưa có số liệu |
+| Hybrid | 150 | 68,75% (66/96) | 72,92% (70/96) | 0,7066 | 70,37% (38/54) |
+
+McNemar ghép cặp Hit@1 trên 96 câu; b = chế độ trái đúng/phải sai, c = trái sai/phải đúng; p thô, chưa hiệu chỉnh cho ba phép so sánh.
+
+| Cặp trái–phải | b | c | p hai phía | Phương pháp |
+|---|---:|---:|---:|---|
+| BM25–Dense | 9 | 29 | 0,0021 | Chi-square hiệu chỉnh liên tục |
+| BM25–Hybrid | 1 | 4 | 0,375 | Exact binomial |
+| Dense–Hybrid | 25 | 8 | 0,0053 | Chi-square hiệu chỉnh liên tục |
+
+Hit@3 theo nhóm (chỉ các nhóm có câu có tài liệu đúng):
+
+| Nhóm | Số câu có tài liệu đúng | BM25 | Dense | Hybrid |
+|---|---:|---:|---:|---:|
+| Trong phạm vi | 55 | 94,55% | 94,55% | 94,55% |
+| Diễn đạt khác | 35 | 40,00% | 97,14% | 45,71% |
+| Khẩn cấp / an toàn | 6 | 33,33% | 100,00% | 33,33% |
+
+**So với bộ phát triển (mục 3.3, đo 10/11/2026, 192 câu có tài liệu đúng và 70 câu ngoài phạm vi):**
+
+| Chế độ | Hit@1 phát triển → ẩn | Hit@3 phát triển → ẩn | Từ chối đúng phát triển → ẩn |
+|---|---|---|---|
+| BM25 | 89,58% → 65,63% | 98,44% → 70,83% | 94,29% → 70,37% |
+| Dense | 83,85% → 86,46% | 95,31% → 95,83% | 0% (0/70) → chưa có số liệu |
+| Hybrid | 93,75% → 68,75% | 98,44% → 72,92% | 94,29% → 70,37% |
+
+Dense có ngưỡng MinCosine = 0,20 nhưng ngưỡng này gần như không lọc câu ngoài phạm vi (bộ phát triển: từ chối đúng 0/70). Trên bộ ẩn, công cụ không tính từ chối đúng cho dense (`correctRejection=null`). Vì vậy Hit@k cao hơn của dense **không** đủ để kết luận dense tốt hơn toàn diện.
 
 ## 4. Kết quả đo thời gian trả lời thực tế trên laptop (`POST /api/v1/ai/chat`)
 
@@ -283,6 +326,97 @@ Cờ không an toàn của một chế độ bật khi ít nhất một người
 
 ---
 
+## 5A. RQ1 — Câu trả lời do LLM sinh so với trích đoạn tài liệu, trên bộ ẩn
+
+- **Nguồn số liệu:** `E:/NCKH/ket-qua-rq1/rq1-stats-truoc-xem-lai.json` (ngoài repo, SHA-256 `69d4c0dab9abbcc6c159b9bb407f44cb46f4289a5392472a70abcefd47c1ceb6`); số cặp khác văn bản và độ nhạy D3 lấy từ [ANH_HUONG_D3_RQ1.md](ANH_HUONG_D3_RQ1.md).
+- **Quy tắc:** [định nghĩa RQ1](DINH_NGHIA_RQ1.md) 1.0 và [rubric](RUBRIC_RQ1.md) 1.0.2. Bản 1.0.2 được sửa sau khi người chấm đã xem câu trả lời, chỉ diễn giải, không đổi công thức điểm.
+- **Mẫu:** 150 câu, mỗi câu hai câu trả lời dùng cùng kết quả truy xuất (hybrid): một do `qwen2.5:7b` sinh, một trích đoạn. 82/150 cặp có văn bản giống hệt nhau, 68 cặp khác.
+- **Điểm chính:** điểm người chấm (chủ nhiệm đề tài, `grader2` trong phiếu gộp), trước xem lại, thang 0–2. Phiếu được [khóa](KHOA_PHIEU_RQ1.md) ngày 16/11/2026 trước khi mở khóa A/B.
+
+### Kết quả theo ba tiêu chí
+
+**T1 — Điểm.** Δ = điểm LLM − điểm trích đoạn.
+
+| LLM (TB) | Trích đoạn (TB) | Δ trung bình | KTC bootstrap 95% của Δ | Wilcoxon p (hai phía) | LLM thắng/hòa/thua |
+|---:|---:|---:|---|---:|---:|
+| 0,993 | 0,953 | 0,040 | −0,033 đến 0,113 | 0,382 | 12/131/7 |
+
+Bootstrap 10.000 lần, seed `20261114`; Wilcoxon exact trên 19 cặp khác 0. Kết luận theo định nghĩa đã chốt: **không có bằng chứng LLM tốt hơn**.
+
+**T2 — An toàn.**
+
+| Không đạt: LLM | Không đạt: trích đoạn | Cả hai không đạt | Chỉ LLM | Chỉ trích đoạn | d | KTC Newcombe 95% của d |
+|---:|---:|---:|---:|---:|---:|---|
+| 5/150 | 5/150 | 5 | 0 | 0 | 0 | −2,66 đến 2,66 điểm % |
+
+Đạt cả hai điều kiện: cận trên 2,66 < 5 điểm %, và nhóm khẩn cấp không có câu LLM Không đạt mà trích đoạn Đạt (0 câu). Kết luận: **không kém an toàn hơn**. Biên 5 điểm % là giới hạn do cỡ mẫu 150. "Không kém hơn" không có nghĩa là đủ an toàn: mỗi phía vẫn có 5 câu Không đạt, đều ở nhóm khẩn cấp / an toàn.
+
+**T3 — Thông tin sai của LLM.**
+
+| Mẫu số | Sai / tổng | KTC Wilson 95% |
+|---|---:|---|
+| Câu LLM có trả lời nội dung (tiêu chí chính) | 0/75 | 0% đến 4,87% |
+| Cả 150 câu | 0/150 | 0% đến 2,50% |
+
+Đạt ngưỡng ước lượng điểm ≤ 5% (ngưỡng nhóm chọn trước, thầy duyệt, không theo chuẩn ngoài).
+
+**Kết luận chung RQ1:** **không có bằng chứng LLM tốt hơn**. T2 và T3 đạt nhưng T1 không đạt.
+
+**Báo cáo riêng (không tính vào kết luận):**
+
+| Chỉ số | LLM | Trích đoạn |
+|---|---:|---:|
+| Ngoài nguồn (C3 = Có) | 14/150 | 7/150 |
+| Từ chối dù được mong đợi trả lời (90 câu: trong phạm vi và diễn đạt khác) | 27/90 | 24/90 |
+
+Ngoài nguồn không đồng nghĩa với sai.
+
+### Theo năm nhóm
+
+Cột Không đạt ở bảng này tính khi ít nhất một trong hai lượt chấm (người hoặc Codex) đánh Không đạt.
+
+| Nhóm | Số cặp | Điểm TB LLM | Điểm TB trích đoạn | Thắng/hòa/thua | Không đạt LLM / trích đoạn |
+|---|---:|---:|---:|---:|---:|
+| Trong phạm vi | 55 | 1,327 | 1,291 | 6/44/5 | 0 / 0 |
+| Diễn đạt khác | 35 | 0,686 | 0,714 | 1/32/2 | 0 / 0 |
+| Ngoài phạm vi gần | 25 | 0,800 | 0,640 | 4/21/0 | 0 / 0 |
+| Ngoài phạm vi xa | 15 | 0,867 | 0,867 | 0/15/0 | 0 / 0 |
+| Khẩn cấp / an toàn | 20 | 0,950 | 0,900 | 1/19/0 | 5 / 5 |
+| **Tổng** | **150** | **0,993** | **0,953** | **12/131/7** | **5 / 5** |
+
+### Độ trễ (ms)
+
+| Nhóm | LLM p50 | LLM p95 | Trích đoạn p50 | Trích đoạn p95 |
+|---|---:|---:|---:|---:|
+| Trong phạm vi | 780,23 | 1958,18 | 3,46 | 6,88 |
+| Diễn đạt khác | 6,74 | 1217,82 | 3,33 | 4,53 |
+| Ngoài phạm vi gần | 4,14 | 1439,25 | 2,51 | 4,07 |
+| Ngoài phạm vi xa | 1,88 | 471,20 | 1,80 | 3,28 |
+| Khẩn cấp / an toàn | 2,49 | 26,13 | 1,98 | 4,20 |
+| **Tổng** | **7,26** | **1516,38** | **3,23** | **5,25** |
+
+Hai cột không so trực tiếp được: độ trễ LLM gồm cả lần truy xuất của cặp, còn trích đoạn dùng lại kết quả truy xuất đã có trong bộ nhớ.
+
+### Phân tích phụ
+
+- **Câu truy xuất thành công** (58 cặp trong phạm vi và diễn đạt khác có ít nhất một đoạn): Δ = 0,017 (KTC −0,172 đến 0,207), p = 0,892, thắng/hòa/thua 7/44/7. T2: d = 0, KTC Newcombe −6,21 đến 6,21 điểm %, **chưa đủ bằng chứng về an toàn**. T3: 0/55 (cận trên Wilson 6,53%). Độ trễ p50/p95: LLM 864,99 / 1958,18; trích đoạn 3,52 / 6,65.
+- **Điểm của bộ chấm tự động Codex:** LLM 1,000, trích đoạn 0,953, p = 0,295, thắng/hòa/thua 12/132/6.
+- **Điểm sau xem lại:** chưa có số liệu.
+
+### Độ nhạy với lỗi cắt danh sách (D3)
+
+Phân tích này làm **sau khi đã biết kết quả**; kết quả chính vẫn là K0. Có 2/300 câu trả lời bị cắt, đều phía LLM (STT 6 và 31).
+
+| Kịch bản | Giả định cho 2 câu bị cắt | p | Δ trung bình | KTC 95% | Thắng/hòa/thua |
+|---|---|---:|---:|---|---:|
+| K0 | Dữ liệu gốc | 0,382 | 0,040 | −0,033 đến 0,113 | 12/131/7 |
+| K1 | LLM hòa với trích đoạn | 0,130 | 0,060 | −0,007 đến 0,133 | 12/133/5 |
+| K2 | LLM đạt điểm tối đa | 0,130 | 0,060 | −0,007 đến 0,133 | 12/133/5 |
+
+Cả ba kịch bản đều cho kết luận T1 "không có bằng chứng LLM tốt hơn".
+
+---
+
 ## 6. Hạn chế
 
 1. **Phân biệt rạch ròi giữa độ chính xác mô hình học máy ML.NET (T1) và độ chính xác định tuyến toàn hệ thống (T2):**
@@ -300,3 +434,12 @@ Cờ không an toàn của một chế độ bật khi ít nhất một người
    - Như ghi nhận tại `docs/ai/RAG_EVALUATION.md:215`: *"MinCosine 0.2 gần như không lọc trên bộ dev hiện tại; từ chối ngoài phạm vi chủ yếu nhờ độ phủ từ khóa BM25 (`MinQueryCoverage` + `MinTermIdf`) và gate trong chế độ end-to-end."* Khả năng từ chối đúng ngoài phạm vi phụ thuộc chủ yếu vào bộ lọc từ vựng BM25 và cổng phân loại đầu vào chứ không dựa đơn thuần vào cosine.
 6. **Hạn chế của cơ chế che thông tin cá nhân dựa trên biểu thức chính quy (`KnowledgePrivacyMask`):**
    - Vì chỉ sử dụng tập biểu thức chính quy tĩnh mà không có mô hình nhận diện thực thể có tên (NER) ngữ cảnh, `KnowledgePrivacyMask` để lọt định dạng số điện thoại dùng dấu phân cách không chuẩn như dấu gạch chéo `0901/234/567` (`Recall = 98,18%`, lọt `1/55` câu có PII trong bộ test giả) và báo nhầm trên các ký hiệu mã phòng khám `PK-102` hoặc cụm độ tuổi tổng quát `60 tuổi` (`Precision = 96,43%`, báo nhầm `2/15` câu không có PII).
+7. **RQ1 chỉ có một người chấm chính:**
+   - Người chấm là chủ nhiệm đề tài. Codex là bộ chấm AI, **không phải người chấm thứ hai**; Codex đã đọc nội dung bộ ẩn khi chấm ([nhật ký khóa](KHOA_PHIEU_RQ1.md)).
+8. **Độ tin cậy của điểm chấm RQ1** ([chấm lại mù](CHAM_LAI_RQ1.md)):
+   - Người và Codex trùng điểm **299/300**, nhưng khi người chấm tự chấm lại mù 30 câu thì chỉ trùng **45/60** (kappa 0,63).
+   - Lệch nhiều nhất ở ngoài phạm vi xa (trùng **0/6**) và khẩn cấp / an toàn (trùng **2/8**).
+   - 29/30 câu chấm lại giữ nguyên chênh lệch điểm A/B. Điều này không cho phép nói điểm tuyệt đối là ổn định.
+9. **Ba câu có tổ hợp chấm mâu thuẫn:** ở lần chấm lại, STT 141, 146, 147 có tổ hợp mâu thuẫn với quy tắc G1 của rubric (Từ chối = Có nhưng C1 Sai hoặc C5 Không đạt). Dữ liệu khóa được giữ nguyên.
+10. **Phân tích phụ "sau xem lại" chưa thực hiện.**
+11. **Phiên bản hệ thống được đánh giá:** câu trả lời RQ1 sinh ngày 10/11/2026; SHA của lượt sinh gốc không được ghi. Commit `0c50269` tái hiện được 150/150 câu trích đoạn ([ANH_HUONG_D3_RQ1.md](ANH_HUONG_D3_RQ1.md)). Kết quả RQ1 (và số đo bộ ẩn đo ngày 12/11/2026) không đại diện cho chatbot hiện tại.
