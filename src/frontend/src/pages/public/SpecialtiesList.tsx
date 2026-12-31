@@ -93,6 +93,7 @@ export const SpecialtiesList: React.FC = () => {
                             <img className={styles.cardPhoto} src={specialtyImage(spec.specialtyName).src} alt={specialtyImage(spec.specialtyName).alt} width={800} height={600} loading="lazy" />
                             <h2 className={styles.cardTitle}>{spec.specialtyName}</h2>
                             {spec.description && <p className={styles.cardDesc}>{spec.description}</p>}
+                            {spec.aiEnabled && <span className={styles.aiHint}>Trợ lý AI có thể gợi ý khoa này</span>}
                             <div className={styles.cardFooter}>
                                 <Link to={`/specialties/${spec.id}`} className={styles.cardActionLink}>Xem chi tiết</Link>
                                 <Link to={`/patient/book?specialtyId=${spec.id}`} className={styles.cardActionLink}>Đặt lịch</Link>

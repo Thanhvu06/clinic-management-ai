@@ -138,6 +138,9 @@ export const DoctorDashboard: React.FC = () => {
 
     const currentShift = dashboardData?.currentShift;
     const nextPatient = dashboardData?.nextPatient;
+    const patientInRoom = Boolean(nextPatient && isConsultationInProgress(nextPatient.status));
+    const patientHeading = patientInRoom ? 'Đang khám' : 'Bệnh nhân tiếp theo';
+    const nextPatientStatus = nextPatient ? getVisitStatusLabel(nextPatient.status) : undefined;
     const queue: DoctorQueueItemDto[] = dashboardData?.todayQueue || (dashboardData as any)?.queue || [];
     const upcoming = dashboardData?.upcomingAppointments || [];
 
@@ -299,8 +302,8 @@ export const DoctorDashboard: React.FC = () => {
                 <Flex justify="space-between" align="center" wrap gap="middle">
                     <div className={styles.spacing1}>
                         <Flex align="center" gap="small" className={styles.spacing2}>
-                            <h2 className={styles.nextPatientTag}>Bệnh nhân tiếp theo</h2>
-                            {nextPatient && <AppointmentStatusBadge status={nextPatient.status} label={getVisitStatusLabel(nextPatient.status)} />}
+                            <h2 className={styles.nextPatientTag}>{patientHeading}</h2>
+                            {nextPatient && nextPatientStatus !== patientHeading && <AppointmentStatusBadge status={nextPatient.status} label={nextPatientStatus} />}
                         </Flex>
 
                         {nextPatient ? (
@@ -351,7 +354,7 @@ export const DoctorDashboard: React.FC = () => {
                                 </Button>
                             )}
 
-                            {isConsultationInProgress(nextPatient.status) && (
+                            {patientInRoom && (
                                 <Button
                                     type="primary"
                                     icon={<ArrowRight size={16} />}

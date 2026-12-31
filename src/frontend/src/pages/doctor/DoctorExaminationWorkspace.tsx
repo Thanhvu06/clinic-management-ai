@@ -7,6 +7,7 @@ import { getApiErrorMessage } from '../../utils/apiError';
 import { toLocalDateString, formatDateOnly, formatDisplayDate } from '../../utils/formatters';
 import { PrescriptionSafetyPanel } from '../../components/prescriptions/PrescriptionSafetyPanel';
 import { Icd10CodeInput } from '../../components/diagnoses/Icd10CodeInput';
+import { lockedPlaceholder } from '../../utils/lockedPlaceholder';
 import { usePrescriptionSafety } from '../../hooks/usePrescriptionSafety';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
@@ -915,7 +916,7 @@ const DoctorExaminationContent: React.FC = () => {
                                     type="text"
                                     value={chiefComplaint}
                                     onChange={(e) => setChiefComplaint(e.target.value)}
-                                    placeholder="Ví dụ: Đau đầu, sốt nhẹ 2 ngày nay..."
+                                    placeholder={lockedPlaceholder(isCompleted, 'Ví dụ: Đau đầu, sốt nhẹ 2 ngày nay...')}
                                     className={[tabStyles.formControl].join(' ')}
                                 />
                             </Form.Item>
@@ -932,7 +933,7 @@ const DoctorExaminationContent: React.FC = () => {
                                             type="text"
                                             value={diagnosis}
                                             onChange={(e) => setDiagnosis(e.target.value)}
-                                            placeholder="Ví dụ: Viêm họng cấp / Tăng huyết áp độ 1..."
+                                            placeholder={lockedPlaceholder(isCompleted, 'Ví dụ: Viêm họng cấp / Tăng huyết áp độ 1...')}
                                             required
                                             className={[tabStyles.formControl].join(' ')}
                                         />
@@ -956,7 +957,6 @@ const DoctorExaminationContent: React.FC = () => {
                                 </Col>
                             </Row></Col>
                     </Row>
-
                     <Form.Item className={tabStyles.formField}>
                         <label className={tabStyles.fieldLabel}>
                             Khám thực thể & Bệnh sử lâm sàng
@@ -965,7 +965,7 @@ const DoctorExaminationContent: React.FC = () => {
                             value={clinicalFindings}
                             onChange={(e) => setClinicalFindings(e.target.value)}
                             rows={4}
-                            placeholder="Ghi nhận các triệu chứng cơ năng, thực thể: họng đỏ, không có giả mạc, tim phổi bình thường..."
+                            placeholder={lockedPlaceholder(isCompleted, 'Ghi nhận các triệu chứng cơ năng, thực thể: họng đỏ, không có giả mạc, tim phổi bình thường...')}
                             className={[tabStyles.formControl].join(' ')}
                         />
                     </Form.Item>
@@ -978,7 +978,7 @@ const DoctorExaminationContent: React.FC = () => {
                             value={treatmentPlan}
                             onChange={(e) => setTreatmentPlan(e.target.value)}
                             rows={3}
-                            placeholder="Kế hoạch điều trị: Sử dụng kháng sinh, hạ sốt, uống nhiều nước ấm, nghỉ ngơi..."
+                            placeholder={lockedPlaceholder(isCompleted, 'Kế hoạch điều trị: Sử dụng kháng sinh, hạ sốt, uống nhiều nước ấm, nghỉ ngơi...')}
                             className={[tabStyles.formControl].join(' ')}
                         />
                     </Form.Item>
@@ -991,7 +991,7 @@ const DoctorExaminationContent: React.FC = () => {
                             value={summary}
                             onChange={(e) => setSummary(e.target.value)}
                             rows={3}
-                            placeholder="Tóm tắt chẩn đoán và tình trạng chung của bệnh nhân..."
+                            placeholder={lockedPlaceholder(isCompleted, 'Tóm tắt chẩn đoán và tình trạng chung của bệnh nhân...')}
                             required
                             className={[tabStyles.formControl].join(' ')}
                         />
@@ -1005,7 +1005,7 @@ const DoctorExaminationContent: React.FC = () => {
                             value={followUpInstruction}
                             onChange={(e) => setFollowUpInstruction(e.target.value)}
                             rows={2}
-                            placeholder="Tái khám sau 5 ngày nếu không thuyên giảm hoặc có biểu hiện sốt cao liên tục..."
+                            placeholder={lockedPlaceholder(isCompleted, 'Tái khám sau 5 ngày nếu không thuyên giảm hoặc có biểu hiện sốt cao liên tục...')}
                             className={[tabStyles.formControl].join(' ')}
                         />
                     </Form.Item>
@@ -1394,7 +1394,7 @@ const DoctorExaminationContent: React.FC = () => {
                             <PrescriptionSafetyPanel result={safety.result} loading={safety.loading} error={safety.error} onRetry={safety.retry} />
                             <PrescriptionStockNotice />
                             {prescriptionItems.length === 0 ? (
-                                <EmptyState icon={<Pill size={36} className={tabStyles.emptyStateIcon} />} title="Chưa có thuốc nào trong đơn." description="Sử dụng ô tìm kiếm phía trên để thêm thuốc vào đơn." />
+                                <EmptyState icon={<Pill size={36} className={tabStyles.emptyStateIcon} />} title="Chưa có thuốc nào trong đơn." description={isCompleted ? undefined : 'Sử dụng ô tìm kiếm phía trên để thêm thuốc vào đơn.'} />
                             ) : (
                                 <div className={tabStyles.prescriptionTable}>
                                     <div className={tabStyles.dataTableScroll}><DoctorPrescriptionTable prescriptionItems={prescriptionItems} dangerMedicineIds={dangerMedicineIds} setPrescriptionItems={setPrescriptionItems} /></div>
@@ -1409,7 +1409,7 @@ const DoctorExaminationContent: React.FC = () => {
                                     value={prescriptionNotes}
                                     onChange={(e) => setPrescriptionNotes(e.target.value)}
                                     rows={2}
-                                    placeholder="Lưu ý dị ứng hoặc hướng dẫn bảo quản thuốc..."
+                                    placeholder={lockedPlaceholder(isCompleted, 'Lưu ý dị ứng hoặc hướng dẫn bảo quản thuốc...')}
                                     className={[tabStyles.formControl].join(' ')}
                                 />
                             </Form.Item>

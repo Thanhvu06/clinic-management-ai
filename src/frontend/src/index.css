@@ -233,6 +233,24 @@ button:disabled {
   box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.15);
 }
 
+/* Ô bị khóa vẫn chứa dữ liệu cần đọc; màu disabled mặc định của antd nhạt hơn cả chữ gợi ý. */
+.ant-input[disabled][disabled],
+.ant-input-number-input[disabled][disabled],
+.ant-select.ant-select-disabled.ant-select-disabled,
+.ant-select.ant-select-disabled.ant-select-disabled .ant-select-content,
+:is(.form-input, .form-select, .form-textarea):disabled {
+  opacity: 1;
+  color: var(--cc-color-text-dark);
+  font-weight: 500;
+}
+
+.ant-input[disabled]::placeholder,
+.ant-input-number-input[disabled]::placeholder,
+.ant-select-disabled .ant-select-placeholder {
+  color: var(--cc-color-text-secondary);
+  font-weight: 400;
+}
+
 /* Badges */
 .badge {
   padding: 4px 10px;

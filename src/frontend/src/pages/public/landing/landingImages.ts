@@ -1,3 +1,5 @@
+import { matchesKeyword } from './matchesKeyword';
+
 const packageImages = [
     [['tổng quát'], 'goi-tong-quat'],
     [['tim mạch'], 'goi-tim-mach'],
@@ -9,7 +11,6 @@ const packageImages = [
 
 export function packageImage(name: string, imageUrl?: string | null): string | undefined {
     if (imageUrl?.trim()) return imageUrl;
-    const normalized = name.toLocaleLowerCase('vi-VN');
-    const match = packageImages.find(([keywords]) => keywords.some(keyword => normalized.includes(keyword)));
+    const match = packageImages.find(([keywords]) => matchesKeyword(name, keywords));
     return match ? `/images/landing/${match[1]}.webp` : undefined;
 }

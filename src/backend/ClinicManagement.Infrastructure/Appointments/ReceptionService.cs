@@ -169,6 +169,13 @@ public class ReceptionService : IReceptionService
             query = query.OrderByDescending(x => x.Appointment.AppointmentDate)
                          .ThenByDescending(x => x.Appointment.StartTime);
         }
+        else if (effectiveFilter == "today")
+        {
+            // Id breaks ties so equal start times cannot repeat or vanish between pages.
+            query = query.OrderBy(x => x.Appointment.Status == AppointmentStatus.Completed || x.Appointment.Status == AppointmentStatus.NoShow || x.Appointment.Status == AppointmentStatus.Cancelled ? 1 : 0)
+                         .ThenBy(x => x.Appointment.StartTime)
+                         .ThenBy(x => x.Appointment.Id);
+        }
         else
         {
             // Actionable today appointments appear FIRST on page 1

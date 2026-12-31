@@ -210,6 +210,12 @@
     line-height: normal;
 }
 
+.copilotSlot {
+    display: flex;
+    width: 40px;
+    height: 40px;
+}
+
 .currentDateBadge {
     display: flex;
     align-items: center;
@@ -240,8 +246,6 @@
 /* Content Area */
 .content {
     padding: var(--cc-content-padding);
-    /* Chừa chỗ cho nút Copilot nổi (48px + 24px cách đáy) để phần tử cuối trang không bị che. */
-    padding-bottom: calc(var(--cc-space-xl) * 4);
     width: 100%;
     max-width: 1560px;
     margin: 0 auto;
@@ -324,12 +328,13 @@
         background: none;
     }
 
-    .headerRight > :not(:first-child) { display: none; }
-    .headerRight > :first-child > button { color: var(--cc-color-bg-container); }
+    .headerRight { gap: var(--cc-space-xs); }
+    .headerRight .desktopOnly { display: none; }
+    .headerRight > div > button { color: var(--cc-color-bg-container); }
+    .copilotSlot.copilotSlot > button { border-color: transparent; background: transparent; }
 
     .content {
         padding: var(--cc-space-md);
-        padding-bottom: var(--cc-mobile-chat-clearance);
     }
 }
 

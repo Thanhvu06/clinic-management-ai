@@ -6,6 +6,6 @@
 }
 
 .editor:disabled button,
-.editor:disabled [class*="medicineSearchResults"] {
+.editor:disabled [class*="medicineSearchSection"] {
     display: none;
 }

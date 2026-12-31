@@ -23,7 +23,7 @@
 .medicineNumber { width: 100%; }
 .medicineCategorySelect { width: 100%; min-height: var(--cc-control-height); padding-inline: var(--cc-space-sm); border: 1px solid var(--cc-color-border); border-radius: var(--cc-radius-md); color: var(--cc-color-text); background: var(--cc-color-bg-container); font: inherit; }
 .medicineCategorySelect:focus-visible { outline: 2px solid var(--cc-color-primary); }
-.medicineCategorySelect:disabled { color: var(--cc-color-text-muted); background: var(--cc-color-bg-subtle); }
+.medicineCategorySelect:disabled { opacity: 1; color: var(--cc-color-text-dark); background: var(--cc-color-bg-subtle); }
 .medicineImageInput { width: 100%; color: var(--cc-color-text); font: inherit; }
 .medicineImageInput::file-selector-button { padding: var(--cc-space-xs) var(--cc-space-sm); margin-right: var(--cc-space-xs); border: 1px solid var(--cc-color-border); border-radius: var(--cc-radius-md); background: var(--cc-color-bg-container); color: var(--cc-color-text); font: inherit; cursor: pointer; }
 .medicineImagePreview { display: block; max-width: 180px; max-height: 160px; object-fit: contain; margin-bottom: var(--cc-space-sm); }

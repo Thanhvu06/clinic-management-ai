@@ -516,6 +516,12 @@
 }
 
 
+.aiHint {
+    margin-bottom: var(--cc-space-sm);
+    color: var(--cc-color-text-secondary);
+    font-size: 0.85rem;
+}
+
 .location {
     display: grid;
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);

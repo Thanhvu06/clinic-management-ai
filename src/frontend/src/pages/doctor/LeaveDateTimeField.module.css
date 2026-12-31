@@ -5,3 +5,8 @@
 .time {
     margin-top: var(--cc-space-sm);
 }
+
+/* Nút lịch cao hơn một dòng chữ nên sẽ đẩy ô nhập cao hơn các ô bên cạnh. */
+.openButton {
+    margin-block: calc(var(--cc-space-xs) * -1);
+}
