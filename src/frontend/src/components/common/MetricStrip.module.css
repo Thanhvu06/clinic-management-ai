@@ -1,7 +1,7 @@
 /* MetricStrip: một khối viền 1px, các ô ngăn bằng đường kẻ (nền khối hiện qua gap 1px). */
 .strip {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1px;
     background: var(--cc-color-border);
     border: 1px solid var(--cc-color-border);
@@ -89,13 +89,14 @@ button.cell {
     border-radius: var(--cc-radius-md);
 }
 
-@media (min-width: 576px) {
-    .strip {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+.strip > .cell:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+}
 
-    .strip > .cell:last-child:nth-child(odd) {
-        grid-column: 1 / -1;
+@media (max-width: 575px) {
+    .strip > .cell,
+    .strip > button.cell {
+        padding: var(--cc-space-sm) var(--cc-space-md);
     }
 }
 

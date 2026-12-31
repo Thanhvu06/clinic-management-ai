@@ -191,7 +191,7 @@ export const DoctorLeaveRequests: React.FC = () => {
             ) : requests.length === 0 ? (
                 <EmptyState title="Chưa có yêu cầu nghỉ nào." />
             ) : (
-                <DataTable columns={columns} data={requests} keyExtractor={(req) => req.id} />
+                <DataTable stackOnMobile columns={columns} data={requests} keyExtractor={(req) => req.id} />
             )}
 
             <Pagination page={page} totalPages={Math.max(1, Math.ceil(totalItems / 10))} totalRecords={totalItems} onPageChange={setPage} />

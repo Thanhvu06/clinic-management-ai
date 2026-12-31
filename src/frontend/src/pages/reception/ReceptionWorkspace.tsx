@@ -336,18 +336,20 @@ export const ReceptionWorkspace: React.FC = () => {
                     )}
                 </div>
             </Card>
-            <WorkReminders />
             {!facilityLoading && !facilityError && facilities.length === 0 && <div className={styles.facilityNotice}><AlertTriangle size={20} className={styles.noticeIcon} /><div><strong>Tài khoản chưa được phân công cơ sở trực:</strong> Bạn chưa có phân công làm việc tại cơ sở y tế nào. Vui lòng liên hệ quản trị viên hệ thống để được gán cơ sở trước khi thực hiện tiếp nhận và quản lý hàng đợi.</div></div>}
-            <MetricStrip
-                className={styles.metricStrip}
-                ariaLabel="Số liệu tiếp nhận hôm nay"
-                items={[
-                    { label: 'Lịch khám hôm nay', value: statsError ? '—' : stats?.appointmentsToday ?? 0 },
-                    { label: `${getAppointmentStatusLabel('Pending')} hôm nay`, value: statsError ? '—' : stats?.pendingAppointmentsToday ?? 0, tone: 'attention' },
-                    { label: `${getAppointmentStatusLabel('Confirmed')} hôm nay`, value: statsError ? '—' : stats?.confirmedAppointmentsToday ?? 0 },
-                    { label: `${getAppointmentStatusLabel('Completed')} hôm nay`, value: statsError ? '—' : stats?.completedAppointmentsToday ?? 0 },
-                ]}
-            />
+            <div className={styles.overview}>
+                <WorkReminders />
+                <MetricStrip
+                    className={styles.metricStrip}
+                    ariaLabel="Số liệu tiếp nhận hôm nay"
+                    items={[
+                        { label: 'Lịch khám hôm nay', value: statsError ? '—' : stats?.appointmentsToday ?? 0 },
+                        { label: `${getAppointmentStatusLabel('Pending')} hôm nay`, value: statsError ? '—' : stats?.pendingAppointmentsToday ?? 0, tone: 'attention' },
+                        { label: `${getAppointmentStatusLabel('Confirmed')} hôm nay`, value: statsError ? '—' : stats?.confirmedAppointmentsToday ?? 0 },
+                        { label: `${getAppointmentStatusLabel('Completed')} hôm nay`, value: statsError ? '—' : stats?.completedAppointmentsToday ?? 0 },
+                    ]}
+                />
+            </div>
             {statsError && <div className={styles.statsError}><span>Không tải được số liệu</span><Button size="small" disabled={statsLoading} onClick={() => fetchStats(selectedFacilityId)}>{statsLoading ? 'Đang tải...' : 'Thử lại'}</Button></div>}
             <Card className={styles.searchCard}>
                 <form onSubmit={handleSearchSubmit} className={styles.searchForm}>
@@ -365,7 +367,7 @@ export const ReceptionWorkspace: React.FC = () => {
                         <Button htmlType="button" className={`${styles.worklistTab} ${activeTab === 'history' ? styles.activeWorklistTab : ''}`} onClick={() => { setWorklistError(null); setIsStale(false); setActiveTab('history'); setPage(1); }}><span>Toàn bộ lịch sử</span></Button>
                     </div>
                     {isStale && <div className={styles.staleNotice}><div className={styles.noticeMessage}><AlertTriangle size={16} /><span>Dữ liệu có thể chưa mới nhất do kết nối mạng trong lần đồng bộ gần nhất. Đang tự động thử lại...</span></div><Button htmlType="button" size="small" onClick={() => fetchWorklist(false)}>Thử lại ngay</Button></div>}
-                    {loading ? <LoadingState message="Đang tải danh sách hàng đợi tiếp nhận..." /> : worklistError ? <InlineError title="" message={worklistError} onRetry={() => fetchWorklist(false)} /> : worklistItems.length === 0 ? <EmptyState title="Không có lịch hẹn nào trong mục này." /> : <div className={styles.queueTable}><DataTable columns={queueColumns} data={worklistItems} keyExtractor={item => item.id} /></div>}
+                    {loading ? <LoadingState message="Đang tải danh sách hàng đợi tiếp nhận..." /> : worklistError ? <InlineError title="" message={worklistError} onRetry={() => fetchWorklist(false)} /> : worklistItems.length === 0 ? <EmptyState title="Không có lịch hẹn nào trong mục này." /> : <div className={styles.queueTable}><DataTable stackOnMobile columns={queueColumns} data={worklistItems} keyExtractor={item => item.id} /></div>}
                     {totalItems > pageSize && <div className={styles.queuePagination}><span>Hiển thị trang {page} / {totalPages} (Tổng {totalItems} lượt)</span><div className={styles.paginationButtons}><Button htmlType="button" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Trang trước</Button><Button htmlType="button" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>Trang sau</Button></div></div>}
                 </section>
             <MpiPatientSearchModal isOpen={mpiModalOpen} onClose={() => setMpiModalOpen(false)} onSelectPatient={(patient) => { setMpiModalOpen(false); navigate(`/reception/walk-in?existingPatientId=${patient.id}`); }} />

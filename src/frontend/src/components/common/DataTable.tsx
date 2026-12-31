@@ -50,12 +50,14 @@ function DataTableComponent<T>({
         onCell: col.style || stackOnMobile
             ? () => ({ style: col.style, ...(stackOnMobile ? { 'data-label': col.header } : {}) })
             : undefined,
-        render: (_: unknown, item: T) =>
-            typeof col.accessor === 'function'
+        render: (_: unknown, item: T) => {
+            const content = typeof col.accessor === 'function'
                 ? col.accessor(item)
                 : col.accessor
                 ? (item[col.accessor] as unknown as React.ReactNode)
-                : null,
+                : null;
+            return stackOnMobile ? <div className={styles.stackedCell}>{content}</div> : content;
+        },
     })), [columns, stackOnMobile]);
     const dataSource = useMemo(() => data ?? [], [data]);
     const locale = useMemo(() => ({ emptyText }), [emptyText]);

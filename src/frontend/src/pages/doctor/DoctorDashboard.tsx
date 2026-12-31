@@ -290,21 +290,11 @@ export const DoctorDashboard: React.FC = () => {
                 }
             />
 
-            <WorkReminders />
             {loadError && (
                 <InlineError message={loadError} onRetry={loadDashboard} />
             )}
 
-            <MetricStrip
-                ariaLabel="Số liệu hôm nay"
-                items={[
-                    { label: 'Đang chờ khám', value: loading ? '...' : (kpis?.waitingCount ?? 0), tone: 'attention', to: '/doctor/queue' },
-                    { label: getVisitStatusLabel('InConsultation'), value: loading ? '...' : (kpis?.inConsultationCount ?? 0) },
-                    { label: getVisitStatusLabel('Completed'), value: loading ? '...' : (kpis?.completedCount ?? 0) },
-                    { label: getVisitStatusLabel('NoShow'), value: loading ? '...' : (kpis?.noShowCount ?? 0) },
-                ]}
-            />
-
+            <div className={styles.overview}>
             <Card className={styles.nextPatientBanner}>
                 <Flex justify="space-between" align="center" wrap gap="middle">
                     <div className={styles.spacing1}>
@@ -374,6 +364,18 @@ export const DoctorDashboard: React.FC = () => {
                     )}
                 </Flex>
             </Card>
+                <WorkReminders />
+            </div>
+
+            <MetricStrip
+                ariaLabel="Số liệu hôm nay"
+                items={[
+                    { label: 'Đang chờ khám', value: loading ? '...' : (kpis?.waitingCount ?? 0), tone: 'attention', to: '/doctor/queue' },
+                    { label: getVisitStatusLabel('InConsultation'), value: loading ? '...' : (kpis?.inConsultationCount ?? 0) },
+                    { label: getVisitStatusLabel('Completed'), value: loading ? '...' : (kpis?.completedCount ?? 0) },
+                    { label: getVisitStatusLabel('NoShow'), value: loading ? '...' : (kpis?.noShowCount ?? 0) },
+                ]}
+            />
 
             <Card className={styles.sectionCard}>
                 <Flex justify="space-between" align="center" wrap gap="small" className={styles.spacing3}>
@@ -391,7 +393,7 @@ export const DoctorDashboard: React.FC = () => {
                         description="Các lịch hẹn mới của bệnh nhân sẽ tự động xuất hiện tại đây khi được đặt."
                     />
                 ) : (
-                    <DataTable
+                    <DataTable stackOnMobile
                         columns={queueColumns}
                         data={queue}
                         keyExtractor={(item) => item.appointmentId ?? `visit-${item.patientVisitId}`}
@@ -414,7 +416,7 @@ export const DoctorDashboard: React.FC = () => {
                         title="Không có lịch hẹn nào được ghi nhận trong 7 ngày tới."
                     />
                 ) : (
-                    <DataTable
+                    <DataTable stackOnMobile
                         columns={upcomingColumns}
                         data={upcoming}
                         keyExtractor={(item) => item.appointmentId ?? `visit-${item.patientVisitId}`}

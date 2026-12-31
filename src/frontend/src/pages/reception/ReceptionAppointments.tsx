@@ -300,7 +300,7 @@ export const ReceptionAppointments: React.FC = () => {
                 {expiredOn && <Button onClick={() => { setExpiredOn(''); setPage(1); }}>Bỏ lọc quá hạn xác nhận ngày {formatDateOnly(expiredOn)}</Button>}
                 <Button htmlType="submit">Tìm</Button>
             </form>
-            {loading ? <LoadingState message="Đang tải dữ liệu..." /> : loadError ? <InlineError message={loadError} onRetry={fetchAppointments} /> : appointments.length === 0 ? <EmptyState title="Không tìm thấy lịch hẹn nào." /> : <div className={styles.tableScroll}><DataTable columns={columns} data={appointments} keyExtractor={apt => apt.id} /></div>}
+            {loading ? <LoadingState message="Đang tải dữ liệu..." /> : loadError ? <InlineError message={loadError} onRetry={fetchAppointments} /> : appointments.length === 0 ? <EmptyState title="Không tìm thấy lịch hẹn nào." /> : <div className={styles.tableScroll}><DataTable stackOnMobile columns={columns} data={appointments} keyExtractor={apt => apt.id} /></div>}
             <div className={styles.secondaryText}>Tổng cộng: {totalItems} lịch hẹn</div>
             {modal.isOpen && modal.apt && <Modal open onCancel={closeDetail} width={600} className={styles.detailModal} mask={{closable:false}} keyboard closable={{'aria-label':'Đóng chi tiết lịch hẹn'}} title={<>Chi tiết lịch hẹn <span className={styles.detailCode}>{modal.apt.appointmentCode}</span></>} footer={<>
                 <Button onClick={closeDetail}>Đóng</Button>

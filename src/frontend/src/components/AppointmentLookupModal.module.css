@@ -3,7 +3,6 @@
     position: fixed;
     inset: 0;
     background-color: color-mix(in srgb, var(--cc-color-text-dark) 65%, transparent);
-    backdrop-filter: blur(4px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -186,7 +185,6 @@
 .text3.text3 {
     font-size: 0.8rem;
     color: var(--cc-color-text-secondary);
-    text-transform: uppercase;
     font-weight: 600;
 }
 

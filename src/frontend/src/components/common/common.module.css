@@ -87,6 +87,29 @@
 
 /* Màn hẹp: mỗi dòng thành một khối nhãn–giá trị để không phải cuộn ngang mới đọc đủ. */
 @media screen and (max-width: 640px) {
+    .stackedTable.stackedTable :global(.ant-table) {
+        min-width: 0;
+    }
+
+    .stackedTable :global(table),
+    .stackedTable :global(.ant-table-tbody) {
+        display: block;
+    }
+
+    .stackedTable :global(colgroup) {
+        display: none;
+    }
+
+    .stackedTable .stackedCell {
+        min-width: 0;
+        max-width: 72%;
+    }
+
+    .stackedTable .stackedCell > * {
+        max-width: 100%;
+        white-space: normal;
+    }
+
     .stackedTable :global(.ant-table-thead) {
         position: absolute;
         width: 1px;
@@ -110,7 +133,9 @@
         justify-content: space-between;
         gap: var(--cc-space-md);
         padding: var(--cc-space-xxs) var(--cc-space-md);
-        border: 0;
+        border: 0 !important;
+        max-width: none;
+        min-width: 0;
         text-align: right;
         overflow-wrap: anywhere;
     }
