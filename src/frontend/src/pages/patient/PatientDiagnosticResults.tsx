@@ -6,8 +6,7 @@ import { diagnosticApi } from '../../api/diagnosticApi';
 import { diagnosticFlagTone, patientDiagnosticFlagLabel } from '../../utils/diagnosticLabels';
 import { formatDisplayDate } from '../../utils/formatters';
 import type { DiagnosticOrderDto } from '../../types';
-import { Breadcrumb } from '../../components/Breadcrumb';
-import { PageHeader } from '../../components/common/PageHeader';
+import { PatientPageShell } from '../../components/public/PatientPageShell';
 import { DataTable } from '../../components/common/DataTable';
 import { EmptyState } from '../../components/common/EmptyState';
 import { LoadingState } from '../../components/common/LoadingState';
@@ -42,7 +41,7 @@ export const PatientDiagnosticResults: React.FC = () => {
     }, []);
     useEffect(() => { void fetchOrders(); void fetchVitals(); }, [fetchOrders, fetchVitals]);
     const orderContent = ordersLoading ? <LoadingState message="Đang tải dữ liệu y tế..." /> : ordersError ? <InlineError message={ordersError} onRetry={fetchOrders} /> : orders.length === 0 ? <EmptyState photo={{ src: '/images/trang-thai/ket-qua.webp', alt: 'Kỹ thuật viên làm việc trong phòng xét nghiệm' }} title="Chưa có kết quả cận lâm sàng nào" description="Các kết quả xét nghiệm, siêu âm sau khi hoàn tất sẽ được cập nhật tại đây." /> :
-        <Collapse defaultActiveKey={[String(orders[0].id)]} items={orders.map(order => {
+        <Collapse className={styles.orders} defaultActiveKey={[String(orders[0].id)]} items={orders.map(order => {
             const reviewed = !!order.reviewedAtUtc;
             const complete = order.items.length > 0 && order.items.every(item => !!item.result);
             return { key: String(order.id), label: <div className={styles.orderHeading}><strong>{order.orderCode}</strong><span>Khám: {order.appointmentCode} • Bác sĩ: {order.orderingDoctorName} ({order.specialtyName || '---'})</span></div>, extra: <div className={styles.orderStatus}><Tag color={reviewed ? 'success' : complete ? 'processing' : 'warning'}>{reviewed ? 'Đã có kết luận bác sĩ' : complete ? 'Đã có kết quả' : 'Đang chờ kết quả'}</Tag><span>{formatDisplayDate(order.orderedAtUtc)}</span></div>, children: <div className={styles.results}>
@@ -81,5 +80,5 @@ export const PatientDiagnosticResults: React.FC = () => {
             { header: 'Thân nhiệt', align: 'center', accessor: v => v.temperature ? `${formatDecimalVi(v.temperature)}°C` : '---' },
             { header: 'SpO2', align: 'center', accessor: v => v.spO2 ? `${formatDecimalVi(v.spO2)}%` : '---' }
         ]} />;
-    return <div className={styles.page}><Breadcrumb items={[{ label: 'Trang chủ', path: '/patient' }, { label: 'Kết quả cận lâm sàng' }]} /><PageHeader title="Kết quả cận lâm sàng" /><Tabs items={[{ key: 'orders', label: `Phiếu cận lâm sàng (${orders.length})`, children: orderContent }, { key: 'vitals', label: `Chỉ số sinh hiệu (${vitals.length})`, children: vitalsContent }]} /></div>;
+    return <PatientPageShell crumb="Kết quả cận lâm sàng" title="Kết quả cận lâm sàng"><Tabs items={[{ key: 'orders', label: `Phiếu cận lâm sàng (${orders.length})`, children: orderContent }, { key: 'vitals', label: `Chỉ số sinh hiệu (${vitals.length})`, children: vitalsContent }]} /></PatientPageShell>;
 };

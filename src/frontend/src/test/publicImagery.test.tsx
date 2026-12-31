@@ -43,7 +43,7 @@ describe('Ảnh minh họa trang công khai', () => {
     it('lazy-loads section photos with fixed dimensions', () => {
         render(<MemoryRouter><SpecialtySection specialties={specialties.map((specialtyName, id) => ({ id, specialtyName }))} /><VisitSteps /></MemoryRouter>);
         const images = screen.getAllByRole('img');
-        expect(images).toHaveLength(specialties.length + 4);
+        expect(images).toHaveLength(8 + 4);
         for (const image of images) {
             expect(image).toHaveAttribute('loading', 'lazy');
             expect(image).toHaveAttribute('width');

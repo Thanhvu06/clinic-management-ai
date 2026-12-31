@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
 import { medicineApi } from '../../api/medicineApi';
 import type { PublicMedicineDto } from '../../types';
 import { EmptyState, InlineError, LoadingState } from '../../components/common';
 import { getApiErrorMessage } from '../../utils/apiError';
+import { Breadcrumb } from '../../components/Breadcrumb';
 import { MedicineOverview } from './medicine/MedicineOverview';
 import { MedicineArticle } from './medicine/MedicineArticle';
 import { RelatedMedicines } from './medicine/RelatedMedicines';
@@ -39,11 +40,7 @@ export function MedicineDetail() {
             : visible.kind === 'error' ? <InlineError message={visible.message} onRetry={() => { setState({ id, kind: 'loading' }); setAttempt(value => value + 1); }} />
                 : visible.kind === 'missing' ? <EmptyState title="Không tìm thấy thuốc" description="Thuốc không tồn tại hoặc đã ngừng kinh doanh." />
                     : medicine && <>
-                        <nav className={styles.breadcrumb} aria-label="Đường dẫn trang">
-                            <Link to="/">Trang chủ</Link><span>/</span><Link to="/medicines">Bảng giá thuốc</Link><span>/</span>
-                            {medicine.categoryName && <><span>{medicine.categoryName}</span><span>/</span></>}
-                            <span aria-current="page">{medicine.name}</span>
-                        </nav>
+                        <Breadcrumb items={[{ label: 'Trang chủ', path: '/' }, { label: 'Bảng giá thuốc', path: '/medicines' }, ...(medicine.categoryName ? [{ label: medicine.categoryName }] : []), { label: medicine.name }]} />
                         <MedicineOverview key={medicine.id} medicine={medicine} />
                         {prescribed && <PrescribedDoseCard prescribed={prescribed} unit={medicine.unit} />}
                         <MedicineArticle key={`article-${medicine.id}`} medicine={medicine} />

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { NotificationBell } from '../components/common/NotificationBell';
 import { LinkButton } from '../components/common/LinkButton';
+import { ASSISTANT_PATH } from '../components/assistant/assistantPath';
 import { ChangePasswordModal } from '../components/account/ChangePasswordModal';
 
 const navItems = [
@@ -43,7 +44,9 @@ export const PublicLayout: React.FC = () => {
     const isPatient = user?.role === 'Patient';
     const isStaff = Boolean(user && user.role !== 'Patient');
 
+    const assistantTo = isPatient ? ASSISTANT_PATH : '/patient/ai-consultation';
     const handleAiConsultationClick = (e: React.MouseEvent) => {
+        if (isPatient) return;
         e.preventDefault();
         if (isStaff) {
             setIsStaffAiModalOpen(true);
@@ -100,7 +103,7 @@ export const PublicLayout: React.FC = () => {
 
                     <nav className={styles.nav} aria-label="Điều hướng chính">
                         {navItems.map(item => <NavLink key={item.to} to={item.to} className={navLinkClass}>{item.label}</NavLink>)}
-                        <NavLink to="/patient/ai-consultation" className={navLinkClass} onClick={handleAiConsultationClick}>Trợ lý AI</NavLink>
+                        <NavLink to={assistantTo} className={navLinkClass} onClick={handleAiConsultationClick}>Trợ lý AI</NavLink>
                     </nav>
 
                     <div className={styles.authArea}>
@@ -192,6 +195,7 @@ export const PublicLayout: React.FC = () => {
                         className={styles.hamburger}
                         onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
                         aria-label="Mở thực đơn điều hướng"
+                        aria-expanded={isMobileMenuOpen}
                     >
                         {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
                     </button>
@@ -202,7 +206,7 @@ export const PublicLayout: React.FC = () => {
                     onClick={() => setIsMobileMenuOpen(false)}
                 />
 
-                <div className={`${styles.mobileMenu} ${isMobileMenuOpen ? styles.open : ''}`}>
+                <div className={`${styles.mobileMenu} ${isMobileMenuOpen ? styles.open : ''}`} data-site-menu={isMobileMenuOpen ? 'open' : undefined}>
                     <div className={styles.mobileMenuHeader}>
                         <div className={styles.logoArea}>
                             <ShieldPlus size={22} aria-hidden="true" />
@@ -217,11 +221,16 @@ export const PublicLayout: React.FC = () => {
                         </button>
                     </div>
 
+                    {!isStaff && (
+                        <LinkButton type="primary" block to="/patient/book" className={styles.mobilePrimary} onClick={() => setIsMobileMenuOpen(false)}>
+                            Đặt lịch khám
+                        </LinkButton>
+                    )}
                     <NavLink to="/" end className={navLinkClass} onClick={() => setIsMobileMenuOpen(false)}>Trang chủ</NavLink>
                     {navItems.map(item => (
                         <NavLink key={item.to} to={item.to} className={navLinkClass} onClick={() => setIsMobileMenuOpen(false)}>{item.label}</NavLink>
                     ))}
-                    <NavLink to="/patient/ai-consultation" className={navLinkClass} onClick={(e) => {
+                    <NavLink to={assistantTo} className={navLinkClass} onClick={(e) => {
                         setIsMobileMenuOpen(false);
                         handleAiConsultationClick(e);
                     }}>Trợ lý AI</NavLink>
@@ -254,11 +263,6 @@ export const PublicLayout: React.FC = () => {
                                 </>
                             )
                         )}
-                        {!isStaff && (
-                            <LinkButton type="primary" block to="/patient/book" onClick={() => setIsMobileMenuOpen(false)}>
-                                Đặt lịch khám
-                            </LinkButton>
-                        )}
                     </div>
                 </div>
             </header>
@@ -279,7 +283,7 @@ export const PublicLayout: React.FC = () => {
                         <Link to="/specialties" className={styles.footerLink}>Chuyên khoa</Link>
                         <Link to="/doctors" className={styles.footerLink}>Bác sĩ</Link>
                         <Link to="/health-packages" className={styles.footerLink}>Gói khám sức khỏe</Link>
-                        <Link to="/patient/ai-consultation" className={styles.footerLink} onClick={handleAiConsultationClick}>Hỏi trợ lý AI</Link>
+                        <Link to={assistantTo} className={styles.footerLink} onClick={handleAiConsultationClick}>Hỏi trợ lý AI</Link>
                     </div>
                     <div className={styles.footerCol}>
                         <h3>Tra cứu</h3>

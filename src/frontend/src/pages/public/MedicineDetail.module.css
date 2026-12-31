@@ -1,6 +1,5 @@
 .page { width: 100%; min-width: 0; max-width: 1280px; margin: 0 auto; padding: var(--cc-space-xl) var(--cc-content-padding); display: flex; flex-direction: column; gap: var(--cc-space-xl); color: var(--cc-color-text); overflow-wrap: anywhere; }
-.breadcrumb { display: flex; flex-wrap: wrap; gap: var(--cc-space-xs); color: var(--cc-color-text-secondary); font-size: .875rem; }
-.breadcrumb a, .sectionHeader a { color: var(--cc-color-primary); text-decoration: none; }
+.sectionHeader a { color: var(--cc-color-primary); text-decoration: none; }
 .summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); grid-template-rows: auto 1fr; grid-template-areas: "image overview" "facts overview"; column-gap: calc(var(--cc-space-xl) * 1.5); row-gap: var(--cc-space-lg); align-items: start; padding-bottom: var(--cc-space-xl); border-bottom: 1px solid var(--cc-color-border); }
 .imageArea { grid-area: image; min-height: 260px; display: flex; align-items: center; justify-content: center; background: var(--cc-color-public-surface); overflow: hidden; }
 .image { display: block; width: 100%; height: 260px; object-fit: contain; }

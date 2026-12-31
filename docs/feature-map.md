@@ -13,6 +13,16 @@
 - Entity / bảng chính: ApplicationUser / AspNetUsers; Patient / Patients.
 - Test chính: [AuthTests.cs](../src/backend/ClinicManagement.IntegrationTests/AuthTests.cs), [PasswordManagementTests.cs](../src/backend/ClinicManagement.IntegrationTests/PasswordManagementTests.cs).
 
+## Trang công khai và khung trang bệnh nhân
+
+- Vai trò: Khách, Patient.
+- Trang chủ: [PublicLanding.tsx](../src/frontend/src/pages/public/PublicLanding.tsx), các khối ở [landing](../src/frontend/src/pages/public/landing).
+- Chuyên khoa: [SpecialtiesList.tsx](../src/frontend/src/pages/public/SpecialtiesList.tsx), [SpecialtyDetail.tsx](../src/frontend/src/pages/public/SpecialtyDetail.tsx); 3 giờ trống sớm nhất: [SpecialtySlots.tsx](../src/frontend/src/pages/public/specialty/SpecialtySlots.tsx).
+- Danh sách, tìm kiếm: [DoctorsList.tsx](../src/frontend/src/pages/public/DoctorsList.tsx), [LocationsList.tsx](../src/frontend/src/pages/public/LocationsList.tsx), [SearchResults.tsx](../src/frontend/src/pages/public/SearchResults.tsx).
+- Phần dùng chung (đầu trang, thanh lọc, thẻ, trạng thái rỗng, khung trang bệnh nhân): [components/public](../src/frontend/src/components/public), [Breadcrumb.tsx](../src/frontend/src/components/Breadcrumb.tsx).
+- Menu và chân trang: [PublicLayout.tsx](../src/frontend/src/layouts/PublicLayout.tsx), [PublicClinicFooter.tsx](../src/frontend/src/layouts/PublicClinicFooter.tsx).
+- Test: [publicLayoutRefresh.test.tsx](../src/frontend/src/test/publicLayoutRefresh.test.tsx), [publicLandingRefresh.test.tsx](../src/frontend/src/test/publicLandingRefresh.test.tsx), [phase5PublicPages.test.tsx](../src/frontend/src/test/phase5PublicPages.test.tsx).
+
 ## Đặt lịch và kiểm tra lịch trống
 
 - Vai trò: Patient; khách xem lịch trống.

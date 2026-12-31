@@ -71,8 +71,10 @@ describe('Richer public landing', () => {
         expect(screen.getByPlaceholderText('Tìm bác sĩ, chuyên khoa, gói khám')).toHaveAttribute('aria-label', 'Tìm bác sĩ, chuyên khoa, gói khám');
         expect(screen.getByRole('button', { name: 'Tìm kiếm' })).toBeInTheDocument();
         const shortcuts = screen.getByRole('navigation', { name: 'Lối tắt' });
-        for (const text of ['Đặt lịch khám', 'Bảng giá thuốc', 'Hỏi trợ lý AI', 'Gói khám']) expect(within(shortcuts).getByRole('link', { name: text })).toBeInTheDocument();
-        fireEvent.click(within(shortcuts).getByRole('link', { name: 'Hỏi trợ lý AI' }));
+        for (const text of ['Tìm bác sĩ', 'Bảng giá thuốc', 'Gói khám']) expect(within(shortcuts).getByRole('link', { name: text })).toBeInTheDocument();
+        const hero = screen.getByRole('region', { name: 'Đặt lịch khám tại ClinicCare AI' });
+        expect(within(hero).getByRole('link', { name: 'Đặt lịch khám' })).toHaveAttribute('href', '/patient/book');
+        fireEvent.click(within(hero).getByRole('link', { name: 'Hỏi trợ lý AI' }));
         expect(mocks.openChat).toHaveBeenCalledOnce();
         fireEvent.click(within(shortcuts).getByRole('button', { name: 'Tra cứu lịch hẹn' }));
         expect(screen.getByPlaceholderText(/LH0001/)).toBeInTheDocument();

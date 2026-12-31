@@ -233,12 +233,12 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: var(--cc-space-xs);
+    gap: var(--cc-space-sm);
     overflow-wrap: anywhere;
 }
 
 .footerCol h3 {
-    font-size: 0.9rem;
+    font-size: 1rem;
     font-weight: 600;
     margin-bottom: var(--cc-space-xxs);
     color: var(--cc-color-text-dark);
@@ -280,8 +280,8 @@
     flex-wrap: wrap;
     justify-content: space-between;
     gap: var(--cc-space-xs) var(--cc-space-lg);
-    color: var(--cc-color-text-muted);
-    font-size: 0.8rem;
+    color: var(--cc-color-text-secondary);
+    font-size: 0.8125rem;
 }
 
 .hamburger.hamburger {
@@ -318,9 +318,24 @@
     border-left: 1px solid var(--cc-color-border);
     flex-direction: column;
     padding: var(--cc-space-md) var(--cc-space-lg);
-    gap: var(--cc-space-sm);
+    gap: var(--cc-space-xxs);
     z-index: 200;
     overflow-y: auto;
+}
+
+.mobileMenu .navLink {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    min-height: 44px;
+    font-size: 1rem;
+}
+
+.mobilePrimary.mobilePrimary {
+    margin: var(--cc-space-sm) 0 var(--cc-space-xs);
+    flex-shrink: 0;
+    min-height: 48px;
+    font-weight: 600;
 }
 
 .mobileMenu.open {
@@ -387,6 +402,10 @@
     .footer {
         padding-bottom: calc(var(--cc-space-xl) * 3 + var(--cc-space-md));
     }
+
+    .footerBottom.footerBottom {
+        padding-right: calc(var(--cc-mobile-chat-size) + var(--cc-space-xl));
+    }
 }
 
 @media (max-width: 600px) {
@@ -404,8 +423,11 @@
         display: none;
     }
     .footerContainer {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         padding: 0 var(--cc-space-md);
+    }
+    .footerCol:first-child {
+        grid-column: 1 / -1;
     }
     .footerBottom {
         padding: var(--cc-space-md) var(--cc-space-md) 0;
@@ -500,4 +522,7 @@
     border-radius: var(--cc-radius-md);
     font-weight: 500;
 }
-.footerClinics { display: flex; flex-direction: column; gap: var(--cc-space-sm); overflow-wrap: anywhere; }
+.footerClinics { display: flex; flex-direction: column; gap: var(--cc-space-sm); overflow-wrap: anywhere; line-height: 1.6; }
+.footerClinics p a { font-weight: 600; }
+.directions { display: inline-flex; align-items: center; gap: var(--cc-space-xs); min-height: 40px; margin-top: var(--cc-space-xs); padding: 0 var(--cc-space-md); border: 1px solid var(--cc-color-public-accent); border-radius: var(--cc-radius-md); font-weight: 600; }
+.directions:hover { background: var(--cc-color-public-accent-soft); }

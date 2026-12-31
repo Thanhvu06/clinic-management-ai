@@ -98,7 +98,8 @@ describe('Specialty doctor recommendations', () => {
         fireEvent.click(within(region).getByRole('button', { name: 'Thử lại' }));
         await within(region).findByText('82%');
         expect(mocks.get.mock.calls.map(call => call[0]).filter(url => url !== '/locations' && url !== '/health-packages')).toEqual([
-            '/specialties/2', '/specialties/2/doctors?page=1&pageSize=20', recommendationsUrl, recommendationsUrl,
+            '/specialties/2', '/specialties/2/doctors?page=1&pageSize=20', recommendationsUrl,
+            expect.stringMatching(/^\/doctors\/7\/available-slots\?/), recommendationsUrl,
         ]);
     }, 15000);
 

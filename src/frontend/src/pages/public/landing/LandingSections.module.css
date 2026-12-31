@@ -11,6 +11,7 @@
 .cardActions a:first-child:hover { background: var(--cc-color-public-accent); color: var(--cc-color-text-on-dark); }
 @media (max-width: 600px) {
     .container { padding: 0 var(--cc-space-md); }
+    .section { padding: var(--cc-space-lg) 0; }
     .sectionHeader { margin-bottom: var(--cc-space-md); }
     .sectionHeader a { font-size: .875rem; }
 }
