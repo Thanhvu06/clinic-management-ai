@@ -21,9 +21,9 @@ const questions = [
     'Phòng khám mở cửa lúc nào?'
 ];
 
-function AssistantTasks({ onBook, onAsk, disabled }: { onBook: () => void; onAsk: () => void; disabled?: boolean }) {
+function AssistantTasks({ onBook, onAsk, disabled }: { onBook?: () => void; onAsk: () => void; disabled?: boolean }) {
     return <nav className={styles.tasks} aria-label="Việc thường làm">
-        <button type="button" className={styles.bookTask} onClick={onBook} disabled={disabled}><CalendarDays size={22} aria-hidden="true" /><span>Đặt lịch khám</span></button>
+        {onBook && <button type="button" className={styles.bookTask} onClick={onBook} disabled={disabled}><CalendarDays size={22} aria-hidden="true" /><span>Đặt lịch khám</span></button>}
         <button type="button" onClick={onAsk} disabled={disabled}><MessageCircleQuestion size={22} aria-hidden="true" /><span>Nên khám khoa nào</span></button>
         <Link to="/patient/appointments"><ListChecks size={22} aria-hidden="true" /><span>Lịch hẹn của tôi</span></Link>
         <Link to="/patient/diagnostic-results"><FlaskConical size={22} aria-hidden="true" /><span>Kết quả xét nghiệm</span></Link>
@@ -49,7 +49,7 @@ function PatientAssistant() {
     const { isChatOpen, closeChat, openBookingForm } = useChatContext();
     const panel = useRef<HTMLElement>(null);
     const input = useRef<HTMLTextAreaElement>(null);
-    const { flow, continueInSteps, user } = usePatientChat(closeChat);
+    const { flow, continueInSteps, user, safety } = usePatientChat(closeChat);
     useVisibleHeight(panel, true);
     const busy = flow.loading || flow.submittingBooking;
 
@@ -62,7 +62,7 @@ function PatientAssistant() {
 
     const ask = (question: string) => void flow.handleSendMessage(question);
     const book = () => openBookingForm();
-    const tasks = <AssistantTasks onBook={book} onAsk={() => ask(ASK_SPECIALTY)} disabled={busy} />;
+    const tasks = <AssistantTasks onBook={safety ? undefined : book} onAsk={() => ask(ASK_SPECIALTY)} disabled={busy} />;
     const empty = <div className={styles.empty}>
         <h2>Bạn cần giúp gì hôm nay?</h2>
         <button type="button" className={`${chatStyles.actionBtn} ${chatStyles.btnPrimary} ${styles.bookPrimary}`} onClick={book}>Đặt lịch khám</button>

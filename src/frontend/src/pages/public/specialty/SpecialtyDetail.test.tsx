@@ -70,9 +70,9 @@ describe('Rich specialty page', () => {
             : url === '/specialties/2/doctors?page=1&pageSize=20' ? [{ id: 1, fullName: 'Bác sĩ Một', experienceYears: 5 }]
                 : url === '/specialties/2/recommended-doctors' ? [{ doctorId: 1, fullName: 'Bác sĩ Một', experienceYears: 5, experienceScore: .5, availabilityScore: .5, totalScore: .5, earliestAvailableSlot: null }] : [] }));
         mount();
-        await screen.findByRole('region', { name: 'Bác sĩ được gợi ý' });
+        await screen.findByRole('region', { name: 'Bác sĩ của khoa' });
         expect(screen.getAllByRole('heading', { name: 'Bác sĩ Một' })).toHaveLength(1);
-        expect(screen.queryByRole('heading', { name: /Bác sĩ của khoa/ })).not.toBeInTheDocument();
+        expect(screen.getAllByRole('heading', { name: /Bác sĩ của khoa|Bác sĩ được gợi ý/ })).toHaveLength(1);
         expect(screen.queryByText(/Khoa chưa có bác sĩ nhận lịch trực tuyến/)).not.toBeInTheDocument();
     });
 });

@@ -92,18 +92,18 @@ it('P3 hides the fallback explanation after a successful local reply and retains
 });
 it.each([
     { isError: true }, { toolResults: [failedTool('NETWORK_ERROR')] }, { toolResults: [failedTool()] }, { providerState: 'Degraded' as const }
-])('P3 shows the explanation for an unsuccessful latest reply %j', overrides => {
+])('P3 hides the explanation for an unsuccessful latest reply %j', overrides => {
     mount(message(overrides));
-    expect(screen.getByText(/Trợ lý đang ở chế độ nội bộ nên chỉ hiểu/)).toBeInTheDocument();
+    expect(screen.queryByText(/Trợ lý đang ở chế độ nội bộ nên chỉ hiểu/)).toBeNull();
     mocks.flow.messages = [message({ providerState: 'Disabled', fallbackActive: true })];
     fireEvent.click(screen.getByRole('button', { name: 'Đóng' }));
     fireEvent.click(screen.getByRole('button', { name: 'Mở Trợ lý ClinicCare AI' }));
     expect(screen.queryByText(/Trợ lý đang ở chế độ nội bộ nên chỉ hiểu/)).toBeNull();
 });
-it('P3 explains rate limiting from the wizard error line', () => {
+it('P3 keeps the wizard rate limit free of technical hints', () => {
     mocks.flow.errorMsg = 'Dịch vụ AI đang giới hạn lưu lượng.';
     mount(message());
-    expect(screen.getByText(/Trợ lý đang ở chế độ nội bộ nên chỉ hiểu/)).toBeInTheDocument();
+    expect(screen.queryByText(/Trợ lý đang ở chế độ nội bộ nên chỉ hiểu/)).toBeNull();
     mocks.flow.errorMsg = '';
     mocks.flow.messages = [message({ providerState: 'Disabled', fallbackActive: true })];
     fireEvent.click(screen.getByRole('button', { name: 'Đóng' }));

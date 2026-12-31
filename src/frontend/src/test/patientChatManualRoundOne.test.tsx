@@ -55,13 +55,12 @@ it('keeps the new-message control for a model reply while scrolled up', () => {
 });
 
 it.each([
-    { providerState: 'SafetyBlocked', urgency: undefined, hidden: true },
-    { providerState: 'NotCalled', urgency: 'EMERGENCY', hidden: true },
-    { providerState: 'NotCalled', urgency: undefined, hidden: false },
-])('shows the internal hint only outside safety replies: %j', ({ providerState, urgency, hidden }) => {
+    { providerState: 'SafetyBlocked', urgency: undefined },
+    { providerState: 'NotCalled', urgency: 'EMERGENCY' },
+    { providerState: 'NotCalled', urgency: undefined },
+])('never shows the internal hint: %j', ({ providerState, urgency }) => {
     mocks.flow.messages = [{ role: 'model', content: 'Thông báo mới nhất', isError: true, providerState, urgency }];
     open();
     const hint = screen.queryByText(/chỉ hiểu một số câu/);
-    if (hidden) expect(hint).not.toBeInTheDocument();
-    else expect(hint).toBeInTheDocument();
+    expect(hint).not.toBeInTheDocument();
 });

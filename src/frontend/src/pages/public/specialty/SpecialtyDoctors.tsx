@@ -11,27 +11,23 @@ export function SpecialtyDoctors({ data }: { data: ReturnType<typeof useSpecialt
     if (!specialty) return null;
     const recommendedIds = new Set(recommendations.map(item => item.doctorId));
     const teamDoctors = doctors.filter(doc => !recommendedIds.has(doc.id));
+    const singleDoctor = recommendations.length === 1 && teamDoctors.length === 0;
     return <>
                 {(recommendationsLoading || recommendationsError || recommendations.length > 0) && <section className={styles.recommendationsSection} aria-labelledby="recommended-doctors-title">
-                    <h2 id="recommended-doctors-title" className={styles.sectionTitle}>Bác sĩ được gợi ý</h2>
+                    <h2 id="recommended-doctors-title" className={styles.sectionTitle}>{singleDoctor ? 'Bác sĩ của khoa' : 'Bác sĩ được gợi ý'}</h2>
                     <p className={styles.recommendationsExplanation}>Gợi ý dựa trên kinh nghiệm và lịch trống gần nhất của bác sĩ.</p>
                     {recommendationsLoading ? <div className={styles.doctorGrid} role="status" aria-label="Đang tải bác sĩ được gợi ý">
                         {[0, 1, 2].map(item => <div key={item} className={styles.recommendationSkeleton} />)}
                     </div> : recommendationsError ? <InlineError message={recommendationsError} onRetry={() => void fetchRecommendations()} /> : <div className={styles.doctorGrid}>
                         {recommendations.map((doctor, index) => {
                             const knownDoctor = doctors.find(item => item.id === doctor.doctorId);
-                            const score = Math.round(doctor.totalScore * 100);
                             const bookingUrl = `/patient/book?specialtyId=${specialty.id}&doctorId=${doctor.doctorId}`
                                 + (doctor.earliestAvailableSlot ? `&date=${bookingDate(doctor.earliestAvailableSlot)}` : '');
                             return <article key={doctor.doctorId} className={styles.recommendationCard}>
-                                {index === 0 && <Tag className={styles.bestMatchBadge}>Phù hợp nhất</Tag>}
+                                {!singleDoctor && index === 0 && <Tag className={styles.bestMatchBadge}>Phù hợp nhất</Tag>}
                                 <h3 className={styles.doctorName}>{knownDoctor ? formatDoctorName(knownDoctor.academicTitle, doctor.fullName) : doctor.fullName}</h3>
                                 <p className={styles.doctorExperience}>{doctor.experienceYears} năm kinh nghiệm</p>
                                 <p className={styles.availableSlot}>{doctor.earliestAvailableSlot ? `Lịch trống sớm nhất: ${slotLabel(doctor.earliestAvailableSlot)}` : 'Chưa có lịch trống trong 14 ngày tới'}</p>
-                                <div className={styles.scoreSummary}><span>Điểm phù hợp</span><strong>{score}%</strong></div>
-                                <div className={styles.scoreBar} role="progressbar" aria-label={`Điểm phù hợp của ${doctor.fullName}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={score}>
-                                    {Array.from({ length: 100 }, (_, step) => <span key={step} aria-hidden="true" className={step < score ? styles.scoreFilled : styles.scoreEmpty} />)}
-                                </div>
                                 <div className={styles.recommendationActions}>
                                     <Link to={bookingUrl} className={styles.bookingLink}>Đặt lịch</Link>
                                     <Link to={`/doctors/${doctor.doctorId}`} className={styles.profileLink}>Hồ sơ</Link>

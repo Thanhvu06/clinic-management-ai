@@ -203,7 +203,8 @@ describe('P0-1 earliest-slot booking context', () => {
 
         expect(await screen.findByText(/Máy chủ ClinicCare đang gặp sự cố tạm thời/i, { selector: ':not([data-chat-announcement])' })).toBeInTheDocument();
         expect(screen.getByTestId('draft-json')).toHaveTextContent('"specialtyId":1');
-        expect(screen.getByText('Mở trang Đặt lịch khám')).toBeInTheDocument();
+        expect(screen.queryByText('Mở trang Đặt lịch khám')).toBeNull();
+        expect(screen.getByRole('button', { name: 'Thử lại' })).toBeEnabled();
     });
 
     it('syncs page specialty into chat and sends structured intent with current context', async () => {

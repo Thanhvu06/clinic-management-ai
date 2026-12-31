@@ -5,14 +5,13 @@ import { DEFAULT_AI_MESSAGE, useOptionalChatContext } from '../../contexts/ChatC
 import type { AiAction, ChatMessage } from '../../types/ai';
 import { BookingWizard } from '../BookingWizard';
 import { QUICK_PROMPTS } from '../MedicalChatWidgetQuickPrompts';
-import { providerStateTone } from '../copilot/copilotConfig';
 import { patientSuggestions } from '../copilot/patientPresentation';
 import { ProviderStatus } from '../copilot/ProviderStatus';
 import { SuggestionChips } from '../copilot/SuggestionChips';
 import { useSuggestionMenu } from '../copilot/useSuggestionMenu';
 import { AssistantMessage, isNotUnderstood, NOT_UNDERSTOOD_MESSAGE } from './AssistantMessage';
 import type { ChatFlow } from './chatFlow';
-import { BOOKING_FORM_ACTION, isBookingFormMessage } from './usePatientChat';
+import { BOOKING_FORM_ACTION, isBookingFormMessage, isSafetyReply } from './usePatientChat';
 import styles from '../MedicalChatWidget.module.css';
 
 const REPLY_SUGGESTIONS = 3;
@@ -51,7 +50,7 @@ interface Props {
 
 export function AssistantChat({ flow, user, open, route, titleId, inputRef, autoFocus = true, expanded, onToggleSize, onClose, onNavigate, onContinueInSteps, emptyState }: Props) {
     const chat = useOptionalChatContext();
-    const { input, setInput, loading, submittingBooking, errorMsg, canRetry, retryAfterSeconds, cooldownSeconds, messages, activeDraft, wizard,
+    const { input, setInput, loading, submittingBooking, errorMsg, canRetry, retryAfterSeconds, cooldownSeconds, messages, activeDraft, wizard: currentWizard,
         handleSendMessage, handleSuggestion, handleActionClick, handleWizardStep } = flow;
     const [executingActionId, setExecutingActionId] = useState<string | null>(null);
     const [hasNewMessages, setHasNewMessages] = useState(false);
@@ -61,6 +60,11 @@ export function AssistantChat({ flow, user, open, route, titleId, inputRef, auto
     const nearBottom = useRef(true);
     const autoScrollUntil = useRef(0);
     const previousMessages = useRef<ChatMessage[]>([]);
+    const latestIndex = messages.findLastIndex(message => message.role === 'model');
+    const latest = messages[latestIndex];
+    const safety = isSafetyReply(latest);
+    const hidePrompts = safety || (errorMsg && !/quá nhiều|giới hạn lưu lượng/i.test(errorMsg)) || (latest?.isError && !isNotUnderstood(latest));
+    const wizard = safety ? null : currentWizard;
     const previousWizard = useRef<typeof wizard>(null);
     const [firstNew, setFirstNew] = useState(messages.length);
 
@@ -68,8 +72,6 @@ export function AssistantChat({ flow, user, open, route, titleId, inputRef, auto
         enabled: open, role: user?.role,
         identityKey: user?.userId ?? (user?.id !== undefined ? String(user.id) : 'anonymous'), currentRoute: route
     });
-    const latestIndex = messages.map(message => message.role).lastIndexOf('model');
-    const latest = messages[latestIndex];
     const empty = messages.length <= 1;
     const pristine = messages.length === 0 || messages.length === 1 && messages[0].content === DEFAULT_AI_MESSAGE.content;
     const offered = patientSuggestions(latest, menu, empty);
@@ -152,14 +154,11 @@ export function AssistantChat({ flow, user, open, route, titleId, inputRef, auto
     const history = messages.map((message, index) => ({ message, index }))
         .filter(({ message, index }) => index !== reviewIndex && !(index === 0 && message.content === DEFAULT_AI_MESSAGE.content));
     const render = (message: ChatMessage, index: number) => <AssistantMessage key={index} message={message} latest={index === latestIndex}
-        arrived={index >= firstNew} review={index === reviewIndex} reviewing={wizard?.step === 'review' && index === latestIndex}
+        safety={safety} arrived={index >= firstNew} review={index === reviewIndex} reviewing={wizard?.step === 'review' && index === latestIndex}
         flow={flow} executingActionId={executingActionId} runToolAction={runToolAction} onAction={action => void onAction(action)}
         isStale={action => isStaleAction(action, activeDraft)} onNavigate={onNavigate}
         emergencyRef={index === latestIndex ? emergency : undefined}
         retry={message.isError && index === latestIndex ? retryButton() : undefined} />;
-    const explainLimits = latest?.providerState !== 'SafetyBlocked' && latest?.urgency !== 'EMERGENCY' &&
-        (latest?.isError || latest?.toolResults?.some(result => result.status === 'failed') || isNotUnderstood(latest) ||
-            providerStateTone(latest?.providerState) === 'amber' || /quá nhiều|giới hạn lưu lượng|429/i.test(errorMsg));
     const announcement = (isNotUnderstood(latest) ? NOT_UNDERSTOOD_MESSAGE : errorMsg || latest?.content || '')
         .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*_#`>]/g, '').slice(0, 200);
     const name = user?.fullName ? `, ${user.fullName}` : '';
@@ -181,11 +180,11 @@ export function AssistantChat({ flow, user, open, route, titleId, inputRef, auto
             {showsOwnWelcome ? emptyState : !wizard && <div className={pristine ? styles.welcomeContainer : styles.welcomeLine} data-chat-disclaimer={!pristine || undefined}>
                 {pristine ? <><p>Xin chào{name}! Mình có thể giúp bạn đặt lịch khám và tra cứu hồ sơ.</p>
                     <span>Thông tin chỉ mang tính tham khảo, không thay thế chẩn đoán y khoa.</span></> : <p>Thông tin chỉ mang tính tham khảo, không thay thế chẩn đoán y khoa.</p>}
-                {empty && !suggestions?.length && <div className={styles.quickPrompts}>{QUICK_PROMPTS.map(prompt => <button key={prompt.label} type="button" className={styles.quickPromptChip} disabled={busy}
+                {!hidePrompts && empty && !suggestions?.length && <div className={styles.quickPrompts}>{QUICK_PROMPTS.map(prompt => <button key={prompt.label} type="button" className={styles.quickPromptChip} disabled={busy}
                     onClick={() => void (prompt.action ? handleActionClick(prompt.action) : handleSendMessage(prompt.label, { intent: prompt.intent }))}>{prompt.label}</button>)}</div>}
             </div>}
             {history.filter(({ index }) => reviewIndex < 0 || index < reviewIndex).map(({ message, index }) => render(message, index))}
-            {!wizard && !loading && isBookingFormMessage(messages.at(-1)) && <button type="button" className={styles.textLink} onClick={onContinueInSteps}>Trả lời từng bước trong chat</button>}
+            {!hidePrompts && !wizard && !loading && isBookingFormMessage(messages.at(-1)) && <button type="button" className={styles.textLink} onClick={onContinueInSteps}>Trả lời từng bước trong chat</button>}
             <BookingWizard state={wizard} busy={loading || submittingBooking} onStep={handleWizardStep} reviewContent={reviewIndex >= 0
                 ? <>{render(messages[reviewIndex], reviewIndex)}{history.filter(({ index }) => index > reviewIndex).map(({ message, index }) => render(message, index))}</> : undefined} />
             {loading && <div className={`${styles.messageRow} ${styles.rowModel}`}><div role="status" aria-label="Trợ lý đang trả lời" className={styles.typing}>
@@ -196,8 +195,7 @@ export function AssistantChat({ flow, user, open, route, titleId, inputRef, auto
 
         <div className={styles.composer} data-chat-composer>
             {hasNewMessages && <button type="button" className={styles.newMessages} onClick={() => scrollToLatest(scrollBehavior())}>Có tin nhắn mới<ArrowDown size={16} aria-hidden="true" /></button>}
-            {explainLimits && <p className={styles.localHint}>Trợ lý đang ở chế độ nội bộ nên chỉ hiểu một số câu. Bạn dùng các gợi ý bên dưới để chắc chắn nhất.</p>}
-            {!showsOwnWelcome && <SuggestionChips variant={empty && !wizard ? 'grid' : 'compact'} suggestions={suggestions} disabled={busy}
+            {!hidePrompts && !showsOwnWelcome && <SuggestionChips variant={empty && !wizard ? 'grid' : 'compact'} suggestions={suggestions} disabled={busy}
                 onSelect={suggestion => { if (!busy) void handleSuggestion(suggestion); }} ariaLabel={empty ? 'Tra cứu nhanh dữ liệu của bạn' : 'Gợi ý tiếp theo'} />}
             <div className={styles.inputArea}>
                 <textarea ref={inputRef} className={styles.textarea} placeholder="Mô tả triệu chứng hoặc đặt câu hỏi..." value={input} onChange={event => setInput(event.target.value)}

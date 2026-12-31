@@ -43,6 +43,7 @@ export function EarliestSlots({ doctors, loading }: { doctors: LandingDoctor[]; 
                 : result?.items.length ? <><ul className={styles.slots}>{result.items.slice(0, VISIBLE_SLOTS).map(({ doctor, slot }) => {
                     const params = new URLSearchParams({ doctorId: String(doctor.id), date: slot.slotDate });
                     if (doctor.specialtyId) params.set('specialtyId', String(doctor.specialtyId));
+                    params.set('slotId', String(slot.slotId));
                     return <li key={doctor.id} className={styles.slot}>
                         <div><strong>{formatDoctorName(doctor.academicTitle, doctor.fullName)}</strong>
                             {doctor.specialtyName && <span>{doctor.specialtyName}</span>}

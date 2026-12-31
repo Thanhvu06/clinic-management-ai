@@ -32,6 +32,7 @@ const actionIcons: Partial<Record<AiAction['type'], typeof Clock>> = {
 interface Props {
     message: ChatMessage;
     latest: boolean;
+    safety: boolean;
     arrived: boolean;
     review?: boolean;
     reviewing?: boolean;
@@ -45,11 +46,12 @@ interface Props {
     emergencyRef?: Ref<HTMLDivElement>;
 }
 
-export function AssistantMessage({ message: msg, latest, arrived, review = false, reviewing = false, flow, executingActionId, runToolAction, onAction, isStale, onNavigate, retry, emergencyRef }: Props) {
+export function AssistantMessage({ message: msg, latest, safety, arrived, review = false, reviewing = false, flow, executingActionId, runToolAction, onAction, isStale, onNavigate, retry, emergencyRef }: Props) {
     const { loading, submittingBooking, handleSendMessage, formatVietnameseDate } = flow;
     const busy = loading || submittingBooking || executingActionId !== null;
     const notUnderstood = isNotUnderstood(msg);
     const emergency = msg.urgency === 'EMERGENCY';
+    const hideBooking = safety || emergency || msg.dialogueOutcome === 'SafetySelfHarm' || (msg.isError && !notUnderstood);
     const pendingTool = msg.toolResults?.some(result => result.status === 'pending_confirmation');
     // One data card per reply: the typed card wins over the plain list of the same turn.
     const card = msg.copilotCards?.find(item => copilotCardEmptyMessage(item) === null) ?? msg.copilotCards?.[0];
@@ -78,7 +80,7 @@ export function AssistantMessage({ message: msg, latest, arrived, review = false
                 </div>)}
             {page && <Link className={styles.pageLink} to={page.to} onClick={onNavigate}>{page.label}<ArrowRight size={16} aria-hidden="true" /></Link>}
 
-            {msg.suggestions && msg.suggestions.length > 0 && !emergency && <div className={styles.cardContainer}>
+            {msg.suggestions && msg.suggestions.length > 0 && !hideBooking && <div className={styles.cardContainer}>
                 {msg.suggestions.map(item => <button type="button" key={item.specialtyId} className={styles.specialtyChoice}
                     aria-label={`Xem lịch khám khoa ${item.specialtyName}`} disabled={loading || submittingBooking}
                     onClick={() => void handleSendMessage(`Tìm lịch khám khoa ${item.specialtyName}`, { specialtyId: item.specialtyId })}>
@@ -87,7 +89,7 @@ export function AssistantMessage({ message: msg, latest, arrived, review = false
                 <p className={styles.secondaryText}>Chạm vào một khoa để xem lịch khám.</p>
             </div>}
             {msg.bookingResult && <BookingSuccessCard result={msg.bookingResult} onAction={onAction} busy={submittingBooking} />}
-            {!pendingTool && msg.bookingDraft?.isComplete && !emergency && <BookingSummaryCard draft={msg.bookingDraft} formatVietnameseDate={formatVietnameseDate} />}
+            {!pendingTool && msg.bookingDraft?.isComplete && !hideBooking && <BookingSummaryCard draft={msg.bookingDraft} formatVietnameseDate={formatVietnameseDate} />}
 
             {msg.toolResults?.map((result, index) => {
                 const label = patientActionPreviewLabel(result);
@@ -110,7 +112,7 @@ export function AssistantMessage({ message: msg, latest, arrived, review = false
                 </div>;
             })}
 
-            {!msg.bookingResult && !pendingTool && msg.actions && msg.actions.length > 0 && !emergency && <BookingActionChoices actions={msg.actions} latest={latest} isStale={isStale} renderAction={action => {
+            {!msg.bookingResult && !pendingTool && msg.actions && msg.actions.length > 0 && !hideBooking && <BookingActionChoices actions={msg.actions} latest={latest} isStale={isStale} renderAction={action => {
                 const Icon = actionIcons[action.type];
                 const stale = isStale(action);
                 const tone = action.style === 'danger' ? styles.btnDanger : action.style === 'primary' ? styles.btnPrimary : styles.btnSecondary;
