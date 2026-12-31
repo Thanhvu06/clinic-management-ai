@@ -8,7 +8,7 @@
 .slot time { order: -1; margin-bottom: var(--cc-space-xxs); font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cc-color-public-accent); }
 .slot strong { font-size: .95rem; font-weight: 600; color: var(--cc-color-text-dark); }
 .slot span { color: var(--cc-color-text-secondary); font-size: .875rem; }
-.slot a { flex-shrink: 0; border: 1px solid var(--cc-color-public-accent); border-radius: var(--cc-radius-sm); padding: var(--cc-space-xs) var(--cc-space-sm); font-size: .875rem; font-weight: 600; }
+.slot a { flex-shrink: 0; border: 1px solid var(--cc-color-public-accent); border-radius: var(--cc-radius-md); padding: var(--cc-space-sm); font-size: .875rem; font-weight: 600; }
 .slot a:hover { background: var(--cc-color-public-accent); color: var(--cc-color-text-on-dark); }
 .more { grid-column: 1; align-self: end; font-size: .9rem; font-weight: 600; }
 .more:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -20,6 +20,8 @@
     .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--cc-space-md) 0; }
 }
 @media (max-width: 600px) {
+    .panel { padding: var(--cc-space-md) 0; }
     .slots { grid-template-columns: minmax(0, 1fr); gap: 0; }
-    .slot { flex-direction: row; align-items: center; padding: var(--cc-space-sm) 0; border-left: 0; border-top: 1px solid var(--cc-color-border); }
+    .slot:nth-child(4) { display: none; }
+    .slot { flex-direction: row; align-items: center; padding: var(--cc-space-xs) 0; border-left: 0; border-top: 1px solid var(--cc-color-border); }
 }

@@ -1,16 +1,13 @@
-.page > nav { margin-bottom: 0; }
-.page, .content { display: flex; flex-direction: column; gap: var(--cc-space-md); }
-.page { width: 100%; max-width: 1000px; margin: 0 auto; padding: var(--cc-space-lg) var(--cc-space-md); }
+.content { display: flex; flex-direction: column; gap: var(--cc-space-md); }
 .heading, .appointment { display: flex; align-items: center; flex-wrap: wrap; gap: var(--cc-space-md); }
 .instructions { display: flex; align-items: center; gap: var(--cc-space-xxs); color: var(--cc-color-text-secondary); margin-top: var(--cc-space-xxs); }
 .total { text-align: right; margin: 0; font-size: var(--cc-font-subheading); color: var(--cc-color-text-dark); font-variant-numeric: tabular-nums; }
 .reference { text-align: right; margin: 0; color: var(--cc-color-text-secondary); }
 .content h4 { margin: 0; }
 @media screen and (max-width: 640px) {
-    .page :global(.ant-card-head-wrapper) { flex-wrap: wrap; gap: var(--cc-space-xs); padding-block: var(--cc-space-sm); }
-    .page :global(.ant-card-head-title) { flex: 1 1 100%; padding: 0; white-space: normal; }
-    .page :global(.ant-card-extra) { margin-inline-start: 0; padding: 0; }
-    .page :global(.ant-card-body) { padding: var(--cc-space-md); }
+    .prescription :global(.ant-card-head-wrapper) { flex-wrap: wrap; gap: var(--cc-space-xs); padding-block: var(--cc-space-sm); }
+    .prescription :global(.ant-card-head-title) { flex: 1 1 100%; padding: 0; white-space: normal; }
+    .prescription :global(.ant-card-extra) { margin-inline-start: 0; padding: 0; }
 }
 @media print {
     :global(body.cc-prescription-printing) * { visibility: hidden; }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { MapPin } from 'lucide-react';
 import { getPublicLocations } from '../api/publicLocationsApi';
 import type { ClinicLocationDto } from '../types';
 import { InlineError } from '../components/common/InlineError';
@@ -39,7 +40,9 @@ export const PublicClinicFooter = () => {
             <p>{location.name}</p>
             <p>{location.address}</p>
             <p>{location.openingHours}</p>
-            <p>{location.phone}</p>
+            <p>{location.phone && <a href={`tel:${location.phone.replace(/\s+/g, '')}`}>{location.phone}</a>}</p>
+            {location.address && <a className={styles.directions} href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location.address)}`}
+                target="_blank" rel="noopener noreferrer"><MapPin size={16} aria-hidden="true" />Chỉ đường</a>}
         </div>)}
     </section>;
 };

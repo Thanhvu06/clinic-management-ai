@@ -14,6 +14,7 @@
 /* Nút nổi và lời chào */
 .launcher.launcher { width: 60px; height: 60px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: var(--cc-color-public-accent); color: var(--cc-color-bg-container); box-shadow: var(--cc-panel-shadow); display: flex; align-items: center; justify-content: center; }
 .floating { position: fixed; right: var(--cc-space-lg); bottom: var(--cc-space-lg); display: flex; flex-direction: column; align-items: flex-end; gap: var(--cc-space-sm); transform: translateY(var(--launcher-lift, 0)); }
+:global(body:has([data-site-menu="open"])) .floating { visibility: hidden; }
 .unplaced { visibility: hidden; }
 .greeting { position: relative; width: 300px; padding: var(--cc-space-md); border: 1px solid var(--cc-color-border); border-radius: var(--cc-card-radius); background: var(--cc-color-bg-container); box-shadow: var(--cc-panel-shadow); }
 .greeting p { margin: 0 var(--cc-space-xl) var(--cc-space-sm) 0; font-weight: 600; color: var(--cc-color-text-dark); }

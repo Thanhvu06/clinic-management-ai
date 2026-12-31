@@ -9,12 +9,14 @@ const doctorInitials = (fullName: string = '') => {
     return name.split(/\s+/).filter(Boolean).slice(-2).map(word => word[0]).join('').toLocaleUpperCase('vi-VN');
 };
 
+const VISIBLE_DOCTORS = 6;
+
 export function DoctorSection({ doctors }: { doctors: LandingDoctor[] }) {
     if (!doctors.length) return null;
     return <section id="doctors" className={shared.section} aria-labelledby="landing-doctors-title">
         <div className={shared.container}>
-            <div className={shared.sectionHeader}><h2 id="landing-doctors-title">Bác sĩ</h2><Link to="/doctors">Tất cả bác sĩ</Link></div>
-            <div className={styles.grid}>{doctors.slice(0, 8).map(doc => <article key={doc.id} className={styles.doctor}>
+            <div className={shared.sectionHeader}><h2 id="landing-doctors-title">Bác sĩ</h2><Link to="/doctors">Xem tất cả bác sĩ</Link></div>
+            <div className={styles.grid}>{doctors.slice(0, VISIBLE_DOCTORS).map(doc => <article key={doc.id} className={styles.doctor}>
                 <span className={styles.avatar} aria-hidden="true">{doctorInitials(doc.fullName)}</span>
                 <div className={styles.identity}>
                     <h3>{formatDoctorName(doc.academicTitle, doc.fullName)}</h3>

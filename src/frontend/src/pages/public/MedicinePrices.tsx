@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Input, Pagination, Select } from 'antd';
+import { Pagination, Select } from 'antd';
 import { medicineApi } from '../../api/medicineApi';
 import type { MedicinePage, PublicMedicineCategoryDto, PublicMedicineDto } from '../../types';
 import { MedicineCard } from '../../components/medicines/MedicineCard';
-import { EmptyState, InlineError, LoadingState } from '../../components/common';
+import { InlineError, LoadingState } from '../../components/common';
+import { PublicPageHeader } from '../../components/public/PublicPageHeader';
+import { PublicToolbar } from '../../components/public/PublicToolbar';
+import { PublicEmpty } from '../../components/public/PublicEmpty';
 import styles from './MedicinePrices.module.css';
 
 export function MedicinePrices() {
@@ -55,24 +58,23 @@ export function MedicinePrices() {
 
     return (
         <section className={styles.page} aria-labelledby="medicine-prices-title">
-            <h1 id="medicine-prices-title">Tra cứu giá thuốc</h1>
-            <p className={styles.intro}>Tìm thuốc và tham khảo giá trước khi đến quầy dược.</p>
-            <div className={styles.filters}>
-                <Input aria-label="Tìm theo tên hoặc hoạt chất" placeholder="Tìm theo tên hoặc hoạt chất"
-                    value={search} onChange={event => setSearch(event.target.value)} allowClear className={styles.search} />
-                <Select aria-label="Danh mục thuốc" placeholder="Tất cả danh mục" allowClear
-                    className={styles.select} value={categoryId}
+            <PublicPageHeader crumbs={[{ label: 'Trang chủ', path: '/' }, { label: 'Bảng giá thuốc' }]} titleId="medicine-prices-title"
+                title="Tra cứu giá thuốc" intro="Tìm thuốc và tham khảo giá trước khi đến quầy dược." />
+            <PublicToolbar search={{ label: 'Tìm theo tên hoặc hoạt chất', placeholder: 'Tìm theo tên hoặc hoạt chất', value: search, onChange: setSearch }}
+                count={result.data && !loading ? `Hiển thị ${result.data.totalItems} thuốc` : undefined}>
+                <Select size="large" aria-label="Danh mục thuốc" placeholder="Tất cả danh mục" allowClear
+                    value={categoryId}
                     options={categories.map(category => ({ value: category.id, label: category.name }))}
                     onChange={value => { setCategoryId(value); setPage(1); }} />
-                <Select aria-label="Loại thuốc" className={styles.select} value={type}
+                <Select size="large" aria-label="Loại thuốc" value={type}
                     options={[{ value: 'all', label: 'Tất cả' }, { value: 'rx', label: 'Thuốc kê đơn' }, { value: 'otc', label: 'Không kê đơn' }]}
                     onChange={value => { setType(value); setPage(1); }} />
-            </div>
+            </PublicToolbar>
             {categoriesError && <InlineError message={categoriesError} onRetry={retryLoad} />}
             {loading ? <LoadingState message="Đang tải bảng giá thuốc..." /> : result.error ? (
                 <InlineError message={result.error} onRetry={retryLoad} />
             ) : !result.data?.items.length ? (
-                <EmptyState title="Chưa tìm thấy thuốc phù hợp" description="Bạn thử đổi từ khóa hoặc bộ lọc nhé." />
+                <PublicEmpty title="Chưa tìm thấy thuốc phù hợp" description="Bạn thử đổi từ khóa hoặc bộ lọc nhé." />
             ) : (
                 <>
                     <div className={styles.medicineGrid}>

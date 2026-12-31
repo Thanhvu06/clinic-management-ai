@@ -9,10 +9,9 @@ import {
     XCircle, History as HistoryIcon, RotateCcw, Calendar, Check
 } from "lucide-react";
 import { useDialog } from "../../contexts/DialogContext";
-import { Breadcrumb } from "../../components/Breadcrumb";
+import { PatientPageShell } from '../../components/public/PatientPageShell';
 import { getNextWorkingDateString } from "../../utils/doctorNameHelper";
 import styles from './PatientAppointments.module.css';
-import { PageHeader } from '../../components/common/PageHeader';
 import { AppointmentStatusBadge } from '../../components/common/AppointmentStatusBadge';
 import { EmptyState } from '../../components/common/EmptyState';
 import { LoadingState } from '../../components/common/LoadingState';
@@ -391,9 +390,7 @@ export const PatientAppointments: React.FC = () => {
     };
 
     return (
-        <div className={styles.page}>
-            <Breadcrumb items={[{ label: 'Trang chủ', path: '/patient' }, { label: 'Lịch hẹn của tôi' }]} />
-            <PageHeader title="Lịch hẹn của tôi" actions={<Button type="primary" onClick={() => navigate('/patient/book')}>Đặt lịch mới</Button>} />
+        <PatientPageShell crumb="Lịch hẹn của tôi" title="Lịch hẹn của tôi" actions={<Button type="primary" onClick={() => navigate('/patient/book')}>Đặt lịch mới</Button>}>
             <div className={styles.filters} role="group" aria-label="Lọc lịch hẹn">
                 {[{ key: 'All', label: 'Tất cả' }, { key: 'Upcoming', label: 'Sắp tới' }, { key: 'Past', label: 'Đã qua' }].map(tab => <Button key={tab.key} type={activeTab === tab.key ? 'primary' : 'default'} className={activeTab === tab.key ? 'active' : undefined} aria-pressed={activeTab === tab.key} onClick={() => changeTab(tab.key)}>{tab.label}</Button>)}
             </div>
@@ -405,22 +402,10 @@ export const PatientAppointments: React.FC = () => {
                     const status = pendingReq ? pendingReq.requestType === 'Reschedule' ? 'PendingReschedule' : 'PendingCancellation' : app.status;
                     const hasPendingReq = status === 'PendingReschedule' || status === 'PendingCancellation';
                     return <Card key={app.id} id={`appointment-card-${app.id}`} className={highlightedAppId === app.id ? styles.highlightedCard : styles.appointmentCard}>
-                        <div className={styles.cardHeader}>
-                            <div>
-                                <div className={styles.identity}><strong>{app.appointmentCode}</strong>{getStatusBadge(status)}</div>
-                                <div className={styles.schedule}>
-                                    <span className={styles.infoLine}><CalendarDays size={16} /><span>Ngày: <strong>{formatDateOnly(app.appointmentDate)}</strong></span></span>
-                                    <span className={styles.infoLine}><Clock size={16} /><span>Giờ: <strong>{app.startTime?.substring(0, 5)} - {app.endTime?.substring(0, 5)}</strong></span></span>
-                                </div>
-                            </div>
-                            <div className={styles.actions}>
-                                <Button icon={<HistoryIcon size={14} />} onClick={() => handleViewHistory(app.id, app.appointmentCode)}>Lịch sử</Button>
-                                {!hasPendingReq && (app.status === 'Pending' || app.status === 'Confirmed') && <>
-                                    <Button icon={<Calendar size={14} />} onClick={() => handleRescheduleOpen(app)}>Đổi lịch</Button>
-                                    <Button danger icon={<XCircle size={14} />} onClick={() => handleCancelOpen(app)}>Hủy lịch</Button>
-                                </>}
-                                {hasPendingReq && <Button icon={<RotateCcw size={14} />} onClick={() => handleWithdraw(app)} disabled={withdrawingId === app.id}>{withdrawingId === app.id ? 'Đang xử lý...' : 'Rút yêu cầu'}</Button>}
-                            </div>
+                        <div className={styles.identity}><strong>{app.appointmentCode}</strong>{getStatusBadge(status)}</div>
+                        <div className={styles.schedule}>
+                            <span className={styles.infoLine}><CalendarDays size={16} /><span>Ngày: <strong>{formatDateOnly(app.appointmentDate)}</strong></span></span>
+                            <span className={styles.infoLine}><Clock size={16} /><span>Giờ: <strong>{app.startTime?.substring(0, 5)} - {app.endTime?.substring(0, 5)}</strong></span></span>
                         </div>
                         {hasPendingReq && <Alert type="warning" showIcon className={styles.pendingAlert} title={<span>Lịch hẹn đang có yêu cầu <strong>{status === 'PendingReschedule' ? 'đổi lịch' : 'hủy lịch'}</strong> chờ lễ tân duyệt.{pendingReq?.reason && <> <span className={styles.requestReason}>(Lý do: {pendingReq.reason})</span></>}</span>} />}
                         <div className={styles.details}>
@@ -430,6 +415,14 @@ export const PatientAppointments: React.FC = () => {
                                 <div className={styles.infoLine}><User size={16} /><span>Bác sĩ: <strong>{app.doctorName || '...'}</strong></span></div>
                             </div>
                             <div><h3 className={styles.sectionTitle}>Triệu chứng / ghi chú</h3><p className={styles.notes}>{app.reason || 'Không có ghi chú'}</p></div>
+                        </div>
+                        <div className={styles.actions}>
+                            {!hasPendingReq && (app.status === 'Pending' || app.status === 'Confirmed') && <>
+                                <Button color="primary" variant="outlined" icon={<Calendar size={16} />} onClick={() => handleRescheduleOpen(app)}>Đổi lịch</Button>
+                                <Button type="text" icon={<XCircle size={16} />} onClick={() => handleCancelOpen(app)}>Hủy lịch</Button>
+                            </>}
+                            {hasPendingReq && <Button color="primary" variant="outlined" icon={<RotateCcw size={16} />} onClick={() => handleWithdraw(app)} disabled={withdrawingId === app.id}>{withdrawingId === app.id ? 'Đang xử lý...' : 'Rút yêu cầu'}</Button>}
+                            <Button {...(hasPendingReq || app.status === 'Pending' || app.status === 'Confirmed' ? { type: 'text' as const } : { color: 'primary' as const, variant: 'outlined' as const })} icon={<HistoryIcon size={16} />} onClick={() => handleViewHistory(app.id, app.appointmentCode)}>Lịch sử</Button>
                         </div>
                     </Card>;
                 })}
@@ -473,6 +466,6 @@ export const PatientAppointments: React.FC = () => {
                     </Card>)}
                 </div>}
             </Modal>
-        </div>
+        </PatientPageShell>
     );
 };

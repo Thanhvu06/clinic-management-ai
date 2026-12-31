@@ -9,6 +9,7 @@ import { DoctorSection } from './landing/DoctorSection';
 import { VisitSteps } from './landing/VisitSteps';
 import { LocationSection } from './landing/LocationSection';
 import { LandingFaq } from './landing/LandingFaq';
+import { LandingCta } from './landing/LandingCta';
 import { useLandingData } from './landing/useLandingData';
 import styles from './PublicLanding.module.css';
 
@@ -27,5 +28,6 @@ export function PublicLanding() {
         <VisitSteps />
         <LocationSection locations={data.locations} />
         <LandingFaq />
+        <LandingCta onLookup={() => setIsLookupModalOpen(true)} />
     </main>;
 }

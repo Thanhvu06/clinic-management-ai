@@ -1,21 +1,23 @@
-.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--cc-space-xl) var(--cc-space-lg); }
-.item { display: flex; flex-direction: column; min-width: 0; color: var(--cc-color-text); }
-.item:hover { color: var(--cc-color-text); }
-.photo { display: block; overflow: hidden; aspect-ratio: 3 / 2; border-radius: var(--cc-radius-md); background: var(--cc-color-border-light); }
-.photo img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .5s cubic-bezier(.16, 1, .3, 1); }
-.item:hover .photo img { transform: scale(1.03); }
-.name { margin-top: var(--cc-space-sm); font-size: var(--cc-font-subheading); font-weight: 600; line-height: 1.35; color: var(--cc-color-text-dark); }
-.item:hover .name { color: var(--cc-color-public-accent); text-decoration: underline; text-underline-offset: 3px; }
-.description { margin-top: var(--cc-space-xxs); font-size: .9rem; color: var(--cc-color-text-secondary); line-height: 1.5; overflow-wrap: anywhere; }
-.aiLine { margin: 0; display: flex; flex-direction: column; justify-content: center; gap: var(--cc-space-xs); min-width: 0; padding: var(--cc-space-lg); border: 1px solid var(--cc-color-border); border-radius: var(--cc-radius-md); background: var(--cc-color-public-bg); line-height: 1.55; }
-.aiLine strong { font-size: var(--cc-font-subheading); line-height: 1.35; font-weight: 600; color: var(--cc-color-text-dark); }
-.aiLine a { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-@media (prefers-reduced-motion: reduce) { .photo img { transition: none; } .item:hover .photo img { transform: none; } }
-@media (max-width: 1000px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--cc-space-md); }
+.item { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--cc-color-border); border-radius: var(--cc-card-radius); background: var(--cc-color-public-surface); color: var(--cc-color-text); }
+.item:hover { border-color: var(--cc-color-public-accent); color: var(--cc-color-text); }
+.photo { display: block; overflow: hidden; aspect-ratio: 16 / 9; background: var(--cc-color-border-light); }
+.photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.name { padding: var(--cc-space-sm) var(--cc-space-md) 0; font-size: 1rem; font-weight: 600; line-height: 1.4; color: var(--cc-color-text-dark); }
+.item:hover .name { color: var(--cc-color-public-accent); }
+.description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; margin: var(--cc-space-xxs) var(--cc-space-md) 0; font-size: var(--cc-text-small); line-height: 1.5; color: var(--cc-color-text-secondary); overflow-wrap: anywhere; }
+.item > :last-child { margin-bottom: var(--cc-space-md); }
+.more { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--cc-space-sm) var(--cc-space-lg); padding: var(--cc-space-md) var(--cc-space-lg); border: 1px solid var(--cc-color-border); border-radius: var(--cc-card-radius); background: var(--cc-color-public-bg); }
+.more p { display: flex; flex-direction: column; gap: var(--cc-space-xxs); min-width: 0; margin: 0; line-height: 1.5; }
+.more strong { font-weight: 600; color: var(--cc-color-text-dark); }
+.more p a { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.more nav { display: flex; flex-wrap: wrap; gap: var(--cc-space-xs); }
+.more nav a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--cc-space-md); border: 1px solid var(--cc-color-border); border-radius: var(--cc-radius-full); background: var(--cc-color-public-surface); font-size: var(--cc-text-small); font-weight: 600; }
+.more nav a:hover { border-color: var(--cc-color-public-accent); }
 @media (max-width: 700px) {
-    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--cc-space-lg) var(--cc-space-md); }
-    .name { font-size: 1rem; }
-    .description { font-size: .85rem; }
-    .aiLine { padding: var(--cc-space-md); font-size: .9rem; }
-    .aiLine strong { font-size: 1rem; }
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--cc-space-sm); }
+    .name { padding: var(--cc-space-xs) var(--cc-space-sm) 0; }
+    .description { margin-inline: var(--cc-space-sm); }
+    .item > :last-child { margin-bottom: var(--cc-space-sm); }
+    .more { padding: var(--cc-space-md); }
 }

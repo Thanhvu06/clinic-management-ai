@@ -49,7 +49,7 @@ export function BookAppointment() {
 
     return <OnlineBookingNotice key={user?.userId ?? user?.id}>
         <div className={styles.pageWrapper}>
-            <Breadcrumb items={[{ label: 'Trang chủ', path: '/' }, { label: 'Đặt lịch khám' }]} />
+            <div className={styles.crumbs}><Breadcrumb items={[{ label: 'Trang chủ', path: '/' }, { label: 'Đặt lịch khám' }]} /></div>
             <BookingExpiryHeader revisitRequestId={revisitRequestId} />
             <div className={styles.bookingLayout}>
                 <div className={styles.formCard}><BookingForm form={form} /></div>

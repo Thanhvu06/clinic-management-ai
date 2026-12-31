@@ -6,24 +6,17 @@
     overflow-wrap: anywhere;
 }
 
-.breadcrumb {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--cc-space-xs);
-    margin-bottom: var(--cc-space-lg);
-    font-size: 0.875rem;
-    color: var(--cc-color-text-secondary);
-}
+.crumbs { margin-bottom: var(--cc-space-lg); }
 
-.breadcrumb a, .profileLink { color: var(--cc-color-primary); text-decoration: none; }
-.breadcrumb a:hover, .profileLink:hover { color: var(--cc-color-primary-hover); text-decoration: underline; }
+.profileLink { color: var(--cc-color-primary); text-decoration: none; }
+.profileLink:hover { color: var(--cc-color-primary-hover); text-decoration: underline; }
 .detailLayout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--cc-space-xl); align-items: start; }
 .mainColumn { min-width: 0; }
 .sectionTitle { font-size: 1.1rem; font-weight: 600; color: var(--cc-color-text-dark); margin: 0 0 var(--cc-space-md); }
 .recommendationsSection { margin-bottom: var(--cc-space-xl); }
 .recommendationsExplanation { font-size: 0.875rem; color: var(--cc-color-text-secondary); margin: 0 0 var(--cc-space-md); line-height: 1.5; }
-.doctorGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 320px)); gap: var(--cc-space-md); }
-.doctorCard, .recommendationCard { min-width: 0; display: flex; flex-direction: column; padding: var(--cc-space-md); background: var(--cc-color-public-surface); border: 1px solid var(--cc-color-border); border-radius: var(--cc-radius-md); }
+.doctorGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: var(--cc-space-md); }
+.doctorCard, .recommendationCard { min-width: 0; display: flex; flex-direction: column; padding: var(--cc-space-md); background: var(--cc-color-public-surface); border: 1px solid var(--cc-color-border); border-radius: var(--cc-card-radius); }
 .bestMatchBadge { align-self: flex-start; margin: 0 0 var(--cc-space-sm); color: var(--cc-color-public-accent); background: var(--cc-color-public-accent-soft); border-color: var(--cc-color-border); }
 .doctorName { margin: 0 0 var(--cc-space-xs); font-size: 1rem; font-weight: 600; line-height: 1.5; color: var(--cc-color-text-dark); }
 .doctorSpecialty { color: var(--cc-color-text-secondary); font-size: 0.875rem; margin-bottom: var(--cc-space-xs); }
@@ -43,13 +36,9 @@
 .aiLink:hover { border-color: var(--cc-color-public-accent); }
 .bookingLink svg, .aiLink svg, .profileLink svg { flex-shrink: 0; }
 .bookingLink:focus-visible, .aiLink:focus-visible, .profileLink:focus-visible { outline: 2px solid var(--cc-color-primary); outline-offset: 2px; }
-.sidebarCard { display: flex; flex-direction: column; gap: var(--cc-space-sm); padding: var(--cc-space-lg); border: 1px solid var(--cc-color-border); border-radius: var(--cc-radius-md); background: var(--cc-color-public-surface); }
+.sidebarCard { display: flex; flex-direction: column; gap: var(--cc-space-sm); padding: var(--cc-space-lg); border: 1px solid var(--cc-color-border); border-radius: var(--cc-card-radius); background: var(--cc-color-public-surface); }
 .sidebarTitle { font-size: 1.05rem; font-weight: 600; color: var(--cc-color-text-dark); margin: 0; }
-.sidebarDescription { font-size: 0.9rem; color: var(--cc-color-text-secondary); line-height: 1.5; margin: 0 0 var(--cc-space-xs); }
-.doctorsEmpty, .emptyState { padding: var(--cc-space-lg); background: var(--cc-color-public-surface); border: 1px solid var(--cc-color-border); border-radius: var(--cc-radius-md); color: var(--cc-color-text-secondary); text-align: center; }
-.emptyState { padding: var(--cc-space-xl); }
-.emptyStateTitle { color: var(--cc-color-text-dark); font-size: 1.1rem; font-weight: 600; }
-.emptyDescription { margin-bottom: var(--cc-space-lg); }
+.doctorsEmpty { padding: var(--cc-space-lg); background: var(--cc-color-public-surface); border: 1px solid var(--cc-color-border); border-radius: var(--cc-card-radius); color: var(--cc-color-text-secondary); text-align: center; }
 .pageSkeleton, .recommendationSkeleton { border-radius: var(--cc-radius-lg); background: var(--cc-color-border-light); animation: loadingPulse 1.5s ease-in-out infinite; }
 .pageSkeleton { min-height: 400px; }
 .recommendationSkeleton { min-height: 280px; }
@@ -62,7 +51,7 @@
 
 .detailHeader { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: calc(var(--cc-space-xl) * 1.5); align-items: center; margin-bottom: var(--cc-section-space); }
 .headerCopy { min-width: 0; }
-.headerPhoto { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--cc-radius-md); }
+.headerPhoto { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--cc-card-radius); }
 .pageTitle { margin: 0; font-weight: 700; color: var(--cc-color-text-dark); line-height: 1.12; font-size: var(--cc-font-display); letter-spacing: -.03em; }
 .specialtyDescription { max-width: 62ch; margin: var(--cc-space-md) 0; font-size: 1.05rem; line-height: 1.7; }
 .fee { margin: 0 0 var(--cc-space-lg); color: var(--cc-color-text-secondary); }
@@ -90,7 +79,7 @@
 .locations a { color: var(--cc-color-primary); }
 .doctorSection { margin-top: var(--cc-space-xl); }
 .packageGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--cc-space-md); }
-.packageCard { min-width: 0; overflow: hidden; background: var(--cc-color-public-surface); border: 1px solid var(--cc-color-border); border-radius: var(--cc-radius-md); }
+.packageCard { min-width: 0; overflow: hidden; background: var(--cc-color-public-surface); border: 1px solid var(--cc-color-border); border-radius: var(--cc-card-radius); }
 .packageCard img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
 .packageSingle { grid-template-columns: minmax(0, 1fr); }
 .packageSingle .packageCard { display: grid; grid-template-columns: 280px minmax(0, 1fr); align-items: center; }
@@ -101,7 +90,6 @@
     .detailLayout { grid-template-columns: minmax(0, 1fr); }
     .mainColumn, .sidebar { grid-column: 1; grid-row: auto; }
     .sidebar { position: static; }
-    .bookingCard { display: none; }
 }
 @media (max-width: 768px) {
     .serviceGrid, .packageGrid { grid-template-columns: minmax(0, 1fr); }
