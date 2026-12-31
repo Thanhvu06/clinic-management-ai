@@ -86,6 +86,7 @@ export const Register: React.FC = () => {
 
     return (
         <AuthShell
+            scene="register"
             title="Tạo tài khoản"
             subtitle="Tài khoản dùng để đặt lịch, xem đơn thuốc và kết quả khám."
             footerLink={

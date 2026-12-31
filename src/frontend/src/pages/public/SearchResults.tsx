@@ -5,6 +5,8 @@ import { Search } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { formatVndCurrency } from '../../utils/formatters';
 import { formatDoctorName } from '../../utils/doctorNameHelper';
+import { specialtyImage } from './landing/specialtyImages';
+import { packageImage } from './landing/landingImages';
 import styles from './PublicPages.module.css';
 import { InlineError } from '../../components/common';
 import { LinkButton } from '../../components/common/LinkButton';
@@ -168,6 +170,7 @@ export const SearchResults: React.FC = () => {
                             <div className={styles.grid3}>
                                 {matchedSpecialties.map(spec => (
                                     <div key={spec.id} className={styles.card}>
+                                        <img className={styles.cardPhoto} src={specialtyImage(spec.specialtyName || spec.name || '').src} alt={specialtyImage(spec.specialtyName || spec.name || '').alt} width={800} height={600} loading="lazy" />
                                         <h3 className={styles.cardTitle}>{spec.specialtyName || spec.name}</h3>
                                         {spec.description && <p className={styles.cardDesc}>{spec.description}</p>}
                                         <div className={styles.cardFooter}>
@@ -230,6 +233,7 @@ export const SearchResults: React.FC = () => {
                             <div className={styles.grid3}>
                                 {matchedPackages.map(pkg => (
                                     <div key={pkg.id} className={styles.packageCard}>
+                                        <img className={styles.cardPhoto} src={packageImage(pkg.name) ?? '/images/landing/goi-tong-quat.webp'} alt={`Minh họa ${pkg.name}`} width={800} height={600} loading="lazy" />
                                         <span className={styles.packageBadge}>{pkg.code}</span>
                                         <h3 className={styles.packageName}>{pkg.name}</h3>
                                         <p className={styles.packageDesc}>{pkg.description}</p>

@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
+import { specialtyImage } from './landing/specialtyImages';
 import styles from './PublicPages.module.css';
 
 interface Specialty {
@@ -89,9 +90,9 @@ export const SpecialtiesList: React.FC = () => {
                 <div className={styles.grid3}>
                     {filteredSpecialties.map(spec => (
                         <div key={spec.id} className={styles.card}>
+                            <img className={styles.cardPhoto} src={specialtyImage(spec.specialtyName).src} alt={specialtyImage(spec.specialtyName).alt} width={800} height={600} loading="lazy" />
                             <h2 className={styles.cardTitle}>{spec.specialtyName}</h2>
                             {spec.description && <p className={styles.cardDesc}>{spec.description}</p>}
-                            {spec.aiEnabled && <span className={styles.flexLayout25}>Trợ lý AI có thể gợi ý khoa này</span>}
                             <div className={styles.cardFooter}>
                                 <Link to={`/specialties/${spec.id}`} className={styles.cardActionLink}>Xem chi tiết</Link>
                                 <Link to={`/patient/book?specialtyId=${spec.id}`} className={styles.cardActionLink}>Đặt lịch</Link>

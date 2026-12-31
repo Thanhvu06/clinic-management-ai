@@ -71,6 +71,14 @@
   --shadow-lg: var(--cc-shadow-lg);
 
   --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Trang công khai và trang bệnh nhân: nền giấy ấm, thang chữ và nhịp khoảng cách. */
+  --cc-paper: #F7F6F3;
+  --cc-font-display: clamp(2rem, 3.6vw, 3rem);
+  --cc-font-title: clamp(1.65rem, 2.6vw, 2.25rem);
+  --cc-font-heading: clamp(1.35rem, 2vw, 1.75rem);
+  --cc-font-subheading: 1.125rem;
+  --cc-section-space: clamp(2.5rem, 5vw, 4.5rem);
 }
 
 * {
@@ -102,8 +110,19 @@ a:hover {
   color: var(--c-primary-hover);
 }
 
+:where(a, button):focus-visible {
+  outline: 2px solid var(--cc-color-primary);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--cc-color-primary);
+  color: var(--cc-color-text-on-dark);
+}
+
 h1, h2, h3, h4, h5, h6 {
   color: var(--c-text-dark);
+  text-wrap: balance;
   font-weight: 600;
   line-height: 1.25;
 }

@@ -1,8 +1,7 @@
-import { createElement } from 'react';
 import { Link } from 'react-router-dom';
 import { ChatConsultationLink } from '../../components/chat/ChatConsultationLink';
 import { InlineError } from '../../components/common/InlineError';
-import { specialtyIcon } from './landing/specialtyIcons';
+import { specialtyImage } from './landing/specialtyImages';
 import { specialtyContent } from './specialty/specialtyContent';
 import { useSpecialtyDetail } from './specialty/useSpecialtyDetail';
 import { SpecialtyDoctors } from './specialty/SpecialtyDoctors';
@@ -22,6 +21,7 @@ export const SpecialtyDetail = () => {
         <Link to="/specialties" className={styles.profileLink}>Quay lại danh sách chuyên khoa</Link>
     </div></div>;
     const content = specialtyContent[specialty.specialtyCode];
+    const image = specialtyImage(specialty.specialtyName);
     const fee = specialty.consultationFee == null ? 'Chưa cập nhật' : `${new Intl.NumberFormat('vi-VN').format(specialty.consultationFee)} đ / lượt`;
     const actions = <>
         <Link to={`/patient/book?specialtyId=${specialty.id}`} className={styles.bookingLink}>Đặt lịch khám</Link>
@@ -33,12 +33,13 @@ export const SpecialtyDetail = () => {
             <span aria-current="page">{specialty.specialtyName}</span>
         </nav>
         <header className={styles.detailHeader}>
-            <div className={styles.headerIdentity}>{createElement(specialtyIcon(specialty.specialtyName), { size: 42, strokeWidth: 1.4, 'aria-hidden': true })}<div>
-                <p className={styles.eyebrow}>Chuyên khoa</p><h1 className={styles.pageTitle}>{specialty.specialtyName}</h1>
-            </div></div>
+            <div className={styles.headerCopy}>
+            <h1 className={styles.pageTitle}>{specialty.specialtyName}</h1>
             <p className={styles.specialtyDescription}>{content?.intro || specialty.description}</p>
             <p className={styles.fee}>Phí khám: <strong>{fee}</strong></p>
             <div className={styles.headerActions}>{actions}</div>
+            </div>
+            <img className={styles.headerPhoto} src={image.src} alt={image.alt} width={800} height={600} />
         </header>
         <div className={styles.detailLayout}>
             <aside className={styles.sidebar}>

@@ -80,3 +80,9 @@ Không lặp lại menu sidebar dưới dạng lưới thẻ trên trang. Hành 
 ## Danh sách
 
 Ưu tiên bảng dày thông tin (`DataTable`, hàng 44px) thay cho lưới thẻ. Khối xem nhanh trên bàn làm việc giới hạn 5–8 dòng và có đường dẫn tới trang đầy đủ.
+
+## Trang công khai và trang bệnh nhân
+
+- Nền `--cc-paper`, khối nội dung nền trắng, một màu nhấn `--cc-color-public-accent`. Cỡ chữ tiêu đề lấy từ `--cc-font-display`, `--cc-font-title`, `--cc-font-heading`; khoảng cách giữa các phần lấy từ `--cc-section-space`.
+- Ảnh nằm ở `src/frontend/public/images`, là ảnh đời thường cùng tông sáng; ảnh lớn dưới 200 KB, ảnh thẻ dưới 60 KB. Mỗi ảnh mới phải có dòng trong [IMAGE_CREDITS.md](IMAGE_CREDITS.md).
+- Không gắn ảnh kho cho bác sĩ có tên; dùng chữ cái đầu tên. Màn hình nhân viên không dùng ảnh trang trí.

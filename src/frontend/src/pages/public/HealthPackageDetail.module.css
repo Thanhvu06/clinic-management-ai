@@ -12,10 +12,21 @@
     gap: var(--cc-space-md);
 }
 
+.photo {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 21 / 9;
+    object-fit: cover;
+    object-position: center 35%;
+    border-radius: var(--cc-radius-md);
+}
+
 .title {
-    margin: 0 0 var(--cc-space-xxs);
-    font-size: 1.5rem;
-    font-weight: 600;
+    margin: var(--cc-space-xs) 0 var(--cc-space-xs);
+    font-size: var(--cc-font-title);
+    letter-spacing: -0.02em;
+    font-weight: 700;
     color: var(--cc-color-text-dark);
     overflow-wrap: anywhere;
 }
@@ -29,6 +40,8 @@
 }
 
 .description {
+    max-width: 70ch;
+    font-size: 1.05rem;
     margin: var(--cc-space-sm) 0 0;
     line-height: 1.6;
     color: var(--cc-color-text);
@@ -45,7 +58,7 @@
 
 .sectionTitle {
     margin: 0 0 var(--cc-space-sm);
-    font-size: 1.05rem;
+    font-size: 1.25rem;
     font-weight: 600;
     color: var(--cc-color-text-dark);
 }
@@ -84,8 +97,8 @@
 }
 
 .price {
-    font-size: 1.6rem;
-    font-weight: 600;
+    font-size: 2rem;
+    font-weight: 700;
     color: var(--cc-color-text-dark);
     font-variant-numeric: tabular-nums;
 }
@@ -115,6 +128,10 @@
     .panel,
     .aside {
         padding: var(--cc-space-md);
+    }
+
+    .photo {
+        aspect-ratio: 16 / 9;
     }
 
     .services {

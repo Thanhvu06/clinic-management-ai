@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { parseIncludedServices, formatVndCurrency } from '../../utils/formatters';
+import { packageImage } from './landing/landingImages';
 import styles from './PublicPages.module.css';
 import { LinkButton } from '../../components/common/LinkButton';
 
@@ -101,6 +102,7 @@ export const HealthPackagesList: React.FC = () => {
                             : parseIncludedServices(pkg.includedServicesJson);
                         return (
                             <div key={pkg.id} className={styles.packageCard}>
+                                <img className={styles.cardPhoto} src={packageImage(pkg.name) ?? '/images/landing/goi-tong-quat.webp'} alt={`Minh họa ${pkg.name}`} width={800} height={600} loading="lazy" />
                                 <span className={styles.packageBadge}>{pkg.code}</span>
                                 <h2 className={styles.packageName}>{pkg.name}</h2>
                                 {pkg.targetAudience && <div className={styles.packageAudience}>Dành cho: {pkg.targetAudience}</div>}

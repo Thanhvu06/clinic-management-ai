@@ -6,7 +6,7 @@
     align-items: center;
     justify-content: center;
     height: 160px;
-    background: var(--cc-color-bg-subtle);
+    background: var(--cc-color-bg-container);
     border-radius: var(--cc-radius-md);
     margin-bottom: var(--cc-space-md);
     overflow: hidden;
@@ -17,6 +17,6 @@
 .code { font-size: 0.85rem; color: var(--cc-color-text-secondary); overflow-wrap: anywhere; }
 .name { margin: 0; font-size: 1.05rem; color: var(--cc-color-text-dark); overflow-wrap: anywhere; }
 .secondary { margin: 0; color: var(--cc-color-text-secondary); }
-.price { margin: 0; font-size: 1.15rem; font-weight: 700; color: var(--cc-color-primary); }
+.price { margin: 0; font-size: 1.15rem; font-weight: 700; color: var(--cc-color-text-dark); }
 .tags { display: flex; align-items: center; flex-wrap: wrap; gap: var(--cc-space-xs); }
 .note { margin: 0; color: var(--cc-color-text-secondary); font-size: 0.85rem; }

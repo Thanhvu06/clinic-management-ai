@@ -14,14 +14,14 @@ export function DoctorSection({ doctors }: { doctors: LandingDoctor[] }) {
     return <section id="doctors" className={shared.section} aria-labelledby="landing-doctors-title">
         <div className={shared.container}>
             <div className={shared.sectionHeader}><h2 id="landing-doctors-title">Bác sĩ</h2><Link to="/doctors">Tất cả bác sĩ</Link></div>
-            <div className={styles.grid}>{doctors.slice(0, 8).map(doc => <article key={doc.id} className={shared.card}>
-                <div className={styles.heading}>
-                    <span className={styles.avatar} aria-hidden="true">{doctorInitials(doc.fullName)}</span>
-                    <div><h3>{formatDoctorName(doc.academicTitle, doc.fullName)}</h3>
-                        {doc.specialtyName && <p className={shared.muted}>{doc.specialtyName}</p>}</div>
+            <div className={styles.grid}>{doctors.slice(0, 8).map(doc => <article key={doc.id} className={styles.doctor}>
+                <span className={styles.avatar} aria-hidden="true">{doctorInitials(doc.fullName)}</span>
+                <div className={styles.identity}>
+                    <h3>{formatDoctorName(doc.academicTitle, doc.fullName)}</h3>
+                    {doc.specialtyName && <p>{doc.specialtyName}</p>}
+                    <p className={shared.muted}>{doc.experienceYears && doc.experienceYears > 0 ? `${doc.experienceYears} năm kinh nghiệm` : 'Chưa cập nhật kinh nghiệm'}</p>
                 </div>
-                <p className={shared.muted}>{doc.experienceYears && doc.experienceYears > 0 ? `${doc.experienceYears} năm kinh nghiệm` : 'Chưa cập nhật kinh nghiệm'}</p>
-                <div className={shared.cardActions}><Link to={`/patient/book?doctorId=${doc.id}`}>Đặt khám</Link><Link to={`/doctors/${doc.id}`}>Hồ sơ</Link></div>
+                <div className={styles.actions}><Link to={`/patient/book?doctorId=${doc.id}`}>Đặt khám</Link><Link to={`/doctors/${doc.id}`}>Hồ sơ</Link></div>
             </article>)}</div>
         </div>
     </section>;
