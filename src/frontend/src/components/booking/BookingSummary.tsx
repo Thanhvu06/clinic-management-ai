@@ -34,7 +34,7 @@ export function BookingSummary({ form, variant }: { form: BookingFormState; vari
             {form.specialtyId && <span>{[doctor, `Phí khám ${reviewFee(form.consultationFee)}`].filter(Boolean).join(' · ')}</span>}
         </div>
         {form.error && <p className={styles.error} role="alert">{form.error}</p>}
-        <Button type="primary" size="large" block onClick={() => void form.submit()} disabled={!form.canSubmit}>{form.submitting ? 'Đang đặt lịch...' : 'Xác nhận đặt lịch'}</Button>
+        <Button type={form.blocked ? 'default' : 'primary'} size="large" block onClick={() => void form.submit()} disabled={!form.canSubmit}>{form.submitting ? 'Đang đặt lịch...' : 'Xác nhận đặt lịch'}</Button>
         {!form.submitting && form.missing.length > 0 && <p className={styles.missing}>Còn thiếu: {form.missing.join(', ')}</p>}
     </section>;
 }

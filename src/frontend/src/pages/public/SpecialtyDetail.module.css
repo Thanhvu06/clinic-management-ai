@@ -22,10 +22,6 @@
 .doctorSpecialty { color: var(--cc-color-text-secondary); font-size: 0.875rem; margin-bottom: var(--cc-space-xs); }
 .doctorExperience { font-size: 0.875rem; color: var(--cc-color-text-secondary); margin: 0 0 var(--cc-space-sm); }
 .availableSlot { line-height: 1.6; font-size: 0.875rem; margin: 0 0 var(--cc-space-md); }
-.scoreSummary { display: flex; justify-content: space-between; gap: var(--cc-space-xs); font-size: 0.875rem; margin-top: auto; margin-bottom: var(--cc-space-xs); }
-.scoreBar { display: grid; grid-template-columns: repeat(100, minmax(0, 1fr)); height: var(--cc-space-xs); overflow: hidden; border-radius: var(--cc-radius-full); margin-bottom: var(--cc-space-md); }
-.scoreFilled { background: var(--cc-color-public-accent); }
-.scoreEmpty { background: var(--cc-color-border); }
 .recommendationActions, .doctorActions { display: flex; flex-direction: column; gap: var(--cc-space-sm); }
 .doctorActions { margin-top: auto; width: 100%; }
 .bookingLink, .aiLink, .profileLink { display: inline-flex; align-items: center; justify-content: center; gap: var(--cc-space-xs); font-size: 0.875rem; line-height: 1.5; font-weight: 600; }

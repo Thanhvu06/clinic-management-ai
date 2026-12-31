@@ -13,6 +13,11 @@
 
 /* Nút nổi và lời chào */
 .launcher.launcher { width: 60px; height: 60px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: var(--cc-color-public-accent); color: var(--cc-color-bg-container); box-shadow: var(--cc-panel-shadow); display: flex; align-items: center; justify-content: center; }
+@media (width < 768px) {
+    .floating.bookingPage { display: none; }
+    .floating.prescriptions { transition: none; }
+    .floating.prescriptions.obstructed { visibility: hidden; }
+}
 .floating { position: fixed; right: var(--cc-space-lg); bottom: var(--cc-space-lg); display: flex; flex-direction: column; align-items: flex-end; gap: var(--cc-space-sm); transform: translateY(var(--launcher-lift, 0)); }
 :global(body:has([data-site-menu="open"])) .floating { visibility: hidden; }
 .unplaced { visibility: hidden; }
@@ -118,7 +123,7 @@
 .textarea::placeholder { color: var(--cc-color-text-secondary); opacity: 1; }
 .sendBtn.sendBtn { flex-shrink: 0; width: var(--chat-target); height: var(--chat-target); min-height: 0; padding: 0; border-radius: var(--cc-radius-lg); background: var(--cc-color-public-accent); color: var(--cc-color-bg-container); }
 .sendBtn.sendBtn:disabled { background: var(--cc-color-bg-layout); color: var(--cc-color-text); }
-.localHint { margin: 0; font-size: var(--cc-text-small); line-height: 1.5; color: var(--cc-color-text-secondary); }
+
 .errorText { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--cc-space-sm); padding: var(--cc-space-xs) var(--cc-space-sm); border-radius: var(--cc-radius-lg); background: var(--cc-color-danger-bg); color: var(--cc-color-danger-text); font-size: var(--cc-text-small); }
 
 /* Trả lời từng bước */

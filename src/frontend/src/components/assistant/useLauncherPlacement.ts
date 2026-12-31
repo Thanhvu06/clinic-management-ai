@@ -40,14 +40,28 @@ function coverage(box: DOMRect, own: Element): number {
     return score;
 }
 
+function occupiedRects(own: Element) {
+    const rects = Array.from(document.querySelectorAll(INTERACTIVE))
+        .filter(element => !own.contains(element)).map(element => element.getBoundingClientRect());
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (own.contains(node) || !node.textContent?.trim()) continue;
+        range.selectNodeContents(node);
+        rects.push(...range.getClientRects());
+    }
+    return rects;
+}
+
 /** Lifts the floating controls to the nearest spot that covers no button or text once scrolling stops. */
 export function useLauncherPlacement(target: RefObject<HTMLElement | null>, route: string, onPlaced?: (clear: boolean) => void) {
     const lift = useRef(0);
     const report = useRef(onPlaced);
     useEffect(() => { report.current = onPlaced; });
     useEffect(() => {
-        if (typeof document.elementsFromPoint !== 'function') { report.current?.(true); return; }
         let timer = 0;
+        const prescriptions = () => route === '/patient/prescriptions' && window.innerWidth < 768;
+        if (!prescriptions() && typeof document.elementsFromPoint !== 'function') { report.current?.(true); return; }
         const place = () => {
             const element = target.current;
             if (!element) return;
@@ -56,9 +70,11 @@ export function useLauncherPlacement(target: RefObject<HTMLElement | null>, rout
             const rect = element.getBoundingClientRect();
             const bottom = parseFloat(getComputedStyle(element).bottom) || 0;
             const top = window.innerHeight - bottom - height;
+            const occupied = prescriptions() ? occupiedRects(element) : null;
             let best = { lift: 0, score: Infinity };
             for (let offset = 0; offset <= Math.max(0, top - HEADER); offset += STEP) {
-                const score = coverage(new DOMRect(rect.right - width, top - offset, width, height), element);
+                const box = new DOMRect(rect.right - width, top - offset, width, height);
+                const score = occupied ? Number(occupied.some(item => intersects(item, box))) : coverage(box, element);
                 if (score < best.score) best = { lift: offset, score };
                 if (score === 0) break;
             }
@@ -66,9 +82,13 @@ export function useLauncherPlacement(target: RefObject<HTMLElement | null>, rout
             element.style.setProperty('--launcher-lift', `${-best.lift}px`);
             report.current?.(best.score === 0);
         };
-        const schedule = () => { window.clearTimeout(timer); timer = window.setTimeout(place, SETTLE_MS); };
+        const schedule = () => {
+            if (prescriptions()) report.current?.(false);
+            window.clearTimeout(timer);
+            timer = window.setTimeout(place, SETTLE_MS);
+        };
         schedule();
-        window.addEventListener('scroll', schedule, { passive: true });
+        window.addEventListener('scroll', schedule, { passive: true, capture: route === '/patient/prescriptions' });
         window.addEventListener('resize', schedule);
         const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
         observer?.observe(document.body);
@@ -78,7 +98,7 @@ export function useLauncherPlacement(target: RefObject<HTMLElement | null>, rout
         content.observe(document.body, { childList: true, subtree: true });
         return () => {
             window.clearTimeout(timer);
-            window.removeEventListener('scroll', schedule);
+            window.removeEventListener('scroll', schedule, route === '/patient/prescriptions');
             window.removeEventListener('resize', schedule);
             observer?.disconnect();
             content.disconnect();

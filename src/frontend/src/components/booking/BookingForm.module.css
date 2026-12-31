@@ -1,4 +1,5 @@
 .form { display: flex; flex-direction: column; gap: var(--cc-space-md); font-size: var(--cc-text-body); color: var(--cc-color-text); }
+.form > [role="alert"] { scroll-margin-top: 72px; }
 .row { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: var(--cc-space-md); align-items: start; }
 .row + .row { padding-top: var(--cc-space-md); border-top: 1px solid var(--cc-color-border-light); }
 .label { padding-top: 10px; font-size: var(--cc-text-body); font-weight: 600; color: var(--cc-color-text-dark); }

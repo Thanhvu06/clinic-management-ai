@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
     useChatContext,
@@ -602,7 +602,6 @@ export const useAiBookingFlow = (onNavigate?: () => void, onBookingForm?: (hando
             const responseData = apiErr?.response?.data || {};
             const payload = apiErr?.data || {};
             const errorCode = apiErr?.errorCode || responseData.errorCode || payload.errorCode;
-            const message = apiErr?.message || String(responseData.message || payload.message || "");
             const httpStatus = apiErr?.status ?? apiErr?.response?.status;
             const providerFailureCode = [
                 apiErr?.providerFailureCode,
@@ -632,7 +631,6 @@ export const useAiBookingFlow = (onNavigate?: () => void, onBookingForm?: (hando
                 return;
             }
 
-            const isRateLimited = errorCode === "TOO_MANY_REQUESTS" || message.includes("quá nhiều");
             startCooldown(err);
             if (isRateLimitError(err)) setInput(current => current || trimmed);
             const failedMessage: ChatMessage = {
@@ -642,18 +640,7 @@ export const useAiBookingFlow = (onNavigate?: () => void, onBookingForm?: (hando
                 urgency: "ROUTINE",
                 assistantStatus: providerFailure ? "Degraded" : "Offline",
                 providerState: providerFailure ? "Degraded" : undefined,
-                providerFailureCode,
-                ...(!isRateLimited ? { actions: [
-                    {
-                        id: "act-fallback-book",
-                        type: "StartBooking" as const,
-                        label: "Mở trang Đặt lịch khám",
-                        style: "primary" as const,
-                        requiresAuthentication: false,
-                        requiresConfirmation: false,
-                        payload: { targetUrl: "/patient/book" }
-                    }
-                ] } : {})
+                providerFailureCode
             };
             rememberFailure(err, () => handleSendMessage(textToSend, pendingPayload, prefixMessage, failedMessage, fromWizard));
             setMessages(prev => [...prev, failedMessage]);
@@ -1600,6 +1587,7 @@ export const useAiBookingFlow = (onNavigate?: () => void, onBookingForm?: (hando
         handleSendMessage,
         handleSuggestion,
         wizard,
+        dismissWizard: useCallback(() => setWizard(null), []),
         handleWizardStep,
         continueInSteps: ({ steps, request }: ChatBookingHandoff) => steps ? setWizard(steps) : void (request?.doctorId && request.specialtyId
             ? handleWizardStep('start', undefined, undefined, true, undefined, undefined, undefined, { doctorId: request.doctorId, specialtyId: request.specialtyId }) : handleWizardStep('start')),

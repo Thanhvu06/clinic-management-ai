@@ -39,7 +39,9 @@ export function AssistantLauncher({ launcherRef, label, onOpen, greeting }: Prop
     }, [greets, placed]);
 
     const choose = (run?: () => void) => () => { setGreets(false); run?.(); };
-    return <div ref={floating} className={styles.floating}>
+    const placement = pathname === '/patient/book' ? styles.bookingPage
+        : pathname === '/patient/prescriptions' ? `${styles.prescriptions} ${placed ? '' : styles.obstructed}` : '';
+    return <div ref={floating} className={`${styles.floating} ${placement}`}>
         {greets && greeting && <section className={`${styles.greeting} ${placed ? 'cc-enter' : styles.unplaced}`} aria-label="Lời chào của trợ lý">
             <button type="button" className={styles.greetingClose} aria-label="Đóng lời chào" onClick={choose()}><X size={16} /></button>
             <p>Bạn cần đặt lịch hay hỏi gì không?</p>

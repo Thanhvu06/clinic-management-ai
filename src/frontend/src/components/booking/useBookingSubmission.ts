@@ -139,10 +139,10 @@ export function useBookingSubmission({ specialtyId, doctorId, slotDate, slotId, 
         onReset();
     }, [onReset, release, setActiveDraft]);
 
-    const clearFeedback = useCallback(() => { setError(null); setBlocked(null); }, []);
+    const clearFeedback = useCallback((reasonChanged = false) => { setError(null); if (reasonChanged) setBlocked(null); }, []);
 
     const submit = async () => {
-        if (submitting || submittingRef.current || !specialtyId || !doctorId || !slotId) return;
+        if (blocked || submitting || submittingRef.current || !specialtyId || !doctorId || !slotId) return;
         const normalizedReason = normalizeBookingReason(reason);
         if (!isValidBookingReason(normalizedReason)) {
             window.dispatchEvent(new CustomEvent('cliniccare:focus-booking-reason'));
