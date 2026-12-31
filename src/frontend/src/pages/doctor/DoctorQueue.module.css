@@ -19,22 +19,33 @@
     max-width: none;
 }
 
+.queueTable :global(.ant-table-cell) {
+    padding-inline: var(--cc-space-sm);
+}
+
+.patientCell {
+    min-width: 170px;
+}
+
 .patientMeta {
-    font-size: 0.78rem;
+    font-size: 0.85rem;
     color: var(--cc-color-text-muted);
     margin-top: 2px;
 }
 
 .reasonCell {
-    max-width: 240px;
+    max-width: 210px;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
     color: var(--cc-color-text);
     font-size: 0.88rem;
 }
 
 .vitalsOk {
+    white-space: nowrap;
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -44,7 +55,8 @@
 }
 
 .vitalsSummary {
-    font-size: 0.74rem;
+    min-width: 130px;
+    font-size: 0.8rem;
     color: var(--cc-color-text-muted);
     margin-top: 2px;
 }
@@ -52,23 +64,19 @@
 .vitalsPending {
     color: var(--cc-color-text-muted);
     font-size: 0.8rem;
-    font-style: italic;
 }
 
 /* Declarations moved from JSX; doubled classes preserve component overrides while allowing print rules. */
 .text1.text1 {
+    white-space: nowrap;
     font-weight: 600;
     color: var(--cc-color-text-dark);
 }
 
-.icon1.icon1 {
-    color: var(--cc-color-teal);
-}
-
 .text2.text2 {
-    font-family: monospace;
-    font-size: 0.84rem;
-    color: var(--cc-color-text-muted);
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--cc-color-text);
 }
 
 .button1.button1 {

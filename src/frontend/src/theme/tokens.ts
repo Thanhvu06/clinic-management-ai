@@ -30,9 +30,9 @@ export const colors = {
     border: '#E2E8F0',
     borderLight: '#F1F5F9',
 
-    bgLayout: '#F4F7FA',
+    bgLayout: 'rgb(246, 246, 244)',
     bgContainer: '#FFFFFF',
-    bgSubtle: '#F8FAFC',
+    bgSubtle: 'rgb(250, 250, 249)',
 
     success: 'rgb(4, 120, 87)',
     successBg: '#ECFDF5',
@@ -224,8 +224,7 @@ export const antdTheme: ThemeConfig = {
             darkSubMenuItemBg: colors.navyDark,
             darkItemColor: colors.textOnDarkMuted,
             darkItemHoverColor: colors.textOnDark,
-            // secondaryHover thay vì secondary để chữ trắng đạt tương phản ≥ 4.5:1.
-            darkItemSelectedBg: colors.secondaryHover,
+            darkItemSelectedBg: colors.primary,
             darkItemSelectedColor: '#FFFFFF',
             itemHeight: layout.controlHeight,
             itemMarginInline: spacing.xs,

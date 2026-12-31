@@ -33,7 +33,7 @@
 .patientName {
     margin: 0;
     font-size: 1.4rem;
-    font-weight: 800;
+    font-weight: 700;
     color: var(--cc-color-text-dark);
 }
 
@@ -44,7 +44,7 @@
     border-radius: 4px;
     font-size: 0.8rem;
     font-weight: 700;
-    font-family: monospace;
+    font-variant-numeric: tabular-nums;
 }
 
 .metaRow {
@@ -110,7 +110,6 @@
     background-color: var(--cc-color-bg-subtle);
     padding: 10px;
     border-radius: 6px;
-    border-inline-start: 3px solid var(--cc-color-primary);
 }
 
 .emptyNote {

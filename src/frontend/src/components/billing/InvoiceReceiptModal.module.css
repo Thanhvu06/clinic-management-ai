@@ -5,7 +5,6 @@
     right: 0;
     bottom: 0;
     background-color: color-mix(in srgb, var(--cc-color-text-dark) 60%, transparent);
-    backdrop-filter: blur(4px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -87,7 +86,6 @@
     font-size: 1.2rem;
     font-weight: 800;
     color: var(--cc-color-primary);
-    text-transform: uppercase;
     letter-spacing: 0.05em;
     margin-bottom: 4px;
 }
@@ -302,7 +300,6 @@
         width: 100%;
         display: block;
         background: none !important;
-        backdrop-filter: none;
         padding: 0 !important;
         overflow: visible !important;
     }
