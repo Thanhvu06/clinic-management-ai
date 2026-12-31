@@ -156,7 +156,7 @@ export function AdminAiUnanswered() {
                     { label: outcomeLabels.Error, value: report.error, tone: 'attention' },
                 ]} />
                 <div className={styles.table}>
-                    <DataTable data={report.groups} ariaLabel="Nhóm câu hỏi chưa trả lời được"
+                    <DataTable stackOnMobile data={report.groups} ariaLabel="Nhóm câu hỏi chưa trả lời được"
                         keyExtractor={group => `${group.question}-${group.lastSeenAtUtc}`}
                         columns={[
                             { header: 'Câu hỏi (đã che)', accessor: group => <span className={styles.question}>{group.question}</span> },

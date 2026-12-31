@@ -230,7 +230,7 @@ export const PharmacyPrescriptions: React.FC = () => {
                     <Button htmlType="submit">Tìm</Button>
                 </form>
             </div>
-            {loading ? <LoadingState message="Đang tải danh sách đơn thuốc..." /> : prescriptions.length === 0 ? <EmptyState title="Không có đơn thuốc nào phù hợp." /> : <div className={styles.tableScroll}><DataTable data={prescriptions} keyExtractor={p => p.id} columns={[
+            {loading ? <LoadingState message="Đang tải danh sách đơn thuốc..." /> : prescriptions.length === 0 ? <EmptyState title="Không có đơn thuốc nào phù hợp." /> : <div className={styles.tableScroll}><DataTable stackOnMobile data={prescriptions} keyExtractor={p => p.id} columns={[
                 {header:'Mã đơn',accessor:p => <><strong>{formatPrescriptionCode(p)}</strong><div className={styles.secondary}>{p.appointmentCode}</div></>},
                 {header:'Bệnh nhân',accessor:p => <><strong>{p.patientName}</strong><div className={styles.secondary}>{p.patientPhone}</div></>},
                 {header:'Bác sĩ chỉ định',accessor:'doctorName'},
@@ -259,7 +259,7 @@ export const PharmacyPrescriptions: React.FC = () => {
                     {hasInsufficientStock && selectedPrescription.status === 'Issued' && <div className={styles.stockWarning}><AlertCircle size={20} /><span><strong>Cảnh báo tồn kho:</strong> Có thuốc trong đơn không đủ số lượng tồn kho để cấp phát. Vui lòng nhập thêm hàng hoặc trao đổi lại với bác sĩ!</span></div>}
                     {hasInactiveMedicine && selectedPrescription.status === 'Issued' && <div className={styles.inactiveWarning}><AlertCircle size={20} /><span><strong>Cảnh báo danh mục:</strong> Có thuốc trong đơn đã ngừng cung cấp hoặc ngừng hoạt động. Không thể cấp phát đơn này!</span></div>}
                     <h4 className={styles.itemsHeading}>Danh mục thuốc chỉ định</h4>
-                    <div className={styles.itemsScroll}><DataTable data={selectedPrescription.items.map((item,index) => ({...item,lineIndex:index}))} keyExtractor={item => item.lineIndex} columns={[
+                    <div className={styles.itemsScroll}><DataTable stackOnMobile data={selectedPrescription.items.map((item,index) => ({...item,lineIndex:index}))} keyExtractor={item => item.lineIndex} columns={[
                         {header:'Tên thuốc',accessor:item => <><strong>{item.medicineName}</strong><div className={styles.medicineMeta}><span>{item.medicineCode}</span>{item.isActive === false && <StatusBadge status="cancelled" label="Ngừng hoạt động" size="sm" />}</div>{item.batchAllocations?.map((allocation, index) => <div key={`${allocation.batchNumber}-${allocation.expiryDate}-${index}`} className={styles.instructions}>Lô {allocation.batchNumber} · HSD {formatDateOnly(allocation.expiryDate).slice(3)} · {allocation.quantity} {item.unit}</div>)}</>},
                         {header:'Số lượng',accessor:item => <strong>{item.quantity} {item.unit}</strong>},
                         {header:'Còn dùng được',accessor:item => <span className={item.availableStock < item.quantity ? styles.insufficientStock : styles.availableStock}>{item.availableStock} {item.unit}</span>},

@@ -73,12 +73,12 @@ export const PharmacyDashboard: React.FC = () => {
     }, [refresh]);
 
     const pendingColumns: DataTableColumn<PendingPrescription>[] = [
-        { header: 'Mã đơn', accessor: item => formatPrescriptionCode(item) },
+        { header: 'Mã đơn', accessor: item => <strong>{formatPrescriptionCode(item)}</strong> },
         { header: 'Thời gian kê', accessor: item => <span className={styles.numeric}>{formatDateTime(item.createdAt)}</span>, width: 150 },
         { header: 'Người bệnh', accessor: 'patientName' },
         { header: 'Bác sĩ', accessor: 'doctorName' },
         { header: 'Số thuốc', accessor: item => <span className={styles.numeric}>{item.itemCount}</span>, align: 'right', width: 100 },
-        { header: 'Thao tác', align: 'right', width: 120, accessor: item => <Button size="small" onClick={() => navigate(`/pharmacy/prescriptions?id=${item.id}`)}>Cấp phát</Button> },
+        { header: 'Thao tác', align: 'right', width: 120, accessor: item => <Button size="small" type="primary" onClick={() => navigate(`/pharmacy/prescriptions?id=${item.id}`)}>Cấp phát</Button> },
     ];
 
     const busy = loading || pendingLoading;
@@ -106,7 +106,7 @@ export const PharmacyDashboard: React.FC = () => {
                 ) : pending.length === 0 ? (
                     <EmptyState title="Không có đơn chờ cấp" />
                 ) : (
-                    <DataTable columns={pendingColumns} data={pending} keyExtractor={item => item.id} ariaLabel="Đơn chờ cấp" />
+                    <DataTable stackOnMobile columns={pendingColumns} data={pending} keyExtractor={item => item.id} ariaLabel="Đơn chờ cấp" />
                 )}
             </section>
         </div>

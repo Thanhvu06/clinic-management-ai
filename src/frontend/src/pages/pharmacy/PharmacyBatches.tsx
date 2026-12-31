@@ -134,7 +134,7 @@ export const PharmacyBatches = () => {
         {loading ? <LoadingState message="Đang tải lô thuốc..." />
             : error ? <InlineError message={error} onRetry={() => setReload(value => value + 1)} />
                 : batches.length === 0 ? <EmptyState title="Không có lô thuốc phù hợp." />
-                    : <><DataTable data={batches} columns={columns} keyExtractor={batch => batch.id} />
+                    : <><DataTable stackOnMobile data={batches} columns={columns} keyExtractor={batch => batch.id} />
                         <Pagination page={page} totalPages={Math.ceil(total / 20)} totalRecords={total} onPageChange={setPage} /></>}
 
         <Modal title="Nhập lô thuốc mới" open={createOpen} footer={null} destroyOnHidden onCancel={() => { if (!creating) setCreateOpen(false); }}>

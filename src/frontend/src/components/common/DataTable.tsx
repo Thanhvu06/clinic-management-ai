@@ -56,7 +56,9 @@ function DataTableComponent<T>({
                 : col.accessor
                 ? (item[col.accessor] as unknown as React.ReactNode)
                 : null;
-            return stackOnMobile ? <div className={styles.stackedCell}>{content}</div> : content;
+            // Fragment và chữ trần cần một khung bao để dòng xếp dọc vẫn chỉ có một nhãn và một giá trị.
+            const isSingleElement = React.isValidElement(content) && content.type !== React.Fragment;
+            return stackOnMobile && !isSingleElement ? <div>{content}</div> : content;
         },
     })), [columns, stackOnMobile]);
     const dataSource = useMemo(() => data ?? [], [data]);

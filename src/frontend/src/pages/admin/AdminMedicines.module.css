@@ -1,7 +1,7 @@
 .medicinesPage { min-width: 0; color: var(--cc-color-text); }
 .medicineSearch { flex: 1; min-width: 240px; }
 .medicineStatusFilter { width: 200px; }
-.medicinePrice { color: var(--cc-color-info); }
+.medicinePrice { color: var(--cc-color-text-dark); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .medicineCode { white-space: nowrap; }
 .medicineName { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--cc-space-xs); }
 .medicineTable :global(.ant-table .ant-table-thead > tr > th), .medicineTable :global(.ant-table .ant-table-tbody > tr > td) { padding-inline: var(--cc-space-sm); }

@@ -213,7 +213,7 @@ export const AdminFacilities: React.FC = () => {
                 </> },
                 { key: 'staff', label: 'Phân công nhân sự (' + staffAssignments.length + ')', children: <>
                     <div className={styles.sectionHeading}><h2>{'Nhân viên tại ' + selectedFacility.name}</h2><Button type="primary" icon={<UserPlus size={16} />} onClick={() => { void openStaffModal(); }}>Phân công nhân viên mới</Button></div>
-                    {staffLoading ? <LoadingState message="Đang tải danh sách nhân viên..." /> : staffError ? <InlineError message={staffError} onRetry={() => { void fetchStaffAssignments(selectedFacility.id); }} /> : staffAssignments.length === 0 ? <EmptyState title="Chưa có nhân viên nào được phân công tại cơ sở này." /> : <DataTable data={staffAssignments} keyExtractor={s => s.id} columns={[
+                    {staffLoading ? <LoadingState message="Đang tải danh sách nhân viên..." /> : staffError ? <InlineError message={staffError} onRetry={() => { void fetchStaffAssignments(selectedFacility.id); }} /> : staffAssignments.length === 0 ? <EmptyState title="Chưa có nhân viên nào được phân công tại cơ sở này." /> : <DataTable stackOnMobile data={staffAssignments} keyExtractor={s => s.id} columns={[
                         { header: 'Nhân viên', accessor: s => <><strong>{s.fullName || s.userName || 'Chưa cập nhật'}</strong><span className={styles.secondary}>ID: {s.userId}</span></> },
                         { header: 'Email', accessor: s => s.email || '-' }, { header: 'Vai trò', accessor: s => <Tag>{getStaffAssignmentRoleLabel(s.role)}</Tag> },
                         { header: 'Khoa', accessor: s => s.departmentName || 'Toàn cơ sở' },

@@ -14,7 +14,7 @@
 .appointmentInfo { text-align: right; color: var(--cc-color-text-secondary); }
 .secondary { color: var(--cc-color-text-secondary); font-size: 13px; }
 .patientName, .serviceName { font-size: 15px; font-weight: 600; color: var(--cc-color-text-dark); }
-.clinicalNotes { margin-top: var(--cc-space-md); padding-top: var(--cc-space-sm); border-top: 1px dashed var(--cc-color-border); }
+.clinicalNotes { margin-top: var(--cc-space-md); padding-top: var(--cc-space-sm); border-top: 1px solid var(--cc-color-border); }
 .doctorNote { margin-top: var(--cc-space-xxs); }
 .startActions { display: flex; justify-content: flex-end; margin-top: var(--cc-space-lg); padding-top: var(--cc-space-md); border-top: 1px solid var(--cc-color-border-light); }
 .sectionTitle { font-size: 16px; font-weight: 700; margin: 0 0 var(--cc-space-md); }
@@ -33,9 +33,9 @@
 .progressSegment { flex: 1; background: var(--cc-color-border-light); }
 .progressSegmentDone { background: var(--cc-color-success); }
 .timeline { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--cc-space-md); margin: var(--cc-space-lg) 0 0; padding: 0; list-style: none; }
-.milestone { display: flex; flex-direction: column; gap: var(--cc-space-xxs); border-top: 2px solid var(--cc-color-border); padding-top: var(--cc-space-sm); font-size: 12px; overflow-wrap: anywhere; }
+.milestone { display: flex; flex-direction: column; gap: var(--cc-space-xxs); border-top: 2px solid var(--cc-color-border); padding-top: var(--cc-space-sm); font-size: 13px; overflow-wrap: anywhere; }
 .milestoneReached { border-color: var(--cc-color-success); color: var(--cc-color-text-dark); }
-.milestonePending { color: var(--cc-color-text-muted); opacity: 0.65; }
+.milestonePending { color: var(--cc-color-text-muted); }
 .completionBar { margin-bottom: var(--cc-space-lg); }
 .serviceIdentity { flex: 1; flex-wrap: nowrap; min-width: 200px; }
 .serviceNumber { flex-shrink: 0; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: var(--cc-radius-full); color: var(--cc-color-primary); background: var(--cc-color-primary-light); font-weight: 700; }
@@ -43,12 +43,12 @@
 .fieldLabel { display: block; margin-bottom: var(--cc-space-xxs); font-weight: 600; font-size: 13px; }
 .required { color: var(--cc-color-danger); }
 .saveActions { display: flex; justify-content: flex-end; margin-top: var(--cc-space-xs); }
-.resultAuthor { text-align: right; font-size: 11px; color: var(--cc-color-text-muted); margin-top: var(--cc-space-xxs); }
+.resultAuthor { text-align: right; font-size: 13px; color: var(--cc-color-text-muted); margin-top: var(--cc-space-xxs); }
 .completeButton:global(.ant-btn-primary:not(:disabled)) { background: var(--cc-color-success); border-color: var(--cc-color-success); }
 .completedCard { background: var(--cc-color-success-bg); border-color: var(--cc-color-success); }
 .completedTitle { display: flex; align-items: center; gap: var(--cc-space-xs); font-weight: 600; color: var(--cc-color-success); }
-.reviewInfo { text-align: right; font-size: 12px; color: var(--cc-color-info); }
-.reviewPending { font-size: 12px; color: var(--cc-color-warning); }
+.reviewInfo { text-align: right; font-size: 13px; color: var(--cc-color-text-secondary); }
+.reviewPending { font-size: 13px; color: var(--cc-color-warning); }
 .detail :global(.ant-btn) { white-space: nowrap; }
 @media (max-width: 767px) { .appointmentInfo, .reviewInfo { text-align: left; } }
 @media (max-width: 767px) {

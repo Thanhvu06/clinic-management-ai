@@ -208,7 +208,7 @@ export const AdminMedicines: React.FC = () => {
             </FilterBar>
             {loading ? <LoadingState message="Đang tải danh mục thuốc..." /> : loadError ? <InlineError message={loadError} onRetry={fetchMedicines} />
                 : medicines.length === 0 ? <EmptyState title="Không tìm thấy thuốc nào trong danh mục." /> : <>
-                    <div className={styles.medicineTable}><DataTable ariaLabel="Danh mục thuốc" data={medicines} keyExtractor={medicine => medicine.id} columns={[
+                    <div className={styles.medicineTable}><DataTable stackOnMobile ariaLabel="Danh mục thuốc" data={medicines} keyExtractor={medicine => medicine.id} columns={[
                         { header: 'Mã thuốc', accessor: medicine => <Typography.Text strong className={styles.medicineCode}>{medicine.code}</Typography.Text> },
                         { header: 'Tên thuốc', className: styles.medicineNameCell, accessor: medicine => <span className={styles.medicineName}><Typography.Text strong>{medicine.name}</Typography.Text>{(medicine.isPrescriptionRequired ?? true) && <Tag className={styles.prescriptionTag}>Kê đơn</Tag>}</span> },
                         { header: 'Nhóm', className: styles.medicineCategoryCell, accessor: medicine => medicine.categoryName ? <span className={styles.medicineCategory} title={medicine.categoryName}>{medicine.categoryName}</span> : '—' },

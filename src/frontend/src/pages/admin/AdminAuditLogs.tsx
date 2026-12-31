@@ -101,7 +101,7 @@ export const AdminAuditLogs: React.FC = () => {
             {loading ? <LoadingState message="Đang tải nhật ký kiểm toán..." /> : loadError ? <InlineError message={loadError} onRetry={fetchLogs} />
                 : logs.length === 0 ? <EmptyState title="Chưa có bản ghi nhật ký kiểm toán nào." /> : <>
                     <div className={styles.auditTable}>
-                        <DataTable data={logs} keyExtractor={log => log.id} columns={[
+                        <DataTable stackOnMobile data={logs} keyExtractor={log => log.id} columns={[
                             { header: 'Thời gian', accessor: log => <div className={styles.auditTime}><Clock size={14} /><span>{formatDateTime(log.createdAt)}</span></div> },
                             { header: 'Người thực hiện', accessor: log => <div className={styles.auditActor}><User size={14} /><span>{log.userFullName}</span>{log.userRole && <span className={styles.auditActorRole}>{getAuditActorRoleLabel(log.userRole)}</span>}</div> },
                             { header: 'Hành động', accessor: log => getActionBadge(log.action) },

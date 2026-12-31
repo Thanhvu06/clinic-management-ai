@@ -71,6 +71,17 @@
     font-weight: 500;
 }
 
+.menu :global(.ant-menu-item) {
+    height: auto;
+    min-height: 40px;
+    padding-block: var(--cc-space-xs);
+    line-height: 1.4;
+}
+
+.menu :global(.ant-menu-title-content) {
+    white-space: normal;
+}
+
 .menu :global(.ant-menu-item-selected) {
     font-weight: 600;
 }

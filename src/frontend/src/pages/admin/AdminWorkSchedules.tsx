@@ -205,7 +205,7 @@ export const AdminWorkSchedules: React.FC = () => {
                 : schedules.length === 0 ? <EmptyState title="Bác sĩ chưa có lịch làm việc nào." /> : <>
                     {schedules.some(schedule => (schedule.slotCount ?? 0) === 0) && <Alert className={styles.scheduleSlotHint} type="info" title="Cần tạo khung giờ để bệnh nhân có thể đặt lịch." showIcon />}
                     <div className={styles.scheduleTable}>
-                        <DataTable data={schedules} keyExtractor={schedule => schedule.id} columns={[
+                        <DataTable stackOnMobile data={schedules} keyExtractor={schedule => schedule.id} columns={[
                             { header: 'Ngày', accessor: schedule => <><Typography.Text strong>{formatDate(schedule.workDate)}</Typography.Text><div className={styles.scheduleDay}>{getDayOfWeek(schedule.workDate)}</div></> },
                             { header: 'Ca làm việc', accessor: schedule => <div className={styles.scheduleTime}><Clock size={16} /><span>{schedule.startTime.substring(0, 5)} - {schedule.endTime.substring(0, 5)}</span></div> },
                             { header: 'Trạng thái', accessor: schedule => <Tag color={schedule.isActive ? 'success' : 'error'}>{schedule.isActive ? 'Đang hoạt động' : 'Đã khóa'}</Tag> },
