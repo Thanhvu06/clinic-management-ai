@@ -6,6 +6,7 @@ import { diagnosticApi } from '../../api/diagnosticApi';
 import { diagnosticFlagTone, patientDiagnosticFlagLabel } from '../../utils/diagnosticLabels';
 import { formatDisplayDate } from '../../utils/formatters';
 import type { DiagnosticOrderDto } from '../../types';
+import { Breadcrumb } from '../../components/Breadcrumb';
 import { PageHeader } from '../../components/common/PageHeader';
 import { DataTable } from '../../components/common/DataTable';
 import { EmptyState } from '../../components/common/EmptyState';
@@ -40,7 +41,7 @@ export const PatientDiagnosticResults: React.FC = () => {
         finally { setVitalsLoading(false); }
     }, []);
     useEffect(() => { void fetchOrders(); void fetchVitals(); }, [fetchOrders, fetchVitals]);
-    const orderContent = ordersLoading ? <LoadingState message="Đang tải dữ liệu y tế..." /> : ordersError ? <InlineError message={ordersError} onRetry={fetchOrders} /> : orders.length === 0 ? <EmptyState title="Chưa có kết quả cận lâm sàng nào" description="Các kết quả xét nghiệm, siêu âm sau khi hoàn tất sẽ được cập nhật tại đây." /> :
+    const orderContent = ordersLoading ? <LoadingState message="Đang tải dữ liệu y tế..." /> : ordersError ? <InlineError message={ordersError} onRetry={fetchOrders} /> : orders.length === 0 ? <EmptyState photo={{ src: '/images/trang-thai/ket-qua.webp', alt: 'Kỹ thuật viên làm việc trong phòng xét nghiệm' }} title="Chưa có kết quả cận lâm sàng nào" description="Các kết quả xét nghiệm, siêu âm sau khi hoàn tất sẽ được cập nhật tại đây." /> :
         <Collapse defaultActiveKey={[String(orders[0].id)]} items={orders.map(order => {
             const reviewed = !!order.reviewedAtUtc;
             const complete = order.items.length > 0 && order.items.every(item => !!item.result);
@@ -50,9 +51,9 @@ export const PatientDiagnosticResults: React.FC = () => {
                     {order.note && <div className={styles.resultLine}><strong>Ghi chú:</strong> {order.note}</div>}
                     {reviewed && <div className={styles.review}><CheckCircle size={16} /> Bác sĩ {order.reviewedByDoctorName} đã xác nhận xem kết quả lúc {new Date(order.reviewedAtUtc!).toLocaleString('vi-VN')}</div>}
                 </div>
-                {order.items.map((item, index) => <Card size="small" key={item.id} title={`${index + 1}. ${item.serviceName} (${item.serviceCode})`} extra={<Tag>{item.category === 'Laboratory' ? 'Xét nghiệm' : item.category === 'Ultrasound' ? 'Siêu âm' : item.category === 'Imaging' ? 'Chẩn đoán hình ảnh' : item.category}</Tag>}>
+                {order.items.map((item, index) => <Card size="small" key={item.id} title={`${index + 1}. ${item.serviceName} (${item.serviceCode})`} extra={<Tag>{item.category === 'Laboratory' ? 'Xét nghiệm' : item.category === 'Ultrasound' ? 'Siêu âm' : item.category === 'Imaging' ? 'Chẩn đoán hình ảnh' : 'Khác'}</Tag>}>
                     {item.result ? <div className={styles.results}>
-                        {item.result.values?.length ? <div className={styles.parameterTable}><DataTable ariaLabel={`Chỉ số: ${item.serviceName}`} data={item.result.values} keyExtractor={value => value.parameterId} columns={[
+                        {item.result.values?.length ? <div className={styles.parameterTable}><DataTable stackOnMobile ariaLabel={`Chỉ số: ${item.serviceName}`} data={item.result.values} keyExtractor={value => value.parameterId} columns={[
                             { header: 'Chỉ số', accessor: value => `${value.parameterName} (${value.parameterCode})` },
                             { header: 'Kết quả + đơn vị', accessor: value => `${value.value} ${value.unit}` },
                             { header: 'Tham chiếu', accessor: 'referenceRangeText' },
@@ -70,7 +71,7 @@ export const PatientDiagnosticResults: React.FC = () => {
             </div> };
         })} />;
     const vitalsContent = vitalsLoading ? <LoadingState message="Đang tải dữ liệu y tế..." /> : vitalsError ? <InlineError message={vitalsError} onRetry={fetchVitals} /> : vitals.length === 0 ? <EmptyState title="Chưa có lịch sử sinh hiệu nào" /> :
-        <DataTable data={vitals} keyExtractor={v => `${v.recordedAtUtc}-${v.appointmentCode}`} columns={[
+        <DataTable stackOnMobile data={vitals} keyExtractor={v => `${v.recordedAtUtc}-${v.appointmentCode}`} columns={[
             { header: 'Ngày khám', accessor: v => <div>{formatDisplayDate(v.recordedAtUtc)}<div className={styles.resultAuthor}>{v.appointmentCode}</div></div> },
             { header: 'Cân nặng', align: 'center', accessor: v => v.weight ? `${formatDecimalVi(v.weight)} kg` : '---' },
             { header: 'Chiều cao', align: 'center', accessor: v => v.height ? `${formatDecimalVi(v.height)} cm` : '---' },
@@ -80,5 +81,5 @@ export const PatientDiagnosticResults: React.FC = () => {
             { header: 'Thân nhiệt', align: 'center', accessor: v => v.temperature ? `${formatDecimalVi(v.temperature)}°C` : '---' },
             { header: 'SpO2', align: 'center', accessor: v => v.spO2 ? `${formatDecimalVi(v.spO2)}%` : '---' }
         ]} />;
-    return <div className={styles.page}><PageHeader title="Kết quả cận lâm sàng" /><Tabs items={[{ key: 'orders', label: `Phiếu cận lâm sàng (${orders.length})`, children: orderContent }, { key: 'vitals', label: `Chỉ số sinh hiệu (${vitals.length})`, children: vitalsContent }]} /></div>;
+    return <div className={styles.page}><Breadcrumb items={[{ label: 'Trang chủ', path: '/patient' }, { label: 'Kết quả cận lâm sàng' }]} /><PageHeader title="Kết quả cận lâm sàng" /><Tabs items={[{ key: 'orders', label: `Phiếu cận lâm sàng (${orders.length})`, children: orderContent }, { key: 'vitals', label: `Chỉ số sinh hiệu (${vitals.length})`, children: vitalsContent }]} /></div>;
 };

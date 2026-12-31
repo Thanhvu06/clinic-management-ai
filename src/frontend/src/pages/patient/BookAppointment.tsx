@@ -13,6 +13,7 @@ import { Alert, Avatar, Button, Card, Descriptions, Empty, Form, Input, Result, 
 import '../../theme/browserCompat';
 import { useLocation, useNavigate } from "react-router-dom";
 import axiosClient from "../../api/axiosClient";
+import { specialtyImage } from '../public/landing/specialtyImages';
 import styles from "./BookAppointment.module.css";
 import type { ApiResponse } from "../../types";
 import { User, Clock, Stethoscope, ArrowRight, ArrowLeft, Calendar } from "lucide-react";
@@ -591,7 +592,6 @@ export const BookAppointment: React.FC = () => {
         let idempotencyKey: string | undefined;
 
         try {
-
             // 1. Check in-memory ref for active/uncertain attempt in the exact same turn and payload
             if (
                 lastConfirmationAttemptRef.current &&
@@ -872,7 +872,7 @@ export const BookAppointment: React.FC = () => {
             <Breadcrumb items={[{ label: 'Trang chủ', path: '/' }, { label: 'Đặt lịch khám' }]} />
             <BookingExpiryHeader revisitRequestId={revisitRequestId} />
             <div className={styles.stepperContainer} role="progressbar" aria-valuenow={displayStep} aria-valuemin={1} aria-valuemax={4}>
-                <Steps current={displayStep - 1} items={[
+                <Steps size="small" titlePlacement="vertical" responsive={false} current={displayStep - 1} items={[
                     { title: '1. Chuyên khoa' }, { title: '2. Bác sĩ' }, { title: '3. Thời gian' }, { title: '4. Xác nhận' }
                 ]} />
             </div>
@@ -897,7 +897,7 @@ export const BookAppointment: React.FC = () => {
                                 className={`${styles.selectionCard} ${specialtyId === s.id ? styles.selectionCardActive : ''}`}
                                 onClick={() => handleSelectSpecialty(s.id)}
                                 onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleSelectSpecialty(s.id); } }}>
-                                <h4>{s.specialtyName}</h4>{s.description && <p>{s.description}</p>}
+                                <img src={specialtyImage(s.specialtyName).src} alt="" width={800} height={600} loading="lazy" /><h4>{s.specialtyName}</h4>{s.description && <p>{s.description}</p>}
                                 {s.aiEnabled && <Tag className={styles.aiTag}>Hỗ trợ AI</Tag>}
                             </Card>)}
                         </div>}

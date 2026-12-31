@@ -398,7 +398,7 @@ export const PatientAppointments: React.FC = () => {
                 {[{ key: 'All', label: 'Tất cả' }, { key: 'Upcoming', label: 'Sắp tới' }, { key: 'Past', label: 'Đã qua' }].map(tab => <Button key={tab.key} type={activeTab === tab.key ? 'primary' : 'default'} className={activeTab === tab.key ? 'active' : undefined} aria-pressed={activeTab === tab.key} onClick={() => changeTab(tab.key)}>{tab.label}</Button>)}
             </div>
             {error ? <InlineError message={error} onRetry={refreshData} /> : loading ? <LoadingState message="Đang tải danh sách lịch hẹn..." /> : filtered.length === 0 ? (
-                <EmptyState icon={<CalendarDays size={48} />} title="Bạn chưa có lịch hẹn nào" description="Hãy đặt lịch khám để được bác sĩ tư vấn nhé." action={<Button type="primary" onClick={() => navigate('/patient/book')}>Đặt lịch ngay</Button>} />
+                <EmptyState photo={{ src: '/images/trang-thai/lich-hen.webp', alt: 'Dãy ghế trống ở khu chờ khám' }} title="Bạn chưa có lịch hẹn nào" description="Hãy đặt lịch khám để được bác sĩ tư vấn nhé." action={<Button type="primary" onClick={() => navigate('/patient/book')}>Đặt lịch ngay</Button>} />
             ) : <div className={styles.appointments}>
                 {filtered.map(app => {
                     const pendingReq = pendingRequests[app.id];

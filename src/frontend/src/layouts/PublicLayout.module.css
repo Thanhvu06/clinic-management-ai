@@ -206,6 +206,10 @@
     flex-direction: column;
 }
 
+.mainContent :global(h1.ant-typography) {
+    font-size: var(--cc-font-title);
+}
+
 .footer {
     background-color: var(--cc-color-public-surface);
     border-top: 1px solid var(--cc-color-border);

@@ -1,18 +1,20 @@
 .page { width: 100%; max-width: 1000px; margin: 0 auto; padding: var(--cc-space-lg) var(--cc-space-md); }
 .appointments, .history { display: flex; flex-direction: column; gap: var(--cc-space-md); }
 .appointmentCard, .highlightedCard { transition: border-color 0.3s ease, box-shadow 0.3s ease; }
-.highlightedCard { border-color: var(--cc-color-primary); box-shadow: var(--cc-shadow-md); }
+.highlightedCard { border-color: var(--cc-color-primary); outline: 1px solid var(--cc-color-primary); }
 .cardHeader, .historyHeader { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--cc-space-md); flex-wrap: wrap; }
 .identity, .schedule, .actions, .infoLine { display: flex; align-items: center; gap: var(--cc-space-xs); flex-wrap: wrap; }
-.identity { margin-bottom: var(--cc-space-xs); color: var(--cc-color-primary); }
+.identity { margin-bottom: var(--cc-space-xs); color: var(--cc-color-text-secondary); }
+.schedule { column-gap: var(--cc-space-lg); }
+.schedule strong { font-size: 1.2rem; color: var(--cc-color-text-dark); font-variant-numeric: tabular-nums; }
 .actions { justify-content: flex-end; }
 .infoLine { margin-bottom: var(--cc-space-xs); }
-.infoLine svg { color: var(--cc-color-primary); flex-shrink: 0; }
+.infoLine svg { color: var(--cc-color-text-muted); flex-shrink: 0; }
 .pendingAlert { margin-top: var(--cc-space-md); }
 .requestReason { font-style: italic; color: var(--cc-color-text); }
 .filters { display: flex; gap: var(--cc-space-xs); flex-wrap: wrap; margin-bottom: var(--cc-space-lg); }
 .details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: var(--cc-space-md); padding-top: var(--cc-space-md); border-top: 1px solid var(--cc-color-border-light); gap: var(--cc-space-md); }
-.sectionTitle { margin: 0 0 var(--cc-space-xs); color: var(--cc-color-text-secondary); font-size: 0.85rem; font-weight: 500; }
+.sectionTitle { margin: 0 0 var(--cc-space-xs); color: var(--cc-color-text-secondary); font-size: 0.9rem; font-weight: 500; }
 .notes, .statusChange, .historyNote { margin: 0; }
 .modalAlert, .currentAppointment { margin-bottom: var(--cc-space-md); }
 .currentAppointment { padding: var(--cc-space-sm); background: var(--cc-color-public-bg); border: 1px solid var(--cc-color-border); border-radius: var(--cc-radius-md); }
@@ -24,4 +26,8 @@
 .historyHeader span, .historyNote { color: var(--cc-color-text-secondary); }
 .statusChange { display: flex; align-items: center; flex-wrap: wrap; gap: var(--cc-space-xxs); }
 .historyNote { margin-top: var(--cc-space-xxs); font-style: italic; }
-@media (max-width: 768px) { .details { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 768px) {
+    .details { grid-template-columns: minmax(0, 1fr); }
+    .actions { justify-content: flex-start; }
+    .appointments :global(.ant-card-body) { padding: var(--cc-space-md); }
+}
