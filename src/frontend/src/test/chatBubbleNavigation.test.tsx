@@ -13,6 +13,7 @@ import { PublicLanding } from '../pages/public/PublicLanding';
 import { SearchResults } from '../pages/public/SearchResults';
 import { SpecialtyDetail } from '../pages/public/SpecialtyDetail';
 import type { AiBookingWizardResponse, ReviewBookingAction } from '../types/ai';
+import { answerInSteps } from './bookingFormInput';
 import '../theme/browserCompat';
 
 const mocks = vi.hoisted(() => ({ role: 'Patient' as string | null, get: vi.fn(), post: vi.fn() }));
@@ -171,6 +172,7 @@ describe('Chat bubble entry points', () => {
         expect(dialog().querySelector('[data-provider-status]')).not.toBeNull();
         const chips = await screen.findByRole('group', { name: 'Tra cứu nhanh dữ liệu của bạn' });
         await click(within(chips).getByRole('button', { name: 'Gợi ý: Đặt lịch khám' }));
+        await act(async () => { await answerInSteps(); });
         for (const name of ['Nội khoa', 'Bác sĩ An', '02/01/2030', '08:00 – 08:30']) {
             await click(await screen.findByRole('button', { name }));
         }

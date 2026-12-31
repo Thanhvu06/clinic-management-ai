@@ -10,7 +10,7 @@ export const BookingActionChoices = ({ actions, renderAction, latest = true, isS
     const slots = actions.filter(action => action.type === 'SelectSlot');
     const doctors = actions.filter(action => action.type === 'SelectDoctor');
     const other = actions.filter(action => action.type !== 'SelectSlot' && action.type !== 'SelectDoctor' && (latest || !isStale?.(action)));
-    return <div className={styles.actionChoices}>
+    return <div className={styles.actionChoices} data-past={!latest || undefined}>
         {latest && doctors.length > 0 && <div className={styles.choiceGrid} aria-label="Chọn bác sĩ">{doctors.map(renderAction)}</div>}
         {latest && slots.length > 0 && <>
             <div className={styles.slotGrid} aria-label="Chọn giờ khám">{(expanded ? slots : slots.slice(0, 6)).map(renderAction)}</div>

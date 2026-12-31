@@ -708,6 +708,13 @@ async function assertNoRawWizardValues(dialog, state) {
         `raw numeric selection identifiers must not appear as DOM text/attributes; matching fields: ${[...new Set(exposedFields)].join(',') || 'none'}`);
 }
 
+async function openBookingForm(page, dialog) {
+    await dialog.getByRole('button', { name: 'Gợi ý: Đặt lịch khám', exact: true }).click();
+    const form = page.getByRole('dialog', { name: 'Đặt lịch khám', exact: true });
+    await form.getByRole('button', { name: 'Xác nhận đặt lịch', exact: true }).waitFor({ state: 'visible' });
+    return form;
+}
+
 async function runLocalSuggestionAndWizardAcceptance(browser) {
     const host = await startHost('disabled', true);
     const db = new DatabaseSync(host.syntheticDatabase, { readOnly: true });
@@ -791,7 +798,10 @@ async function runLocalSuggestionAndWizardAcceptance(browser) {
                 await assertNoRawWizardValues(dialog, state);
                 return state;
             };
-            let state = await wizardClick(dialog.getByRole('button', { name: 'Gợi ý: Đặt lịch khám', exact: true }), 'specialty');
+            // The booking chip opens the one-panel form; the wizard stays available as the step-by-step choice in the chat.
+            await openBookingForm(page, dialog);
+            await page.getByRole('button', { name: 'Đóng form đặt lịch', exact: true }).click();
+            let state = await wizardClick(dialog.getByRole('button', { name: 'Trả lời từng bước trong chat', exact: true }), 'specialty');
             state = await wizardClick(wizard.getByRole('button', { name: state.options[0].label, exact: true }), 'doctor');
             state = await wizardClick(wizard.getByRole('button', { name: state.options[0].label, exact: true }), 'day');
             assert.ok(state.options.length > 0, 'bookable dates must exist');
@@ -822,6 +832,45 @@ async function runLocalSuggestionAndWizardAcceptance(browser) {
             assert.equal(db.prepare('SELECT COUNT(*) AS count FROM Appointments').get().count, before + 1, 'exactly one new appointment must exist in isolated SQLite');
             assert.equal(db.prepare('SELECT COUNT(*) AS count FROM Appointments WHERE AppointmentSlotId = ?').get(state.reviewAction.payload.slotId).count, 1, 'selected slot must have exactly one appointment');
             return 'disabled provider; real specialty/doctor/day/slot/preset-reason/review/button-confirm flow; Sunday fixture excluded; no raw wizard IDs/tokens in DOM; SQLite appointment count increases by exactly one';
+        }],
+        ['patient one-panel booking', async page => {
+            await login(page, actorCases[0]);
+            await page.getByRole('button', { name: 'Mở Trợ lý ClinicCare AI' }).click();
+            const dialog = page.getByRole('dialog', { name: /ClinicCare AI/i });
+            const before = db.prepare('SELECT COUNT(*) AS count FROM Appointments').get().count;
+            const form = await openBookingForm(page, dialog);
+            const availability = page.waitForResponse(response => response.url().includes('/available-slots'));
+            await form.getByRole('combobox', { name: 'Khoa', exact: true }).click();
+            await page.locator('.ant-select-dropdown:visible .ant-select-item-option').first().click();
+            const offered = (await (await availability).json()).data;
+            assert.ok(offered.length > 0, 'bookable slots must exist');
+            const days = form.getByRole('button', { name: /\d{2}\/\d{2}\/\d{4}/ });
+            await days.first().waitFor({ state: 'visible' });
+            for (const label of await days.allTextContents()) {
+                const [day, month, year] = label.match(/(\d{2})\/(\d{2})\/(\d{4})/).slice(1).map(Number);
+                assert.notEqual(new Date(Date.UTC(year, month - 1, day)).getUTCDay(), 0, 'Sunday must not be a date button');
+            }
+            await days.first().click();
+            await form.getByRole('button', { name: /^\d{2}:\d{2}$/ }).first().click();
+            const confirm = form.getByRole('button', { name: 'Xác nhận đặt lịch', exact: true });
+            assert.equal(await confirm.isDisabled(), true, 'a booking without a reason cannot be confirmed');
+            await form.getByRole('button', { name: 'Khám tổng quát', exact: true }).click();
+            const checked = page.waitForResponse(response => response.url().endsWith('/api/v1/appointments/reason-check'));
+            const created = [];
+            page.on('request', request => { if (request.url().endsWith('/api/v1/appointments') && request.method() === 'POST') created.push(request); });
+            const pending = page.waitForResponse(response => response.url().endsWith('/api/v1/appointments') && response.request().method() === 'POST');
+            await confirm.dblclick();
+            assert.equal((await (await checked).json()).data.allowed, true, 'the server must clear the reason before booking');
+            const confirmation = await pending;
+            assert.equal(confirmation.status(), 201, 'existing booking endpoint must create the appointment');
+            assert.ok(confirmation.request().headers()['idempotency-key'], 'the form must send an idempotency key');
+            const slotId = confirmation.request().postDataJSON().appointmentSlotId;
+            assert.ok(offered.some(slot => slot.slotId === slotId), 'the booked slot must be one the server offered');
+            await page.getByRole('heading', { name: 'Đặt lịch khám thành công!', exact: true }).waitFor({ state: 'visible' });
+            assert.equal(created.length, 1, 'a double click must send one booking');
+            assert.equal(db.prepare('SELECT COUNT(*) AS count FROM Appointments').get().count, before + 1, 'exactly one new appointment must exist in isolated SQLite');
+            assert.equal(db.prepare('SELECT COUNT(*) AS count FROM Appointments WHERE AppointmentSlotId = ?').get(slotId).count, 1, 'selected slot must have exactly one appointment');
+            return 'disabled provider; chip opens the one-panel form; server-offered days without Sunday; server reason check; double click creates exactly one SQLite appointment with an idempotency key';
         }]
     ];
     try {
@@ -957,7 +1006,20 @@ async function runVisualAcceptance(browser) {
                     await assertNoRawWizardValues(dialog, state);
                     return state;
                 };
-                let state = await clickStep(dialog.getByRole('button', { name: 'Gợi ý: Đặt lịch khám', exact: true }), 'specialty');
+                const form = await openBookingForm(page, dialog);
+                await page.screenshot({ path: join(screenshotsRoot, name + '-patient-booking-form.png'), animations: 'disabled' });
+                const formLayout = await form.evaluate(root => {
+                    const box = root.querySelector('.ant-modal-container').getBoundingClientRect();
+                    const confirm = [...root.querySelectorAll('button')].find(button => button.textContent === 'Xác nhận đặt lịch').getBoundingClientRect();
+                    return { fits: box.left >= -1 && box.right <= innerWidth + 1 && box.top >= -1 && box.bottom <= innerHeight + 1,
+                        fullScreen: box.width >= innerWidth - 1 && box.height >= innerHeight - 1, confirmVisible: confirm.bottom <= innerHeight && confirm.height >= 44,
+                        overflow: root.scrollWidth > root.clientWidth + 1 };
+                });
+                assert.ok(formLayout.fits && !formLayout.overflow, 'booking form stays inside the viewport');
+                assert.equal(formLayout.fullScreen, mobile, 'booking form is full screen only on phones');
+                assert.ok(formLayout.confirmVisible, 'the confirm button is always visible at the bottom');
+                await page.getByRole('button', { name: 'Đóng form đặt lịch', exact: true }).click();
+                let state = await clickStep(dialog.getByRole('button', { name: 'Trả lời từng bước trong chat', exact: true }), 'specialty');
                 await capture(dialog, 'patient-wizard-specialty', 1);
                 for (const [step, number] of [['doctor', 2], ['day', 3], ['slot', 4], ['reason', 5]]) {
                     state = await clickStep(wizard.getByRole('button', { name: state.options[0].label, exact: true }), step);

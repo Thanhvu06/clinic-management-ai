@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { MedicalChatWidget } from '../components/MedicalChatWidget';
 import { ChatProvider } from '../contexts/ChatContext';
+import { answerInSteps } from './bookingFormInput';
 import type { AiBookingWizardResponse, AiSpecialtySuggestion } from '../types/ai';
 
 const post = vi.hoisted(() => vi.fn());
@@ -53,6 +54,7 @@ it.each([
     send('ở đây có khám đau bụng k');
     await within(messageArea()).findByText('Gợi ý từ trợ lý');
     send(request);
+    await answerInSteps();
     await screen.findByRole('heading', { name: 'Chọn chuyên khoa' });
     const [url, body] = post.mock.lastCall!;
     expect(url).toBe('/ai/booking-wizard');
@@ -79,6 +81,7 @@ it('renders ten messages in order and keeps typed wizard messages above the fina
 
     mockWizard('specialty', 'Chọn chuyên khoa');
     send('đặt lịch');
+    await answerInSteps();
     await screen.findByRole('heading', { name: 'Chọn chuyên khoa' });
     mockWizard('day', 'Chọn ngày khám');
     send('bác sĩ khải á');
@@ -96,6 +99,7 @@ it('aligns a new wizard step at the top even when the reader is above the bottom
     mockWizard('day', 'Chọn ngày khám');
     openChat();
     send('đặt lịch');
+    await answerInSteps();
     await screen.findByRole('heading', { name: 'Chọn chuyên khoa' });
     const area = messageArea();
     Object.defineProperties(area, { scrollHeight: { value: 1000 }, clientHeight: { value: 200 }, scrollTop: { value: 100 } });

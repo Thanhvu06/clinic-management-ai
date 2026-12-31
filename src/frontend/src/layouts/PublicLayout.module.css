@@ -390,6 +390,12 @@
 }
 
 @media (max-width: 600px) {
+    .layout:has([data-assistant-page]) .mainContent {
+        padding-bottom: 0;
+    }
+    .layout:has([data-assistant-page]) .footer {
+        display: none;
+    }
     .headerContainer {
         min-height: 56px;
         padding: 0 var(--cc-space-md);

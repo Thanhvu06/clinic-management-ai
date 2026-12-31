@@ -8,11 +8,14 @@ import { BookAppointment } from '../pages/patient/BookAppointment';
 import { SafeMarkdown } from '../components/SafeMarkdown';
 import { formatVietnameseDate, isSafeClientRoute } from '../hooks/useAiBookingFlow';
 import axiosClient from '../api/axiosClient';
+import { chooseDoctor, chooseSpecialty, confirmBooking } from './bookingFormInput';
 
 const LocationDisplay = () => {
     const location = useLocation();
     return <div data-testid="location-display">{location.pathname}</div>;
 };
+
+vi.mock('../api/bookingApi', () => ({ checkBookingReason: async () => ({ allowed: true }) }));
 
 // Mock AuthContext
 let mockUser: { id: string; fullName: string; role: string } | null = {
@@ -1124,23 +1127,7 @@ describe('AI Action Assistant - Frontend Widget & Flow', () => {
             </MemoryRouter>
         );
 
-        // Step 1 is pre-selected with specialtyId=1, wait for enabled and click Next to Doctor selection
-        const toStep2Btn = await screen.findByText(/Tiếp tục: Chọn bác sĩ/i);
-        await waitFor(() => expect(toStep2Btn).not.toBeDisabled());
-        fireEvent.click(toStep2Btn);
-
-        // Step 2: Doctor "Nguyễn Văn An" is loaded
-        await waitFor(() => {
-            expect(screen.getAllByText(/Nguyễn Văn An/i).length).toBeGreaterThan(0);
-        });
-        const toStep3Btn = screen.getByText(/Tiếp tục: Chọn giờ khám/i);
-        fireEvent.click(toStep3Btn);
-
-        // Step 3: Slot selection & Reason input
-        await waitFor(() => {
-            expect(screen.getByText(/09:00/i)).toBeInTheDocument();
-        });
-
+        // The URL already names the specialty and doctor, so only the time and reason are left.
         // Select slot
         const slotBtn = await screen.findByRole('button', { name: /09:00/i });
         fireEvent.click(slotBtn);
@@ -1149,22 +1136,18 @@ describe('AI Action Assistant - Frontend Widget & Flow', () => {
         expect(screen.getByText(/0\/500 ký tự/i)).toBeInTheDocument();
 
         // Reason input too short (< 10 chars)
-        const reasonTextarea = screen.getByLabelText(/Triệu chứng hoặc lý do thăm khám/i);
+        const reasonTextarea = screen.getByLabelText(/Lý do khám/);
         fireEvent.change(reasonTextarea, { target: { value: 'Đau tức' } });
 
-        // Next to Step 4 button must be disabled
-        const nextToStep4Btn = screen.getByRole('button', { name: /Tiếp tục: Xác nhận/i });
-        expect(nextToStep4Btn).toBeDisabled();
+        // The confirm button must stay disabled
+        const confirmBtn = screen.getByRole('button', { name: 'Xác nhận đặt lịch' });
+        expect(confirmBtn).toBeDisabled();
         expect(screen.getByText('Lý do khám phải có tối thiểu 10 ký tự.')).toBeInTheDocument();
 
         // Enter valid reason >= 10 chars
         fireEvent.change(reasonTextarea, { target: { value: 'Đau tức ngực trái khi gắng sức' } });
-        await waitFor(() => expect(nextToStep4Btn).not.toBeDisabled());
+        await waitFor(() => expect(confirmBtn).not.toBeDisabled());
 
-        // Click next to Step 4
-        fireEvent.click(nextToStep4Btn);
-
-        // In Step 4: Click "Xác nhận & Đặt lịch"
         vi.mocked(axiosClient.post).mockResolvedValueOnce({
             success: true,
             message: 'Đặt lịch thành công',
@@ -1179,7 +1162,6 @@ describe('AI Action Assistant - Frontend Widget & Flow', () => {
             }
         });
 
-        const confirmBtn = await screen.findByRole('button', { name: /Xác nhận & Đặt lịch/i });
         fireEvent.click(confirmBtn);
 
         await waitFor(() => {
@@ -1288,7 +1270,7 @@ describe('AI Action Assistant - Frontend Widget & Flow', () => {
         });
 
         // Edit reason on BookAppointment form -> increments draft version to 2 and clears confirmationId
-        const reasonTextarea = await screen.findByLabelText(/Triệu chứng hoặc lý do thăm khám/i);
+        const reasonTextarea = await screen.findByLabelText(/Lý do khám/);
         fireEvent.change(reasonTextarea, { target: { value: 'Đau tức ngực trái kèm khó thở về đêm' } });
 
         // Clicking old ConfirmBooking v1 in chat must be rejected and NOT call /appointments
@@ -1542,15 +1524,13 @@ describe('AI Action Assistant - Frontend Widget & Flow', () => {
         fireEvent.change(chatInput, { target: { value: 'Tôi đau đầu, Đặt lịch khám tim mạch' } });
         fireEvent.click(screen.getByLabelText('Gửi tin nhắn'));
 
-        const reasonTextarea = await screen.findByLabelText(/Triệu chứng hoặc lý do thăm khám/i);
+        const reasonTextarea = await screen.findByLabelText(/Lý do khám/);
         await waitFor(() => {
             expect((reasonTextarea as HTMLTextAreaElement).value).toBe('Đau tức ngực trái kéo dài 3 ngày');
         });
 
-        // Navigate to step 4 and submit Request A
-        fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Xác nhận/i }));
-        const confirmBtn = await screen.findByRole('button', { name: /Xác nhận & Đặt lịch/i });
-        fireEvent.click(confirmBtn);
+        // Submit Request A
+        await confirmBooking();
 
         // While Request A is in-flight, user modifies draft into Draft B via chat
         await waitFor(() => expect(vi.mocked(axiosClient.post).mock.calls.some(([url]) => url === '/appointments')).toBe(true));
@@ -1708,10 +1688,8 @@ describe('AI Action Assistant - Frontend Widget & Flow', () => {
         fireEvent.change(chatInput, { target: { value: 'Tôi đau đầu, Đặt lịch A' } });
         fireEvent.click(screen.getByLabelText('Gửi tin nhắn'));
 
-        await screen.findByLabelText(/Triệu chứng hoặc lý do thăm khám/i);
-        fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Xác nhận/i }));
-        const confirmBtn = await screen.findByRole('button', { name: /Xác nhận & Đặt lịch/i });
-        fireEvent.click(confirmBtn);
+        await screen.findByLabelText(/Lý do khám/);
+        await confirmBooking();
 
         // 2. Cancel Draft A via chat, then create Draft B with slot 1002
         fireEvent.change(chatInput, { target: { value: 'Hủy bản nháp hiện tại' } });
@@ -1842,12 +1820,10 @@ describe('AI Action Assistant - Frontend Widget & Flow', () => {
             </MemoryRouter>
         );
 
-        await screen.findByLabelText(/Triệu chứng hoặc lý do thăm khám/i);
-        fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Xác nhận/i }));
-        const confirmBtn = await screen.findByRole('button', { name: /Xác nhận & Đặt lịch/i });
+        await screen.findByLabelText(/Lý do khám/);
 
         // (a) First attempt times out -> records key K1
-        fireEvent.click(confirmBtn);
+        await confirmBooking();
         await waitFor(() => {
             expect(capturedKeys.length).toBe(1);
         });
@@ -1866,26 +1842,19 @@ describe('AI Action Assistant - Frontend Widget & Flow', () => {
             </MemoryRouter>
         );
 
-        await screen.findByLabelText(/Triệu chứng hoặc lý do thăm khám/i);
-        await waitFor(() => {
-            expect(screen.getByRole('button', { name: /Tiếp tục: Xác nhận/i })).not.toBeDisabled();
-        });
-        fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Xác nhận/i }));
-        const confirmBtnAfterRemount = await screen.findByRole('button', { name: /Xác nhận & Đặt lịch/i });
+        await screen.findByLabelText(/Lý do khám/);
 
         // Retry after remount with same turn & payload MUST reuse key1!
-        fireEvent.click(confirmBtnAfterRemount);
+        await confirmBooking();
         await waitFor(() => {
             expect(capturedKeys.length).toBe(2);
         });
         expect(capturedKeys[1]).toBe(key1);
 
         // (d) Now user edits reason -> must generate a NEW key (key2 !== key1)
-        fireEvent.click(screen.getByRole('button', { name: /Quay lại/i }));
-        const reasonInput = await screen.findByLabelText(/Triệu chứng hoặc lý do thăm khám/i);
+        const reasonInput = await screen.findByLabelText(/Lý do khám/);
         fireEvent.change(reasonInput, { target: { value: 'Đau tức ngực trái kéo dài 5 ngày kèm mệt' } });
-        fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Xác nhận/i }));
-        fireEvent.click(await screen.findByRole('button', { name: /Xác nhận & Đặt lịch/i }));
+        await confirmBooking();
 
         await waitFor(() => {
             expect(capturedKeys.length).toBe(3);
@@ -1924,12 +1893,8 @@ describe('AI Action Assistant - Frontend Widget & Flow', () => {
             </MemoryRouter>
         );
 
-        await screen.findByLabelText(/Triệu chứng hoặc lý do thăm khám/i);
-        await waitFor(() => {
-            expect(screen.getByRole('button', { name: /Tiếp tục: Xác nhận/i })).not.toBeDisabled();
-        });
-        fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Xác nhận/i }));
-        fireEvent.click(await screen.findByRole('button', { name: /Xác nhận & Đặt lịch/i }));
+        await screen.findByLabelText(/Lý do khám/);
+        await confirmBooking();
 
         await waitFor(() => {
             expect(capturedKeys.length).toBe(4);
@@ -1998,9 +1963,8 @@ describe('AI Action Assistant - Frontend Widget & Flow', () => {
             </MemoryRouter>
         );
 
-        await screen.findByLabelText(/Triệu chứng hoặc lý do thăm khám/i);
-        fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Xác nhận/i }));
-        fireEvent.click(await screen.findByRole('button', { name: /Xác nhận & Đặt lịch/i }));
+        await screen.findByLabelText(/Lý do khám/);
+        await confirmBooking();
 
         // Switch user to pat-2 while Request A is in-flight
         mockUser = { id: 'pat-2', fullName: 'Patient Two', role: 'Patient' };
@@ -2077,9 +2041,8 @@ describe('AI Action Assistant - Frontend Widget & Flow', () => {
         );
 
         // Click to start request A
-        await screen.findByLabelText(/Triệu chứng hoặc lý do thăm khám/i);
-        fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Xác nhận/i }));
-        fireEvent.click(await screen.findByRole('button', { name: /Xác nhận & Đặt lịch/i }));
+        await screen.findByLabelText(/Lý do khám/);
+        await confirmBooking();
 
         await new Promise(r => setTimeout(r, 0));
         unmount();
@@ -2711,10 +2674,8 @@ describe('AI Action Assistant - Frontend Widget & Flow', () => {
             </MemoryRouter>
         );
 
-        await screen.findByLabelText(/Triệu chứng hoặc lý do thăm khám/i);
-        fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Xác nhận/i }));
-        const pageConfirmBtn = await screen.findByRole('button', { name: /Xác nhận & Đặt lịch/i });
-        fireEvent.click(pageConfirmBtn);
+        await screen.findByLabelText(/Lý do khám/);
+        await confirmBooking();
 
         await waitFor(() => expect(capturedKeys).toHaveLength(2));
         const k2FromBookingPage = capturedKeys[1];
@@ -2948,25 +2909,19 @@ describe('AI Action Assistant - Frontend Widget & Flow', () => {
         );
 
         // Step 1: Select Specialty manually
-        const specCard = await screen.findByText('Tim mạch');
-        fireEvent.click(specCard);
-        fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Chọn Bác sĩ/i }));
+        await chooseSpecialty('Tim mạch');
 
         // Step 2: Select Doctor manually
-        const docCard = await screen.findByText(/Nguyễn Văn An/i);
-        fireEvent.click(docCard);
-        fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Chọn Giờ khám/i }));
+        await chooseDoctor('Nguyễn Văn An');
 
         // Step 3: Select Slot & Reason manually
         const slotBtn = await screen.findByRole('button', { name: /10:00/i });
         fireEvent.click(slotBtn);
-        const reasonInput = screen.getByLabelText(/Triệu chứng hoặc lý do thăm khám/i);
+        const reasonInput = screen.getByLabelText(/Lý do khám/);
         fireEvent.change(reasonInput, { target: { value: 'Khám tim mạch định kỳ kiểm tra huyết áp' } });
-        fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Xác nhận/i }));
 
         // Step 4: Submit -> server created appointment, browser receives timeout
-        const confirmBtn1 = await screen.findByRole('button', { name: /Xác nhận & Đặt lịch/i });
-        fireEvent.click(confirmBtn1);
+        await confirmBooking();
 
         await waitFor(() => expect(capturedKeys).toHaveLength(1));
         const k1 = capturedKeys[0];
@@ -2993,22 +2948,16 @@ describe('AI Action Assistant - Frontend Widget & Flow', () => {
         });
 
         // Re-select the exact same specialty, doctor, slot, and reason on the manual form
-        const specCard2 = await screen.findByText('Tim mạch');
-        fireEvent.click(specCard2);
-        fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Chọn Bác sĩ/i }));
+        await chooseSpecialty('Tim mạch');
 
-        const docCard2 = await screen.findByText(/Nguyễn Văn An/i);
-        fireEvent.click(docCard2);
-        fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Chọn Giờ khám/i }));
+        await chooseDoctor('Nguyễn Văn An');
 
         const slotBtn2 = await screen.findByRole('button', { name: /10:00/i });
         fireEvent.click(slotBtn2);
-        const reasonInput2 = screen.getByLabelText(/Triệu chứng hoặc lý do thăm khám/i);
+        const reasonInput2 = screen.getByLabelText(/Lý do khám/);
         fireEvent.change(reasonInput2, { target: { value: 'Khám tim mạch định kỳ kiểm tra huyết áp' } });
-        fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Xác nhận/i }));
 
-        const confirmBtn2 = await screen.findByRole('button', { name: /Xác nhận & Đặt lịch/i });
-        fireEvent.click(confirmBtn2);
+        await confirmBooking();
 
         await waitFor(() => expect(capturedKeys).toHaveLength(2));
         expect(capturedKeys[1]).toBe(k1);
@@ -3072,16 +3021,13 @@ describe('AI Action Assistant - Frontend Widget & Flow', () => {
         );
 
         // 1. First manual booking attempt -> timeout records K1
-        fireEvent.click(await screen.findByText('Tim mạch'));
-        fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Chọn Bác sĩ/i }));
-        fireEvent.click(await screen.findByText(/Nguyễn Văn An/i));
-        fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Chọn Giờ khám/i }));
+        await chooseSpecialty('Tim mạch');
+        await chooseDoctor('Nguyễn Văn An');
         fireEvent.click(await screen.findByRole('button', { name: /10:00/i }));
-        fireEvent.change(screen.getByLabelText(/Triệu chứng hoặc lý do thăm khám/i), {
+        fireEvent.change(screen.getByLabelText(/Lý do khám/), {
             target: { value: 'Khám tim mạch định kỳ kiểm tra huyết áp' }
         });
-        fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Xác nhận/i }));
-        fireEvent.click(await screen.findByRole('button', { name: /Xác nhận & Đặt lịch/i }));
+        await confirmBooking();
 
         await waitFor(() => expect(capturedKeys).toHaveLength(1));
         const k1 = capturedKeys[0];
@@ -3092,28 +3038,23 @@ describe('AI Action Assistant - Frontend Widget & Flow', () => {
         expect(sessionStorage.getItem('cliniccare_pending_booking_attempt_pat-1')).toBeNull();
 
         // Re-select the EXACT same payload in the new turn -> must generate K2 !== K1
-        fireEvent.click(await screen.findByText('Tim mạch'));
-        fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Chọn Bác sĩ/i }));
-        fireEvent.click(await screen.findByText(/Nguyễn Văn An/i));
-        fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Chọn Giờ khám/i }));
+        await chooseSpecialty('Tim mạch');
+        await chooseDoctor('Nguyễn Văn An');
         fireEvent.click(await screen.findByRole('button', { name: /10:00/i }));
-        fireEvent.change(screen.getByLabelText(/Triệu chứng hoặc lý do thăm khám/i), {
+        fireEvent.change(screen.getByLabelText(/Lý do khám/), {
             target: { value: 'Khám tim mạch định kỳ kiểm tra huyết áp' }
         });
-        fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Xác nhận/i }));
-        fireEvent.click(await screen.findByRole('button', { name: /Xác nhận & Đặt lịch/i }));
+        await confirmBooking();
 
         await waitFor(() => expect(capturedKeys).toHaveLength(2));
         const k2 = capturedKeys[1];
         expect(k2).not.toBe(k1);
 
         // 3. Change reason/slot without clicking reset -> must generate K3 !== K2 and overwrite K2
-        fireEvent.click(screen.getByRole('button', { name: /Quay lại/i }));
-        fireEvent.change(screen.getByLabelText(/Triệu chứng hoặc lý do thăm khám/i), {
+        fireEvent.change(screen.getByLabelText(/Lý do khám/), {
             target: { value: 'Triệu chứng mới: khó thở khi gắng sức' }
         });
-        fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Xác nhận/i }));
-        fireEvent.click(await screen.findByRole('button', { name: /Xác nhận & Đặt lịch/i }));
+        await confirmBooking();
 
         await waitFor(() => expect(capturedKeys).toHaveLength(3));
         const k3 = capturedKeys[2];

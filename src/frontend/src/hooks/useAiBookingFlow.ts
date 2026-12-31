@@ -18,6 +18,7 @@ import { patientAppointmentChangeCard } from "../components/copilot/patientAppoi
 import { patientCopilotTurn, startBookingFromChip, typedReasonOption, wizardDoctorFields, wizardTextFields } from "../components/copilot/patientChatTurns";
 import { aiChatFailureMessage } from "../api/aiErrorMessages";
 import { sendRoleCopilotMessage } from "../api/aiCopilotApi";
+import { bookingRequestFromSearch, type BookingFormRequest } from "../components/booking/bookingRequest";
 import type { ApiResponse } from "../types";
 import type {
     ChatMessage,
@@ -150,7 +151,10 @@ interface SendMessageOptions {
     draftId?: string;
 }
 
-export const useAiBookingFlow = (onNavigate?: () => void) => {
+/** A booking the chat hands to the one-panel form; `steps` lets the patient go on answering in the chat instead. */
+export interface ChatBookingHandoff { request?: BookingFormRequest; text?: string; steps?: AiBookingWizardResponse }
+
+export const useAiBookingFlow = (onNavigate?: () => void, onBookingForm?: (handoff: ChatBookingHandoff) => void) => {
     const {
         messages,
         setMessages,
@@ -703,6 +707,13 @@ export const useAiBookingFlow = (onNavigate?: () => void) => {
                 await handleSendMessage(text, undefined, undefined, undefined, true);
                 return;
             }
+            if (step === 'start' && onBookingForm && text && data.errorCode !== 'ONLINE_BOOKING_BLOCKED') {
+                wizardSessionRef.current = sessionId;
+                setWizard(null);
+                onBookingForm({ text, steps: data.step === 'error' ? undefined : data,
+                    request: { specialtyName: data.summary?.specialtyName, doctorName: data.summary?.doctorName } });
+                return;
+            }
             if (step === 'start') {
                 wizardSessionRef.current = sessionId;
                 setActiveDraft(null);
@@ -738,6 +749,10 @@ export const useAiBookingFlow = (onNavigate?: () => void) => {
 
     // Only the code is authoritative; the label is shown as the user's turn.
     const handleSuggestion = async (suggestion: AiSuggestionItem, freeText = false, retryError?: ChatMessage, isTypedInput = false): Promise<void> => {
+        if (suggestion.code === 'patient.start_booking' && onBookingForm) {
+            setWizard(null);
+            return onBookingForm({});
+        }
         if (suggestion.code === 'patient.start_booking')
             return startBookingFromChip(suggestion, () => handleWizardStep('start'), lastWizardResponseRef, message => setMessages(previous => [...previous, message]));
         const label = suggestion.label.trim();
@@ -915,7 +930,9 @@ export const useAiBookingFlow = (onNavigate?: () => void) => {
         }
         switch (action.type) {
             case "ViewSpecialty": {
-                if (action.payload.specialtyId) {
+                if (action.payload.specialtyId && onBookingForm) {
+                    onBookingForm({ request: { specialtyId: action.payload.specialtyId } });
+                } else if (action.payload.specialtyId) {
                     setPendingSpecialtyId(action.payload.specialtyId);
                     navigate(`/patient/book?specialtyId=${action.payload.specialtyId}`);
                     onNavigate?.();
@@ -956,6 +973,11 @@ export const useAiBookingFlow = (onNavigate?: () => void) => {
             }
 
             case "StartBooking": {
+                if (onBookingForm) {
+                    const { specialtyId, doctorId, targetUrl } = action.payload;
+                    onBookingForm({ request: { ...bookingRequestFromSearch(targetUrl?.split('?')[1] ?? ''), ...(specialtyId ? { specialtyId } : {}), ...(doctorId ? { doctorId } : {}) } });
+                    break;
+                }
                 if (action.payload.doctorId && action.payload.specialtyId) {
                     await handleWizardStep('start', undefined, undefined, false, undefined, undefined, undefined, action.payload);
                     break;
@@ -1579,6 +1601,8 @@ export const useAiBookingFlow = (onNavigate?: () => void) => {
         handleSuggestion,
         wizard,
         handleWizardStep,
+        continueInSteps: ({ steps, request }: ChatBookingHandoff) => steps ? setWizard(steps) : void (request?.doctorId && request.specialtyId
+            ? handleWizardStep('start', undefined, undefined, true, undefined, undefined, undefined, { doctorId: request.doctorId, specialtyId: request.specialtyId }) : handleWizardStep('start')),
         handleActionClick,
         confirmToolAction: (actionId: string, token?: string) => mutateToolAction('confirm', actionId, token),
         cancelToolAction: (actionId: string) => mutateToolAction('cancel', actionId),
