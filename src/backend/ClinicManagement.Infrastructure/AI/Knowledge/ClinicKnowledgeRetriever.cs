@@ -91,7 +91,7 @@ public sealed class ClinicKnowledgeRetriever(MarkdownKnowledgeCatalog catalog, O
         if (string.IsNullOrWhiteSpace(maskedQuestion)) return new([]);
         var mode = options.Value.RetrievalMode;
         var vectors = Volatile.Read(ref _embeddings);
-        var pending = mode != RetrievalMode.Legacy && options.Value.IsEnabled && vectors is not null
+        var pending = mode is not (RetrievalMode.Legacy or RetrievalMode.Cascade) && options.Value.IsEnabled && vectors is not null
             ? ollama.EmbedAsync([maskedQuestion], ct) : null;
         var lexical = _bm25.Search(maskedQuestion);
         var min = Math.Clamp(options.Value.MinScore, 0, 1);
@@ -106,20 +106,34 @@ public sealed class ClinicKnowledgeRetriever(MarkdownKnowledgeCatalog catalog, O
             if (ValidVectors(query.Value, 1) && query.Value![0].Length == vectors![0].Length)
                 return RankCandidates(maskedQuestion, visitPreparation, lexical, vectors, query.Value[0], mode);
         }
+        async Task<KnowledgeRetrieval> OnLegacyMissAsync(KnowledgeRetrieval miss)
+        {
+            if (mode != RetrievalMode.Cascade || !options.Value.IsEnabled || vectors is null ||
+                CascadeMedicationPolicy.IsUseQuestion(maskedQuestion))
+                return miss;
+
+            pending ??= ollama.EmbedAsync([maskedQuestion], ct);
+            var query = await pending;
+            if (!ValidVectors(query.Value, 1) || query.Value![0].Length != vectors[0].Length)
+                return miss;
+            return RankCandidates(maskedQuestion, visitPreparation, lexical, vectors, query.Value[0], mode);
+        }
+
         var accepted = lexical.Where(h => h.Score >= min && (!visitPreparation || h.Chunk.Source.DocId == "prepare-visit")).ToArray();
-        if (accepted.Length == 0) return new([], called);
+        if (accepted.Length == 0) return await OnLegacyMissAsync(new([], called));
         var bestLexical = accepted[0].Chunk;
         var passedLexical = _bm25.MeetsCoverage(maskedQuestion, bestLexical, minCoverage, visitPreparation ? 0 : minTermIdf);
         var fallbackCosine = passedLexical ? null : options.Value.LowIdfFallbackCosine;
         if (!passedLexical && pending is not null) return new([], called);
         if (!passedLexical && (fallbackCosine is null || !options.Value.IsEnabled || vectors is null ||
             !_bm25.MeetsCoverage(maskedQuestion, bestLexical, minCoverage, 0)))
-            return new([]);
+            return await OnLegacyMissAsync(new([]));
         var hybridUsed = false;
         IReadOnlyList<KnowledgeHit> ranked = accepted;
         if (pending is null && options.Value.IsEnabled && vectors is not null)
         {
-            var query = await ollama.EmbedAsync([maskedQuestion], ct);
+            pending = ollama.EmbedAsync([maskedQuestion], ct);
+            var query = await pending;
             called = query.WasCalled;
             if (ValidVectors(query.Value, 1) && query.Value![0].Length == vectors[0].Length)
             {
@@ -128,7 +142,7 @@ public sealed class ClinicKnowledgeRetriever(MarkdownKnowledgeCatalog catalog, O
                     .ToDictionary(x => x.chunk.Id, x => x.Score, StringComparer.Ordinal);
                 if (cosines[bestLexical.Id] < minCosine ||
                     fallbackCosine is { } threshold && accepted.Max(hit => cosines[hit.Chunk.Id]) < threshold)
-                    return new([], called, true);
+                    return await OnLegacyMissAsync(new([], called, true));
                 var semantic = accepted.Select(a => new KnowledgeHit(a.Chunk, cosines[a.Chunk.Id]))
                     .Where(h => h.Score >= Math.Max(0.55, minCosine))
                     .OrderByDescending(h => h.Score).ThenBy(h => h.Chunk.Id, StringComparer.Ordinal).ToArray();
@@ -158,9 +172,10 @@ public sealed class ClinicKnowledgeRetriever(MarkdownKnowledgeCatalog catalog, O
         var gap = dense.Length > 1 ? best.Score - dense[1].Score : 0;
         var coverage = _bm25.EvaluateCoverage(question, best.Chunk).Coverage;
         var evidence = best.Score + 0.5 * gap + 0.2 * coverage;
-        var ranked = mode == RetrievalMode.Dense ? dense :
+        var ranked = mode is RetrievalMode.Dense or RetrievalMode.Cascade ? dense :
             Bm25KnowledgeIndex.Fuse(lexical.Where(Eligible).ToArray(), dense);
-        var hits = evidence >= options.Value.MinEvidence
+        var minimum = mode == RetrievalMode.Cascade ? options.Value.CascadeMinEvidence : options.Value.MinEvidence;
+        var hits = evidence >= minimum
             ? ranked.Take(Math.Clamp(options.Value.TopK, 1, 10)).ToArray() : [];
         return new(hits, true, true) { Evidence = evidence };
     }

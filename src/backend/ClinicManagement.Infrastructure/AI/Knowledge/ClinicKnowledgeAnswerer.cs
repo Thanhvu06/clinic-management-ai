@@ -13,6 +13,9 @@ public sealed class ClinicKnowledgeAnswerer(IClinicKnowledgeRetriever retriever,
         @"\b(?:(?:chua co|khong co|khong tim thay) thong tin|khong co du lieu ve|" +
         @"khong (?:co|nam|(?:duoc )?(?:de cap|neu|nhac den)) trong tai lieu|" +
         @"tai lieu (?:cong khai )?(?:duoc cung cap )?(?:khong|chua) (?:de cap|neu|nhac den)|" +
+        @"(?<!theo )tai lieu (?:cong khai )?(?:duoc cung cap |nay )?(?:khong|chua) " +
+        @"(?:cung cap (?:thong tin|du lieu|chi tiet|huong dan|noi dung|cu the)|ghi(?: ro)?|noi ro)|" +
+        @"(?:khong|chua) (?:duoc )?(?:ghi(?: ro)?|noi ro|cung cap) trong tai lieu|" +
         // Normalization removes the comma in attributions like "theo tài liệu, không có phí".
         @"(?<!theo )tai lieu (?:cong khai )?(?:duoc cung cap )?khong co|" +
         @"ngoai pham vi (?:cua )?tai lieu)\b",

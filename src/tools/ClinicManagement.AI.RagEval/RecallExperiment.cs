@@ -19,29 +19,49 @@ internal static class RecallExperiment
 
     private static Item[] Read(string set)
     {
-        var suffix = set switch { "v1" => "", "v2" => "-v2", "tune" or "check" => "-v3", _ => throw new ArgumentException() };
+        var suffix = set switch { "v1" => "", "v2" => "-v2", "v4" => "-v4", "tune" or "check" => "-v3", _ => throw new ArgumentException() };
         var path = Path.Combine(AppContext.BaseDirectory, "AI", "Knowledge", "Eval", $"rag-dev-questions{suffix}.json");
         var json = File.ReadAllText(path).ReplaceLineEndings("\n");
-        if (suffix == "-v3" && Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(json))) != Digest)
-            throw new InvalidDataException("Dev v3 changed.");
+        var expected = suffix switch
+        {
+            "-v3" => Digest,
+            "-v4" => "FA06DF93E24074EF4AC16E5DB7B0C2852C899A9509AC22E437B927220DB8FB69",
+            _ => null
+        };
+        if (expected != null && Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(json))) != expected)
+            throw new InvalidDataException($"Dev {suffix} changed.");
         return JsonSerializer.Deserialize<Item[]>(json, JsonSerializerOptions.Web)!;
     }
 
     public static async Task RunAsync(string[] args)
     {
-        if (args is ["sample", var input, var output])
+        if (args is ["sample" or "sample-v4", var input, var output])
         {
-            await SampleAsync(input, output);
+            await SampleAsync(input, output, args[0] == "sample-v4");
             return;
         }
         var set = args[0];
         var items = Read(set);
-        if (set != "tune" && args[2] != "Dense") throw new ArgumentException("Locked selection: Dense");
-        var modes = set == "tune" ? Enum.GetValues<RetrievalMode>() :
-            [RetrievalMode.Legacy, Enum.Parse<RetrievalMode>(args[2])];
+        var cascade = args is [_, _, "Cascade"];
+        RetrievalMode[] modes = (set, cascade) switch
+        {
+            (_, true) => [RetrievalMode.Legacy, RetrievalMode.Cascade],
+            ("v4", false) => throw new ArgumentException("Locked v4 comparison requires Cascade."),
+            ("tune", false) => [RetrievalMode.Legacy, RetrievalMode.Dense, RetrievalMode.Hybrid, RetrievalMode.HybridFolded],
+            _ when args is [_, _, "Dense"] => [RetrievalMode.Legacy, RetrievalMode.Dense],
+            _ => throw new ArgumentException("Expected Dense or Cascade.")
+        };
         using var http = new HttpClient(new SocketsHttpHandler { UseProxy = false });
         var classifier = new VietnameseIntentClassifier();
         classifier.Classify("Chuẩn bị trước khi khám?", new IntentClassificationContext());
+        if (cascade)
+        {
+            const string warmup = "Đi khám lần đầu cần chuẩn bị gì?";
+            var intent = classifier.Classify(warmup, new IntentClassificationContext());
+            new AiSafetyGuard().Inspect(warmup);
+            AiMedicalScopeGuard.IsPrescriptionRequest(warmup);
+            KnowledgeQuestionPolicy.IsCandidate(warmup, intent.Intent, false, intent);
+        }
         var catalog = new MarkdownKnowledgeCatalog();
         using var file = new StreamWriter(File.Open(args[1], FileMode.CreateNew)) { AutoFlush = true };
         var engines = new List<ClinicKnowledgeRetriever>();
@@ -50,7 +70,7 @@ internal static class RecallExperiment
             foreach (var mode in modes)
             {
                 var settings = new OllamaOptions { IsEnabled = true, RetrievalMode = mode };
-                if (set == "tune") settings.MinEvidence = 0;
+                if (!cascade && set == "tune") settings.MinEvidence = 0;
                 var options = Options.Create(settings);
                 var engine = new ClinicKnowledgeRetriever(catalog, new OllamaKnowledgeClient(http, options),
                     options, new EvaluationEnvironment(), NullLogger<ClinicKnowledgeRetriever>.Instance);
@@ -77,7 +97,7 @@ internal static class RecallExperiment
                     clock.Restart();
                     var result = await engines[index].RetrieveAsync(text);
                     var ms = clock.Elapsed.TotalMilliseconds;
-                    if (!result.HybridUsed && (mode != RetrievalMode.Legacy || result.EmbeddingWasCalled))
+                    if (!result.HybridUsed && (mode is not (RetrievalMode.Legacy or RetrievalMode.Cascade) || result.EmbeddingWasCalled))
                         throw new InvalidOperationException($"Unexpected fallback {id} {mode}");
                     var hits = result.Hits;
                     file.WriteLine(JsonSerializer.Serialize(new Observation(id, mode.ToString(), gate, gateMs, ms,
@@ -96,13 +116,15 @@ internal static class RecallExperiment
             Task.FromResult(Result);
     }
 
-    private static async Task SampleAsync(string input, string output)
+    private static async Task SampleAsync(string input, string output, bool v4)
     {
-        var items = Read("check");
+        var items = Read(v4 ? "v4" : "check");
         var chunks = new MarkdownKnowledgeCatalog().Chunks.ToDictionary(c => c.Id);
         var rows = File.ReadLines(input).Select(line => JsonSerializer.Deserialize<Observation>(line)!).ToLookup(r => r.Id);
-        var ids = Enumerable.Range(0, items.Length).Where(i => items[i].Split == "check").ToArray();
+        var ids = Enumerable.Range(0, items.Length).Where(i => v4 || items[i].Split == "check").ToArray();
         new Random(597797).Shuffle(ids);
+        if (v4)
+            ids = ids.OrderByDescending(i => !rows[i].First().Chunks.SequenceEqual(rows[i].Last().Chunks)).ToArray();
         var snapshot = new Snapshot();
         using var runtime = await BlindAnswerRuntime.CreateAsync(retriever: snapshot);
         using var file = new StreamWriter(File.Open(output, FileMode.CreateNew)) { AutoFlush = true };

@@ -1,6 +1,6 @@
 namespace ClinicManagement.Infrastructure.AI.Knowledge;
 
-public enum RetrievalMode { Legacy, Dense, Hybrid, HybridFolded }
+public enum RetrievalMode { Legacy, Dense, Hybrid, HybridFolded, Cascade }
 
 public sealed class OllamaOptions
 {
@@ -17,6 +17,7 @@ public sealed class OllamaOptions
     public double? LowIdfFallbackCosine { get; set; }
     public RetrievalMode RetrievalMode { get; set; } = RetrievalMode.Legacy;
     public double MinEvidence { get; set; } = 0.59;
+    public double CascadeMinEvidence { get; set; } = 0.70;
     public int TopK { get; set; } = 4;
 
     public Uri LocalEndpoint(string path)

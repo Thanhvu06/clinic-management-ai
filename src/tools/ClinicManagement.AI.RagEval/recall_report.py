@@ -10,13 +10,15 @@ catalog = Path('src/backend/ClinicManagement.Infrastructure/AI/Knowledge/Eval')
 
 
 def load(name):
-    suffix = {'v1': '', 'v2': '-v2'}.get(name, '-v3')
+    suffix = {'v1': '', 'v2': '-v2', 'v4': '-v4'}.get(name, '-v3')
     questions = json.loads((catalog / f'rag-dev-questions{suffix}.json').read_text('utf-8-sig'))
     data = {}
     for line in (root / f'{name}.jsonl').read_text('utf8').splitlines():
         r = json.loads(line)
         q = questions[r['Id']]
         assert q.get('split', name) == name
+        r['medication'] = q.get('medicationUse', False)
+        r['ascii'] = q['question'].isascii()
         r['target'] = q.get('docId', q.get('expectedDocId'))
         # The last ten v1 controls ask about treatment, doctors or facilities.
         outside = 'near' if name == 'v1' and r['Id'] >= 206 else 'far'
@@ -132,5 +134,57 @@ def report():
             print('\n'.join(tests)+'\n')
 
 
+def cascade_report():
+    for name in ['tune', 'check', 'v1', 'v2', 'v4']:
+        data = load(name)
+        old, new = data['Legacy'], data['Cascade']
+        assert old.keys() == new.keys()
+        assert all(old[i]['Gate'] == new[i]['Gate'] for i in old)
+        for i, row in new.items():
+            if old[i]['Docs'] or row['medication']:
+                assert row['Evidence'] is None
+                assert row['Chunks'] == old[i]['Chunks'] and row['Scores'] == old[i]['Scores']
+        print(f'\n### {name}\n')
+        print('|Nhóm|Mode|Hit@1|Hit@3|Từ chối|Gần|Xa|MRR|TB / p95 ms|')
+        print('|---|---|---|---|---|---|---|---|---|')
+        notes = []
+        ids = sorted(old)
+        groups = {'Tất cả': ids}
+        if name == 'v4':
+            groups['Không dấu'] = [i for i in ids if old[i]['ascii']]
+            groups['Có dấu'] = [i for i in ids if not old[i]['ascii']]
+        for group, subset in groups.items():
+            for gate in [False, True]:
+                label = group + (' + gate' if gate else '')
+                for mode in ['Legacy', 'Cascade']:
+                    result = evaluate({i: data[mode][i] for i in subset}, gate)
+                    bits, mrr, latency = metrics(result)
+                    print('|' + '|'.join([label, mode, *map(proportion, bits), mrr, latency]) + '|')
+                    if mode == 'Legacy':
+                        baseline = bits
+                    else:
+                        pairs = [paired(a, b) for a, b in zip(baseline, bits) if a]
+                        notes.append(f'- {label} · ' + ', '.join(pairs))
+        gains = hits(evaluate(new)) - hits(evaluate(old))
+        blocked = gains - hits(evaluate(new, True))
+        notes.append(f'- Gate chặn {len(blocked)} trong {len(gains)} hit mới.')
+        if name == 'v4':
+            for label, condition in [
+                ('Dùng thuốc vào Dense', lambda i: new[i]['medication'] and new[i]['Evidence'] is not None),
+                ('Từ chối sai', lambda i: new[i]['target'] and not new[i]['Docs']),
+                ('Có kết quả nhưng trượt top 3', lambda i: new[i]['target'] and new[i]['Docs']
+                    and new[i]['target'] not in new[i]['Docs'][:3]),
+                ('Nhận nhầm', lambda i: not new[i]['target'] and new[i]['Docs']),
+                ('Mới nhận nhầm', lambda i: not new[i]['target'] and new[i]['Docs'] and not old[i]['Docs']),
+                ('Tìm đúng nhưng gate chặn', lambda i: not new[i]['Gate'] and new[i]['target'] in new[i]['Docs'][:3])
+            ]:
+                selected = [str(i+1) for i in ids if condition(i)]
+                notes.append(f'- {label} ({len(selected)}) · ' + (', '.join(selected) or '—'))
+        print('\n' + '\n'.join(notes))
+
+
 if __name__ == '__main__':
-    report()
+    if (root / 'v4.jsonl').exists():
+        cascade_report()
+    else:
+        report()
