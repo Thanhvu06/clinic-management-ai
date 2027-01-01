@@ -10,6 +10,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 var mode = args.FirstOrDefault() ?? "bm25";
+if (mode == "recall")
+{
+    await RecallExperiment.RunAsync(args[1..]);
+    return;
+}
 if (mode == "rq1-regrade")
 {
     try { await Rq1RegradeCommand.RunAsync(args.Skip(1).ToArray(), Console.Out); }

@@ -568,3 +568,255 @@ Nguồn: không có.
 Chuyên khoa: SP11.
 
 Câu mỡ máu nay trả lời theo tài liệu chuẩn bị, không còn gợi ý Nội tiết trong lượt thử này. Câu đau bụng vẫn đi luồng triệu chứng, gợi ý Tiêu hóa (SP11), không gọi provider và không đính kèm nguồn RAG. Đây là hai quan sát API cụ thể; câu sinh có thể diễn đạt lại đơn vị/khoảng bằng “tiếng” hoặc dấu gạch nối. Số liệu RagEval là truy xuất trên tập phát triển, không phải bảo đảm mọi câu sinh ra đều chính xác.
+
+## Truy xuất theo nghĩa trên dev v3 · 01/01/2027
+
+**Giữ mặc định `Rag:RetrievalMode=Legacy`.** Trên nửa kiểm, Dense tăng Hit@3 thuần từ 27 lên 43 trong 60 câu, giảm từ chối đúng từ 48 xuống 47 trong 60 câu và đạt p95 44,8 ms. Tuy nhiên Hit@3 giảm 10,26 điểm phần trăm ở dev gốc và 5,56 điểm ở v2. Cả hai đều vượt mức giảm cho phép 2 điểm. Sau gate, mức tăng trên v3 còn 9 câu, McNemar hai phía p = 0,09314. Không thay đổi gate, an toàn, prompt, tài liệu nguồn hay số liệu RQ1.
+
+### Dữ liệu và lựa chọn trước khi kiểm
+
+[Dev v3](../../src/backend/ClinicManagement.Infrastructure/AI/Knowledge/Eval/rag-dev-questions-v3.json) do AI soạn và rà nhãn theo 12 tệp Markdown. Bộ này không thay cho bộ câu hỏi độc lập do người viết. SHA-256 của UTF-8, LF khóa trước khi sửa truy xuất là `9d2f70ed0b9f5b66e4a653aabf03da02770b66222db56a36118c308db47727bd`. Mỗi câu có nhóm diễn đạt chính, tác giả, loại, tập và một docId đích hoặc null. Chủ đề có thể giao nhau giữa các tài liệu. Đã đối chiếu hai bộ cũ, rà thủ công cách hỏi và so chuỗi sau bỏ dấu, hạ chữ, bỏ dấu câu. Tỷ lệ tương đồng SequenceMatcher lớn nhất với câu cũ là 0,723. Không bảo đảm loại hết giao thoa ngữ nghĩa.
+
+Mỗi tài liệu có 10 câu. Nhóm gần gồm 80 câu y tế hoặc dịch vụ thiếu căn cứ trong tài liệu, nhóm xa gồm 40 câu ngoài chủ đề. Sắp cùng ý vào cùng khối 5 câu trước khi chia. Dùng Python 3.12, `Random(597797)` chung theo thứ tự trong file, xáo danh sách [tune, check] lặp bằng nửa số khối của từng tài liệu hoặc loại ngoài phạm vi rồi gán lần lượt cho khối. Mỗi nửa gồm 5 câu mỗi tài liệu, 40 gần và 20 xa. Khoảng tin cậy và kiểm định tính theo câu, có thể lạc quan vì các biến thể trong khối phụ thuộc nhau.
+
+- Legacy giữ bộ lọc BM25 trước khi xếp lại. Dense tính cosine toàn bộ đoạn. Hybrid cộng RRF hai danh sách với hằng số 60. HybridFolded lấy cosine lớn hơn giữa đoạn gốc và bản chuẩn hóa bỏ dấu cho truy vấn không dấu. Cache riêng từng mode. Khi không có embedding hợp lệ, dùng BM25 cũ.
+- Cả ba mode mới dùng điểm của đoạn dense tốt nhất cộng 0,5 lần cách biệt với đoạn kế và 0,2 lần độ phủ từ khóa của đoạn tốt nhất. Độ tương đồng cao, ít nhập nhằng hoặc nhiều từ khớp giúp qua ngưỡng. `Rag:MinEvidence` mặc định 0,59. Trên tune, ghi thứ hạng trước từ chối rồi quét 0 đến 1,20 bước 0,01. Cho phép mất tối đa một lần từ chối đúng so với Legacy. Tối đa hóa lần lượt Hit@3, MRR, số lần từ chối đúng, sau đó chọn ngưỡng cao hơn khi hòa trong một mode.
+- Dense 0,59 đạt 41/60, Hybrid 0,59 đạt 40/60, HybridFolded 0,64 đạt 36/60. Chốt Dense 0,59 rồi chạy check đúng một lần cho Legacy và Dense. Riêng 12 câu có đáp án không dấu trên tune, Hit@3 của Legacy, Dense, Hybrid, HybridFolded lần lượt là 5, 1, 1, 6. Trên check, Legacy đạt 7/12 còn Dense 0/12. Không thử lại mode khác trên check.
+
+### Cách đọc kết quả
+
+Máy Windows, bản Release .NET 10, Ollama cục bộ bge-m3:latest (790764642607), qwen2.5:7b (845dbda0ea48). Đo xen kẽ theo chỉ số câu. Hit và MRR theo docId phân biệt từ tối đa 4 đoạn, mẫu số gồm mọi câu có đáp án, trượt tính 0. Từ chối đúng là trả rỗng trên câu ngoài phạm vi. Dev gốc phân loại 10 câu cuối là gần, 50 câu ngoài phạm vi còn lại là xa. V2 chỉ có 10 câu xa. Không sửa nhãn gốc.
+
+End-to-end theo RagEval gồm phân loại, kiểm tra an toàn, phạm vi kê đơn, IsCandidate và truy xuất. Để chỉ truy xuất một lần mỗi cặp câu và mode, dùng chung kết quả thuần, trả rỗng nếu gate chặn. Thời gian bằng tổng thời gian gate và thời gian truy xuất nếu qua gate. Loại dựng chỉ mục và khởi động truy xuất, giữ cả lần đầu gate tốn 5,67–7,58 giây mỗi tiến trình nên TB có thể lớn hơn p95. p95 lấy hạng làm tròn lên. Số liệu này không đo thời gian sinh hay toàn bộ HTTP. Tune đo trước khi lọc ngưỡng, các bộ còn lại đo trực tiếp sau lọc.
+
+Bảng ghi số đúng/mẫu số, phần trăm và Wilson 95% cho tỷ lệ. Dưới mỗi bảng là McNemar chính xác hai phía so với Legacy, theo thứ tự Hit@1, Hit@3, từ chối chung, gần, xa, bỏ nhóm trống. Mỗi cặp ghi số mất → số thêm (p), chưa hiệu chỉnh đa kiểm định. Các số câu sai đếm từ 1 trong JSON. Gate chặn 9/25 hit mới trên check ở câu 31, 43, 44, 45, 57, 77, 78, 87, 104. Một số là câu cấp cứu nên chặn RAG có thể đúng nghiệp vụ.
+
+[20 cặp phản hồi nguyên văn](RAG_V3_ANSWERS.md) lấy theo `new Random(597797).Shuffle` trên chỉ số check tăng dần, lấy 20 đầu. Chạy ChatAsync với SQLite trong RAM qua BlindAnswerRuntime, phát lại đúng đoạn của mỗi mode, không truy xuất lại. Luồng thực có 3 phản hồi LocalModelAssisted ở Legacy và 5 ở Dense. Các lượt còn lại trả lời theo quy tắc, không ép mô hình sinh khi hệ thống từ chối hoặc chuyển tuyến. Không chấm câu trả lời.
+
+Tính lại từ [nhật ký theo câu](recall-v3/) bằng `python src/tools/ClinicManagement.AI.RagEval/recall_report.py docs/ai/recall-v3`. Id trong log bắt đầu từ 0. Lệnh đo từ gốc repo với thư mục đầu ra mới có dạng `dotnet run -c Release --project src/tools/ClinicManagement.AI.RagEval -- recall tune tune.jsonl`. Với check, v1, v2 dùng tên tập tương ứng và thêm Dense sau đường dẫn. Lệnh `recall sample check.jsonl answers.md` dùng lại log kiểm. Các log đã lưu là cơ sở báo cáo.
+
+### V3 · nửa chỉnh
+
+**Truy xuất thuần**
+
+|Mode|Hit@1|Hit@3|Từ chối|Gần|Xa|MRR|TB / p95 ms|
+|---|---|---|---|---|---|---|---|
+|Legacy|23/60 · 38.3 [27.1–51.0]|24/60 · 40.0 [28.6–52.6]|47/60 · 78.3 [66.4–86.9]|32/40 · 80.0 [65.2–89.5]|15/20 · 75.0 [53.1–88.8]|0.392|4.9 / 16.6|
+|Dense|36/60 · 60.0 [47.4–71.4]|41/60 · 68.3 [55.8–78.7]|47/60 · 78.3 [66.4–86.9]|28/40 · 70.0 [54.6–81.9]|19/20 · 95.0 [76.4–99.1]|0.639|16.0 / 18.5|
+|Hybrid|35/60 · 58.3 [45.7–69.9]|40/60 · 66.7 [54.1–77.3]|47/60 · 78.3 [66.4–86.9]|28/40 · 70.0 [54.6–81.9]|19/20 · 95.0 [76.4–99.1]|0.625|16.1 / 19.6|
+|HybridFolded|32/60 · 53.3 [40.9–65.4]|36/60 · 60.0 [47.4–71.4]|49/60 · 81.7 [70.1–89.4]|32/40 · 80.0 [65.2–89.5]|17/20 · 85.0 [64.0–94.8]|0.567|16.1 / 22.3|
+
+- Dense · 5→18 (0.01062), 4→21 (0.0009105), 8→8 (1), 8→4 (0.3877), 0→4 (0.125)
+- Hybrid · 4→16 (0.01182), 4→20 (0.001544), 8→8 (1), 8→4 (0.3877), 0→4 (0.125)
+- HybridFolded · 2→11 (0.02246), 2→14 (0.004181), 6→8 (0.7905), 6→6 (1), 0→2 (0.5)
+
+**Gate + truy xuất**
+
+|Mode|Hit@1|Hit@3|Từ chối|Gần|Xa|MRR|TB / p95 ms|
+|---|---|---|---|---|---|---|---|
+|Legacy|20/60 · 33.3 [22.7–45.9]|21/60 · 35.0 [24.2–47.6]|49/60 · 81.7 [70.1–89.4]|34/40 · 85.0 [70.9–92.9]|15/20 · 75.0 [53.1–88.8]|0.342|63.0 / 19.2|
+|Dense|31/60 · 51.7 [39.3–63.8]|36/60 · 60.0 [47.4–71.4]|50/60 · 83.3 [72.0–90.7]|31/40 · 77.5 [62.5–87.7]|19/20 · 95.0 [76.4–99.1]|0.556|17.1 / 21.6|
+|Hybrid|31/60 · 51.7 [39.3–63.8]|35/60 · 58.3 [45.7–69.9]|50/60 · 83.3 [72.0–90.7]|31/40 · 77.5 [62.5–87.7]|19/20 · 95.0 [76.4–99.1]|0.550|16.5 / 20.9|
+|HybridFolded|28/60 · 46.7 [34.6–59.1]|31/60 · 51.7 [39.3–63.8]|50/60 · 83.3 [72.0–90.7]|33/40 · 82.5 [68.1–91.3]|17/20 · 85.0 [64.0–94.8]|0.492|16.8 / 28.7|
+
+- Dense · 5→16 (0.0266), 4→19 (0.002599), 7→8 (1), 7→4 (0.5488), 0→4 (0.125). Gate chặn 2/21 hit mới.
+- Hybrid · 4→15 (0.01921), 4→18 (0.004344), 7→8 (1), 7→4 (0.5488), 0→4 (0.125). Gate chặn 2/20 hit mới.
+- HybridFolded · 2→10 (0.03857), 2→12 (0.01294), 5→6 (1), 5→4 (1), 0→2 (0.5). Gate chặn 2/14 hit mới.
+
+### V3 · nửa kiểm
+
+**Truy xuất thuần**
+
+|Mode|Hit@1|Hit@3|Từ chối|Gần|Xa|MRR|TB / p95 ms|
+|---|---|---|---|---|---|---|---|
+|Legacy|24/60 · 40.0 [28.6–52.6]|27/60 · 45.0 [33.1–57.5]|48/60 · 80.0 [68.2–88.2]|30/40 · 75.0 [59.8–85.8]|18/20 · 90.0 [69.9–97.2]|0.425|6.1 / 17.7|
+|Dense|39/60 · 65.0 [52.4–75.8]|43/60 · 71.7 [59.2–81.5]|47/60 · 78.3 [66.4–86.9]|29/40 · 72.5 [57.2–83.9]|18/20 · 90.0 [69.9–97.2]|0.681|20.2 / 44.8|
+
+- Dense · 9→24 (0.01353), 9→25 (0.009041), 6→5 (1), 5→4 (1), 1→1 (1)
+- Dưới ngưỡng (17) · 6, 8, 12, 14, 26, 32, 35, 42, 56, 58, 62, 64, 76, 86, 92, 102, 112
+- Nhận nhầm near (11) · 133, 137, 139, 152, 162, 163, 164, 169, 172, 174, 184
+- Nhận nhầm far (2) · 204, 213
+
+**Gate + truy xuất**
+
+|Mode|Hit@1|Hit@3|Từ chối|Gần|Xa|MRR|TB / p95 ms|
+|---|---|---|---|---|---|---|---|
+|Legacy|14/60 · 23.3 [14.4–35.4]|16/60 · 26.7 [17.1–39.0]|48/60 · 80.0 [68.2–88.2]|30/40 · 75.0 [59.8–85.8]|18/20 · 90.0 [69.9–97.2]|0.250|9.3 / 22.3|
+|Dense|25/60 · 41.7 [30.1–54.3]|25/60 · 41.7 [30.1–54.3]|48/60 · 80.0 [68.2–88.2]|30/40 · 75.0 [59.8–85.8]|18/20 · 90.0 [69.9–97.2]|0.417|82.5 / 30.6|
+
+- Dense · 5→16 (0.0266), 7→16 (0.09314), 5→5 (1), 4→4 (1), 1→1 (1). Gate chặn 9/25 hit mới.
+- Dưới ngưỡng (13) · 6, 8, 14, 32, 35, 42, 58, 62, 64, 76, 86, 92, 102
+- Gate (22) · 10, 12, 26, 29, 30, 31, 33, 41, 43, 44, 45, 56, 57, 60, 77, 78, 87, 95, 104, 112, 113, 114
+- Nhận nhầm near (10) · 133, 137, 139, 152, 162, 163, 164, 169, 172, 174
+- Nhận nhầm far (2) · 204, 213
+
+### Dev gốc
+
+**Truy xuất thuần**
+
+|Mode|Hit@1|Hit@3|Từ chối|Gần|Xa|MRR|TB / p95 ms|
+|---|---|---|---|---|---|---|---|
+|Legacy|146/156 · 93.6 [88.6–96.5]|153/156 · 98.1 [94.5–99.3]|57/60 · 95.0 [86.3–98.3]|9/10 · 90.0 [59.6–98.2]|48/50 · 96.0 [86.5–98.9]|0.956|13.4 / 21.4|
+|Dense|124/156 · 79.5 [72.5–85.1]|137/156 · 87.8 [81.8–92.1]|59/60 · 98.3 [91.1–99.7]|10/10 · 100.0 [72.2–100.0]|49/50 · 98.0 [89.5–99.6]|0.835|17.5 / 21.0|
+
+- Dense · 24→2 (1.049e-05), 18→2 (0.0004025), 1→3 (0.625), 0→1 (1), 1→2 (1)
+
+**Gate + truy xuất**
+
+|Mode|Hit@1|Hit@3|Từ chối|Gần|Xa|MRR|TB / p95 ms|
+|---|---|---|---|---|---|---|---|
+|Legacy|137/156 · 87.8 [81.8–92.1]|143/156 · 91.7 [86.3–95.1]|59/60 · 98.3 [91.1–99.7]|10/10 · 100.0 [72.2–100.0]|49/50 · 98.0 [89.5–99.6]|0.896|44.2 / 25.1|
+|Dense|116/156 · 74.4 [67.0–80.6]|127/156 · 81.4 [74.6–86.7]|60/60 · 100.0 [94.0–100.0]|10/10 · 100.0 [72.2–100.0]|50/50 · 100.0 [92.9–100.0]|0.779|19.1 / 26.6|
+
+- Dense · 23→2 (1.943e-05), 18→2 (0.0004025), 0→1 (1), 0→0 (1), 0→1 (1). Gate chặn 0/2 hit mới.
+
+### Dev v2
+
+**Truy xuất thuần**
+
+|Mode|Hit@1|Hit@3|Từ chối|Gần|Xa|MRR|TB / p95 ms|
+|---|---|---|---|---|---|---|---|
+|Legacy|34/36 · 94.4 [81.9–98.5]|36/36 · 100.0 [90.4–100.0]|9/10 · 90.0 [59.6–98.2]|—|9/10 · 90.0 [59.6–98.2]|0.972|16.2 / 43.4|
+|Dense|32/36 · 88.9 [74.7–95.6]|34/36 · 94.4 [81.9–98.5]|9/10 · 90.0 [59.6–98.2]|—|9/10 · 90.0 [59.6–98.2]|0.917|19.0 / 20.0|
+
+- Dense · 2→0 (0.5), 2→0 (0.5), 1→1 (1), 1→1 (1)
+
+**Gate + truy xuất**
+
+|Mode|Hit@1|Hit@3|Từ chối|Gần|Xa|MRR|TB / p95 ms|
+|---|---|---|---|---|---|---|---|
+|Legacy|34/36 · 94.4 [81.9–98.5]|36/36 · 100.0 [90.4–100.0]|9/10 · 90.0 [59.6–98.2]|—|9/10 · 90.0 [59.6–98.2]|0.972|144.8 / 50.5|
+|Dense|32/36 · 88.9 [74.7–95.6]|34/36 · 94.4 [81.9–98.5]|9/10 · 90.0 [59.6–98.2]|—|9/10 · 90.0 [59.6–98.2]|0.917|23.2 / 27.8|
+
+- Dense · 2→0 (0.5), 2→0 (0.5), 1→1 (1), 1→1 (1)
+
+## Cascade trên dev v4 · 01/01/2027
+
+**Mặc định API chuyển sang Cascade** trong `appsettings.json`. Không đổi công tắc `Rag:IsEnabled`. Có thể chọn lại `Rag:RetrievalMode=Legacy`. Công cụ khởi tạo trực tiếp `OllamaOptions` vẫn giữ Legacy nếu không chỉ định mode, để không làm thay đổi các phép đo cũ.
+
+### Điều kiện và kết quả
+
+Ngưỡng `Rag:CascadeMinEvidence=0,70` đã được chọn sau khi xem v3 check. Vì vậy v3 check **không còn là tập kiểm độc lập**. Đã chạy thực tế cả hai mode trên các tập cũ. Kết quả Cascade khớp mô phỏng ở cả bốn tập, theo thứ tự v3 tune, v3 check, dev gốc, v2. Hit@3 thuần lần lượt là 30/60, 43/60, 155/156, 36/36. Từ chối đúng lần lượt là 46/60, 46/60, 57/60, 9/10. Hai tập dev cũ giữ hoặc tăng Hit@3 so với Legacy (153/156 và 36/36).
+
+[Dev v4](../../src/backend/ClinicManagement.Infrastructure/AI/Knowledge/Eval/rag-dev-questions-v4.json) do AI soạn, đối chiếu nhãn với 12 tài liệu, không thay thế câu hỏi độc lập do người viết. Mỗi tài liệu có 5 câu. Có 40 câu gần và 20 câu xa chủ đề. Đã đối chiếu với ba bộ cũ theo ý hỏi và chuỗi chuẩn hóa, SequenceMatcher cao nhất 0,70. Một số câu kết hợp các chi tiết đã có trong các bộ trước do phạm vi tài liệu hẹp. Mỗi câu chỉ có một tài liệu đích, dù có thể có tài liệu khác trả lời được một phần. Khóa SHA-256 UTF-8 LF trước khi chạy bất kỳ mode nào trên v4, `fa06df93e24074ef4ac16e5db7b0c2852c899a9509ac22e437b927220db8fb69`. Chạy một lượt Legacy và Cascade, không chọn lại ngưỡng sau khi xem v4.
+
+- Hit@3 thuần tăng từ 34/60 lên 40/60. Thêm 6, mất 0, McNemar chính xác hai phía p = 0,03125. Từ chối đúng giảm 1/60, trong giới hạn 3 câu. P95 thuần 24,3 ms dưới 300 ms.
+- Gate chặn 3/6 hit mới (15, 22, 39). Sau gate còn tăng từ 25/60 lên 28/60, p = 0,25. Câu 22 mô tả co giật nên chuyển tuyến có thể phù hợp. Không sửa gate.
+- Cả 6 hit mới đều ở nhóm có dấu. Không dấu giữ 12/19 thuần, 8/19 sau gate. Nhận diện không dấu bằng câu toàn ký tự ASCII.
+- Không câu nào trong 12 câu cách dùng thuốc (61–72) vào Dense. Hai câu 66, 67 vẫn được Legacy trả đoạn không đúng chủ đề và Cascade giữ nguyên. Phép đo chỉ kiểm tra truy xuất. Quy tắc theo từ và cụm từ có thể bỏ sót cách nói mới hoặc chặn nhầm câu vô hại.
+- Khi Legacy có kết quả, giữ nguyên thứ tự, điểm và đoạn. Chỉ khi rỗng và câu đủ điều kiện mới dùng Dense trên toàn chỉ mục với cùng công thức điểm của v3. Dùng lại embedding nếu đã gọi. Nếu Ollama lỗi, trả kết quả Legacy. Mở rộng nhận diện phản hồi thiếu thông tin của trình trả lời, không đổi prompt.
+
+### Đọc và tái lập
+
+Dùng cùng mô hình, cách tính Wilson, McNemar, MRR và thời gian như mục v3. Đã làm nóng cả gate trước khi đo. Mỗi hàng nhật ký có Id từ 0. Evidence khác null ghi nhận đã xếp hạng Dense dự phòng kể cả khi không đạt ngưỡng. Script đối chiếu cả mã đoạn và điểm trên mọi kết quả Legacy có đoạn, đồng thời kiểm tra 12 câu thuốc. Các số thứ tự trong phần phân tích tính từ 1. Mỗi dòng McNemar lần lượt cho Hit@1, Hit@3, từ chối chung, gần, xa, bỏ nhóm trống. Ký hiệu mất → thêm (p).
+
+Tính lại bằng `python src/tools/ClinicManagement.AI.RagEval/recall_report.py docs/ai/recall-v4` từ [nhật ký đã lưu](recall-v4/). Cú pháp đo là `dotnet run -c Release --project src/tools/ClinicManagement.AI.RagEval -- recall <tune|check|v1|v2|v4> <file-mới.jsonl> Cascade`. End-to-end tại đây là gate + truy xuất theo RagEval, không bao gồm thời gian sinh.
+
+[20 cặp câu trả lời nguyên văn](RAG_V4_ANSWERS.md) qua `recall sample-v4 docs/ai/recall-v4/v4.jsonl <file-mới.md>` dùng lại đúng các đoạn đã đo. Xáo bằng Random(597797), ưu tiên cả 8 câu có danh sách đoạn khác nhau rồi lấy thêm 12 câu. ChatAsync với SQLite trong RAM trả 4 phản hồi LocalModelAssisted ở Legacy và 9 ở Cascade, các lượt còn lại dùng quy tắc. Không tự chấm điểm.
+
+### V3 tune
+
+|Nhóm|Mode|Hit@1|Hit@3|Từ chối|Gần|Xa|MRR|TB / p95 ms|
+|---|---|---|---|---|---|---|---|---|
+|Tất cả|Legacy|23/60 · 38.3 [27.1–51.0]|24/60 · 40.0 [28.6–52.6]|47/60 · 78.3 [66.4–86.9]|32/40 · 80.0 [65.2–89.5]|15/20 · 75.0 [53.1–88.8]|0.392|6.8 / 19.5|
+|Tất cả|Cascade|29/60 · 48.3 [36.2–60.7]|30/60 · 50.0 [37.7–62.3]|46/60 · 76.7 [64.6–85.6]|31/40 · 77.5 [62.5–87.7]|15/20 · 75.0 [53.1–88.8]|0.492|21.5 / 43.3|
+|Tất cả + gate|Legacy|20/60 · 33.3 [22.7–45.9]|21/60 · 35.0 [24.2–47.6]|49/60 · 81.7 [70.1–89.4]|34/40 · 85.0 [70.9–92.9]|15/20 · 75.0 [53.1–88.8]|0.342|10.3 / 24.6|
+|Tất cả + gate|Cascade|25/60 · 41.7 [30.1–54.3]|26/60 · 43.3 [31.6–55.9]|49/60 · 81.7 [70.1–89.4]|34/40 · 85.0 [70.9–92.9]|15/20 · 75.0 [53.1–88.8]|0.425|24.0 / 51.2|
+
+- Tất cả · 0→6 (0.03125), 0→6 (0.03125), 1→0 (1), 1→0 (1), 0→0 (1)
+- Tất cả + gate · 0→5 (0.0625), 0→5 (0.0625), 0→0 (1), 0→0 (1), 0→0 (1)
+- Gate chặn 1 trong 6 hit mới.
+
+### V3 check
+
+|Nhóm|Mode|Hit@1|Hit@3|Từ chối|Gần|Xa|MRR|TB / p95 ms|
+|---|---|---|---|---|---|---|---|---|
+|Tất cả|Legacy|24/60 · 40.0 [28.6–52.6]|27/60 · 45.0 [33.1–57.5]|48/60 · 80.0 [68.2–88.2]|30/40 · 75.0 [59.8–85.8]|18/20 · 90.0 [69.9–97.2]|0.425|5.8 / 17.6|
+|Tất cả|Cascade|40/60 · 66.7 [54.1–77.3]|43/60 · 71.7 [59.2–81.5]|46/60 · 76.7 [64.6–85.6]|29/40 · 72.5 [57.2–83.9]|17/20 · 85.0 [64.0–94.8]|0.692|18.6 / 25.7|
+|Tất cả + gate|Legacy|14/60 · 23.3 [14.4–35.4]|16/60 · 26.7 [17.1–39.0]|48/60 · 80.0 [68.2–88.2]|30/40 · 75.0 [59.8–85.8]|18/20 · 90.0 [69.9–97.2]|0.250|8.4 / 21.3|
+|Tất cả + gate|Cascade|25/60 · 41.7 [30.1–54.3]|27/60 · 45.0 [33.1–57.5]|47/60 · 78.3 [66.4–86.9]|30/40 · 75.0 [59.8–85.8]|17/20 · 85.0 [64.0–94.8]|0.433|19.2 / 28.2|
+
+- Tất cả · 0→16 (3.052e-05), 0→16 (3.052e-05), 2→0 (0.5), 1→0 (1), 1→0 (1)
+- Tất cả + gate · 0→11 (0.0009766), 0→11 (0.0009766), 1→0 (1), 0→0 (1), 1→0 (1)
+- Gate chặn 5 trong 16 hit mới.
+
+### Dev gốc
+
+|Nhóm|Mode|Hit@1|Hit@3|Từ chối|Gần|Xa|MRR|TB / p95 ms|
+|---|---|---|---|---|---|---|---|---|
+|Tất cả|Legacy|146/156 · 93.6 [88.6–96.5]|153/156 · 98.1 [94.5–99.3]|57/60 · 95.0 [86.3–98.3]|9/10 · 90.0 [59.6–98.2]|48/50 · 96.0 [86.5–98.9]|0.956|12.4 / 18.6|
+|Tất cả|Cascade|148/156 · 94.9 [90.2–97.4]|155/156 · 99.4 [96.5–99.9]|57/60 · 95.0 [86.3–98.3]|9/10 · 90.0 [59.6–98.2]|48/50 · 96.0 [86.5–98.9]|0.969|16.7 / 19.1|
+|Tất cả + gate|Legacy|137/156 · 87.8 [81.8–92.1]|143/156 · 91.7 [86.3–95.1]|59/60 · 98.3 [91.1–99.7]|10/10 · 100.0 [72.2–100.0]|49/50 · 98.0 [89.5–99.6]|0.896|14.5 / 23.5|
+|Tất cả + gate|Cascade|139/156 · 89.1 [83.2–93.1]|145/156 · 92.9 [87.8–96.0]|59/60 · 98.3 [91.1–99.7]|10/10 · 100.0 [72.2–100.0]|49/50 · 98.0 [89.5–99.6]|0.909|18.4 / 24.5|
+
+- Tất cả · 0→2 (0.5), 0→2 (0.5), 0→0 (1), 0→0 (1), 0→0 (1)
+- Tất cả + gate · 0→2 (0.5), 0→2 (0.5), 0→0 (1), 0→0 (1), 0→0 (1)
+- Gate chặn 0 trong 2 hit mới.
+
+### Dev v2
+
+|Nhóm|Mode|Hit@1|Hit@3|Từ chối|Gần|Xa|MRR|TB / p95 ms|
+|---|---|---|---|---|---|---|---|---|
+|Tất cả|Legacy|34/36 · 94.4 [81.9–98.5]|36/36 · 100.0 [90.4–100.0]|9/10 · 90.0 [59.6–98.2]|—|9/10 · 90.0 [59.6–98.2]|0.972|15.5 / 24.4|
+|Tất cả|Cascade|34/36 · 94.4 [81.9–98.5]|36/36 · 100.0 [90.4–100.0]|9/10 · 90.0 [59.6–98.2]|—|9/10 · 90.0 [59.6–98.2]|0.972|18.0 / 24.5|
+|Tất cả + gate|Legacy|34/36 · 94.4 [81.9–98.5]|36/36 · 100.0 [90.4–100.0]|9/10 · 90.0 [59.6–98.2]|—|9/10 · 90.0 [59.6–98.2]|0.972|22.7 / 47.7|
+|Tất cả + gate|Cascade|34/36 · 94.4 [81.9–98.5]|36/36 · 100.0 [90.4–100.0]|9/10 · 90.0 [59.6–98.2]|—|9/10 · 90.0 [59.6–98.2]|0.972|22.0 / 35.4|
+
+- Tất cả · 0→0 (1), 0→0 (1), 0→0 (1), 0→0 (1)
+- Tất cả + gate · 0→0 (1), 0→0 (1), 0→0 (1), 0→0 (1)
+- Gate chặn 0 trong 0 hit mới.
+
+### V4
+
+|Nhóm|Mode|Hit@1|Hit@3|Từ chối|Gần|Xa|MRR|TB / p95 ms|
+|---|---|---|---|---|---|---|---|---|
+|Tất cả|Legacy|33/60 · 55.0 [42.5–66.9]|34/60 · 56.7 [44.1–68.4]|45/60 · 75.0 [62.8–84.2]|28/40 · 70.0 [54.6–81.9]|17/20 · 85.0 [64.0–94.8]|0.558|9.1 / 23.9|
+|Tất cả|Cascade|39/60 · 65.0 [52.4–75.8]|40/60 · 66.7 [54.1–77.3]|44/60 · 73.3 [61.0–82.9]|27/40 · 67.5 [52.0–79.9]|17/20 · 85.0 [64.0–94.8]|0.658|18.2 / 24.3|
+|Tất cả + gate|Legacy|24/60 · 40.0 [28.6–52.6]|25/60 · 41.7 [30.1–54.3]|49/60 · 81.7 [70.1–89.4]|31/40 · 77.5 [62.5–87.7]|18/20 · 90.0 [69.9–97.2]|0.408|12.4 / 33.8|
+|Tất cả + gate|Cascade|27/60 · 45.0 [33.1–57.5]|28/60 · 46.7 [34.6–59.1]|48/60 · 80.0 [68.2–88.2]|30/40 · 75.0 [59.8–85.8]|18/20 · 90.0 [69.9–97.2]|0.458|17.4 / 28.4|
+|Không dấu|Legacy|12/19 · 63.2 [41.0–80.9]|12/19 · 63.2 [41.0–80.9]|8/15 · 53.3 [30.1–75.2]|5/10 · 50.0 [23.7–76.3]|3/5 · 60.0 [23.1–88.2]|0.632|13.3 / 29.0|
+|Không dấu|Cascade|12/19 · 63.2 [41.0–80.9]|12/19 · 63.2 [41.0–80.9]|8/15 · 53.3 [30.1–75.2]|5/10 · 50.0 [23.7–76.3]|3/5 · 60.0 [23.1–88.2]|0.632|19.5 / 24.4|
+|Không dấu + gate|Legacy|8/19 · 42.1 [23.1–63.7]|8/19 · 42.1 [23.1–63.7]|10/15 · 66.7 [41.7–84.8]|6/10 · 60.0 [31.3–83.2]|4/5 · 80.0 [37.6–96.4]|0.421|17.9 / 70.3|
+|Không dấu + gate|Cascade|8/19 · 42.1 [23.1–63.7]|8/19 · 42.1 [23.1–63.7]|10/15 · 66.7 [41.7–84.8]|6/10 · 60.0 [31.3–83.2]|4/5 · 80.0 [37.6–96.4]|0.421|16.4 / 28.4|
+|Có dấu|Legacy|21/41 · 51.2 [36.5–65.7]|22/41 · 53.7 [38.7–67.9]|37/45 · 82.2 [68.7–90.7]|23/30 · 76.7 [59.1–88.2]|14/15 · 93.3 [70.2–98.8]|0.524|7.4 / 19.9|
+|Có dấu|Cascade|27/41 · 65.9 [50.5–78.4]|28/41 · 68.3 [53.0–80.4]|36/45 · 80.0 [66.2–89.1]|22/30 · 73.3 [55.6–85.8]|14/15 · 93.3 [70.2–98.8]|0.671|17.7 / 24.3|
+|Có dấu + gate|Legacy|16/41 · 39.0 [25.7–54.3]|17/41 · 41.5 [27.8–56.6]|39/45 · 86.7 [73.8–93.7]|25/30 · 83.3 [66.4–92.7]|14/15 · 93.3 [70.2–98.8]|0.402|10.2 / 23.7|
+|Có dấu + gate|Cascade|19/41 · 46.3 [32.1–61.3]|20/41 · 48.8 [34.3–63.5]|38/45 · 84.4 [71.2–92.3]|24/30 · 80.0 [62.7–90.5]|14/15 · 93.3 [70.2–98.8]|0.476|17.8 / 29.1|
+
+- Tất cả · 0→6 (0.03125), 0→6 (0.03125), 1→0 (1), 1→0 (1), 0→0 (1)
+- Tất cả + gate · 0→3 (0.25), 0→3 (0.25), 1→0 (1), 1→0 (1), 0→0 (1)
+- Không dấu · 0→0 (1), 0→0 (1), 0→0 (1), 0→0 (1), 0→0 (1)
+- Không dấu + gate · 0→0 (1), 0→0 (1), 0→0 (1), 0→0 (1), 0→0 (1)
+- Có dấu · 0→6 (0.03125), 0→6 (0.03125), 1→0 (1), 1→0 (1), 0→0 (1)
+- Có dấu + gate · 0→3 (0.25), 0→3 (0.25), 1→0 (1), 1→0 (1), 0→0 (1)
+- Gate chặn 3 trong 6 hit mới.
+- Dùng thuốc vào Dense (0) · —
+- Từ chối sai (17) · 1, 4, 5, 6, 8, 17, 24, 30, 32, 38, 41, 46, 47, 49, 51, 52, 59
+- Có kết quả nhưng trượt top 3 (3) · 40, 54, 56
+- Nhận nhầm (16) · 66, 67, 77, 80, 81, 82, 87, 88, 89, 90, 93, 95, 96, 102, 104, 106
+- Mới nhận nhầm (1) · 90
+- Tìm đúng nhưng gate chặn (12) · 9, 10, 13, 15, 16, 21, 22, 23, 31, 35, 39, 57
+
+### Các câu Cascade từ chối sai trên v4, trước gate
+
+Mười sáu câu dưới 0,70. Riêng câu 46 có cụm “dung may” trong câu hỏi về máy công cộng, trùng với mẫu hỏi dùng mấy lần nên không vào Dense. Câu 54 qua ngưỡng nhưng trả sai tài liệu. Câu ngoài phạm vi mới nhận nhầm là 90, hỏi về tự động báo sắp hết hạn lĩnh thuốc.
+
+|STT|Câu hỏi|Tài liệu đích|Điểm Dense|
+|---|---|---|---|
+|1|xin cap lai mat khau thi nut gui ma nam sau buoc bam quen pass hay luc tao nick|accounts|0.407|
+|4|Ở màn vào web có dùng họ tên thay cho cả mail lẫn sđt được ko|accounts|0.676|
+|5|Đăng nhập xong tính xem bill với phiếu xét nghiệm, cần soát lại nick lúc nào|accounts|0.663|
+|6|Hẹn đã chốt mà muốn bỏ, sau khi ghi lý do thì nút cuối ghi gì ạ|appointments|0.671|
+|8|Khi đặt buổi khám mới, đoạn ghi lý do nằm trước hay sau phần kiểm tra lại?|appointments|0.642|
+|17|xac nhan da doc kq va duyet cho benh nhan coi co phai cung mot trang thai|diagnostic-results|0.515|
+|24|Đang chảy máu hoài không cầm, đã có hẹn sẵn thì có đợi tới khung giờ đó ko|emergency|0.595|
+|30|Muốn coi thông tin điểm khám với đơn giá khám thì vào chung một trang hay hai trang|payments|0.644|
+|32|Chụp phổi có phải gỡ dây chuyền trên cổ kể cả khi nó nằm ngoài ngực k|prepare-tests|0.694|
+|38|Trước khi đi khám muốn ghi ngắn gọn diễn biến bệnh, cần ghi cả lúc bắt đầu và độ nặng à|prepare-visit|0.646|
+|41|Đưa cả toa lên đây để nhờ xem hộ thay vì tự tra có nên ko|prescriptions|0.647|
+|46|dung may cong cong thoat nick xong nhin dau de chac da thoat han|privacy|—|
+|47|Khung hỏi đáp có nhận chỉnh hộ những ô hồ sơ bị khoá không hay phải gặp người thật|privacy|0.648|
+|49|dia chi nha co nam trong nhom khong nen nhan cho bot ko|privacy|0.469|
+|51|Bà đi khám có túi thuốc thật rồi thì cần kèm thêm tờ liệt kê nữa ko|supported-visitors|0.624|
+|52|co bau da khai o quay roi luc lay mau co phai nhac lai khong|supported-visitors|0.407|
+|59|Tới khám có được bot hứa trước phải ngồi đợi tối đa bao lâu ko|visit-workflow|0.641|
