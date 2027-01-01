@@ -6,7 +6,7 @@ import { MedicalChatWidget } from '../components/MedicalChatWidget';
 import { BookAppointment } from '../pages/patient/BookAppointment';
 import { ChatProvider } from '../contexts/ChatContext';
 import '../theme/browserCompat';
-import { answerInSteps, chooseSpecialty, chooseTime, confirmBooking, confirmButton, formPanel, reasonBox, typeReason } from './bookingFormInput';
+import { answerInSteps, chooseSpecialty, chooseTime, confirmBooking, confirmButton, formPanel, typeReason } from './bookingFormInput';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ user: { userId: 'form-patient', fullName: 'Người Kiểm Thử', role: 'Patient' }, identityVersion: 1, isAuthenticated: true }) }));
@@ -73,7 +73,7 @@ it('closes the open panel for a safety reply and restores the draft on explicit 
     expect(screen.queryByRole('button', { name: /đặt lịch/i })).toBeNull();
     say('đặt lịch khám');
     await screen.findByRole('dialog', { name: 'Đặt lịch khám' });
-    expect(reasonBox()).toHaveValue('Nổi mẩn ngứa ba ngày nay');
+    expect(await screen.findByRole('textbox', { name: 'Lý do khám' })).toHaveValue('Nổi mẩn ngứa ba ngày nay');
     expect(await screen.findByRole('button', { name: '08:00' })).toHaveAttribute('aria-pressed', 'true');
 });
 
@@ -128,6 +128,6 @@ it.each(['SafetySelfHarm', 'SafetySelfHarmCheckIn', 'SafetySelfHarmThirdParty'])
     expect(screen.queryByRole('button', { name: /đặt lịch|^Gợi ý:/i })).toBeNull();
     say('đặt lịch khám');
     await screen.findByRole('dialog', { name: 'Đặt lịch khám' });
-    expect(reasonBox()).toHaveValue('Nổi mẩn ngứa ba ngày nay');
+    expect(await screen.findByRole('textbox', { name: 'Lý do khám' })).toHaveValue('Nổi mẩn ngứa ba ngày nay');
     expect(await screen.findByRole('button', { name: '08:00' })).toHaveAttribute('aria-pressed', 'true');
 });
