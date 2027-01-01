@@ -1,3 +1,4 @@
+using ClinicManagement.Application.Appointments.DTOs;
 using System.Net.Http.Json;
 using ClinicManagement.Application.AI.DTOs;
 using ClinicManagement.Application.Common.Interfaces;
@@ -68,6 +69,10 @@ public sealed class PatientSafetyAcrossPathsTests(CustomWebApplicationFactory fa
         Assert.True(chat.Urgency == "EMERGENCY" || (chat.DialogueOutcome ?? "").StartsWith("Safety", StringComparison.Ordinal),
             $"{sentence} -> {chat.DialogueOutcome}");
         var expected = Signature(chat);
+        var form = await PostAsync<BookingReasonCheckResult>(client, "/api/v1/appointments/reason-check", new { reason = sentence });
+        Assert.False(form.Allowed);
+        Assert.Equal(chat.Urgency == "EMERGENCY" ? "EMERGENCY" : "SELF_HARM_RISK", form.Code);
+        Assert.Equal(chat.Message, form.Message);
 
         var paths = new List<(string Path, AiBookingWizardResponseDto Reply)>
         {
@@ -107,6 +112,8 @@ public sealed class PatientSafetyAcrossPathsTests(CustomWebApplicationFactory fa
         using var client = await CreateAuthenticatedClientAsync("pat1@test.com");
         var start = await PostAsync<AiBookingWizardResponseDto>(client, WizardUrl, new { sessionId = NewSession(), step = "start", typedMessage = sentence });
         Assert.Null(start.PatientSafety);
+        var form = await PostAsync<BookingReasonCheckResult>(client, "/api/v1/appointments/reason-check", new { reason = sentence });
+        Assert.True(form.Allowed);
         Assert.NotEqual("stopped", start.Step);
     }
 

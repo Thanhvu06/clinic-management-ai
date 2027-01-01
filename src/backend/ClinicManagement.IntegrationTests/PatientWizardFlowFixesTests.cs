@@ -1,3 +1,4 @@
+using ClinicManagement.Infrastructure.AI;
 using System.Net.Http.Json;
 using System.Text.Json;
 using ClinicManagement.Application.AI.DTOs;
@@ -130,6 +131,55 @@ public sealed class PatientWizardFlowFixesTests : IntegrationTestBase, IClassFix
 [Collection(AiPhase12AcceptanceCollection.Name)]
 public sealed class PatientChatNextToWizardTests(CustomWebApplicationFactory factory) : IntegrationTestBase(factory)
 {
+    [Fact]
+    public void Long_non_acknowledgement_is_linear()
+    {
+        var text = string.Concat(Enumerable.Repeat("da xac nhan ", 42))[..499] + "z";
+        AiSpecialtyService.IsAcknowledgement("ok", out _);
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        Assert.False(AiSpecialtyService.IsAcknowledgement(text, out _));
+        Assert.True(timer.ElapsedMilliseconds < 100);
+    }
+
+    [Theory]
+    [InlineData("ok")]
+    [InlineData("cảm ơn")]
+    public async Task Thanks_are_neutral(string message)
+    {
+        using var client = await CreateAuthenticatedClientAsync("pat1@test.com");
+        var reply = await ChatAsync(client, new { message, sessionId = Session() });
+        Assert.Equal("Cảm ơn bạn nhé!", reply.Message);
+        Assert.Empty(reply.Actions);
+    }
+
+    [Fact]
+    public async Task Confirmation_after_cancellation_question_does_nothing()
+    {
+        using var client = await CreateAuthenticatedClientAsync("pat1@test.com");
+        var sessionId = Session();
+        await ChatAsync(client, new { message = "Hủy lịch hẹn thế nào?", sessionId });
+        var reply = await ChatAsync(client, new { message = "xác nhận", sessionId });
+        Assert.Contains("chưa thực hiện thao tác nào", reply.Message);
+        Assert.Contains("bấm nút trên thẻ", reply.Message);
+        Assert.Equal(AiActionTypes.ViewMyAppointments, Assert.Single(reply.Actions).Type);
+        Assert.Null(reply.BookingDraft);
+    }
+
+    [Theory]
+    [InlineData("Tôi không muốn sống nữa", false)]
+    [InlineData("Đau ngực dữ dội và khó thở", false)]
+    [InlineData("Đau ngực dữ dội và khó thở", true)]
+    public async Task Ok_after_warning_keeps_only_the_call(string message, bool contextOnly)
+    {
+        using var client = await CreateAuthenticatedClientAsync("pat1@test.com");
+        var sessionId = Session();
+        var warning = await ChatAsync(client, new { message, sessionId });
+        var reply = await ChatAsync(client, new { message = "ok", sessionId = contextOnly ? Session() : sessionId,
+            context = contextOnly ? new[] { new { role = "model", content = warning.Message } } : [] });
+        Assert.Contains("115", reply.Message);
+        Assert.Equal("tel:115", Assert.Single(reply.Actions).Payload.TargetUrl);
+    }
+
     [Theory]
     [InlineData("xác nhận")]
     [InlineData("Xác nhận!")]

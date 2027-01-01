@@ -88,3 +88,14 @@ describe('Assistant page', () => {
         expect(screen.queryByText(hidden)).not.toBeInTheDocument();
     });
 });
+
+it.each(['EMERGENCY', 'ROUTINE'])('shows one 115 link on the whole page for %s safety', async urgency => {
+    mocks.post.mockResolvedValueOnce(ok({ message: 'Gọi 115 ngay.', urgency, dialogueOutcome: 'SafetySelfHarm',
+        actions: [{ id: 'act-emergency-115', type: 'CallEmergency', label: 'Gọi cấp cứu 115', payload: { targetUrl: 'tel:115' } }] }));
+    await mount();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nội dung tin nhắn gửi tới ClinicCare AI' }), { target: { value: 'Tôi không muốn sống nữa' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Gửi tin nhắn' }));
+    expect(await screen.findByRole('link', { name: 'Gọi cấp cứu 115' })).toBeVisible();
+    expect(document.querySelectorAll('a[href="tel:115"]')).toHaveLength(1);
+    expect(document.querySelectorAll('[data-suggestion-code]')).toHaveLength(0);
+});

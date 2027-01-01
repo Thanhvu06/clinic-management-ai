@@ -8,6 +8,7 @@ export interface BookingFormRequest {
     doctorName?: string;
     slotId?: number;
     slotDate?: string;
+    pastDate?: string;
     dayPart?: BookingDayPart;
     /** The booking sentence, used only to recognise a specialty or doctor name in it. */
     mention?: string;

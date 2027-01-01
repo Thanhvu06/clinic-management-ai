@@ -115,3 +115,19 @@ it.each([2, 99])('uses the requested landing slot %i or reports it taken', async
     }
     expect(screen.getByRole('button', { name: '08:00' })).toHaveAttribute('aria-pressed', 'false');
 });
+
+it.each(['SafetySelfHarm', 'SafetySelfHarmCheckIn', 'SafetySelfHarmThirdParty'])('renders 115 alone for %s from chat and preserves the panel', async dialogueOutcome => {
+    mocks.post.mockResolvedValueOnce(ok({ message: 'Hãy gọi 115 nếu nguy hiểm.', urgency: 'ROUTINE', dialogueOutcome, providerState: 'SafetyBlocked', actions: [] }))
+        .mockResolvedValueOnce(wizardStart);
+    mount(); await openFromChip();
+    await chooseSpecialty('Da liễu'); await chooseTime('08:00'); typeReason('Nổi mẩn ngứa ba ngày nay');
+    say('tôi không muốn sống nữa');
+    expect(await screen.findByRole('link', { name: 'Gọi cấp cứu 115' })).toHaveAttribute('href', 'tel:115');
+    expect(postTo('/ai/chat')).toHaveLength(1);
+    expect(screen.queryByRole('dialog', { name: 'Đặt lịch khám' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /đặt lịch|^Gợi ý:/i })).toBeNull();
+    say('đặt lịch khám');
+    await screen.findByRole('dialog', { name: 'Đặt lịch khám' });
+    expect(reasonBox()).toHaveValue('Nổi mẩn ngứa ba ngày nay');
+    expect(await screen.findByRole('button', { name: '08:00' })).toHaveAttribute('aria-pressed', 'true');
+});

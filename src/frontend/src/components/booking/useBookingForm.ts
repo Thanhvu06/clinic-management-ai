@@ -182,13 +182,13 @@ export function useBookingForm({ request, revisitRequestId = null, onBooked }: {
         const mentionsDoctor = !request.doctorId && !request.doctorName && namesDoctor(request.mention);
         const apply = (target: BookingSpecialty | undefined) => {
             const sameSpecialty = !target || target.id === latest.current.specialtyId;
-            wanted.current = { slotId: request.slotId, date: request.slotDate, part: request.dayPart, doctorName: request.doctorName, mention: mentionsDoctor ? request.mention : undefined };
+            wanted.current = { slotId: request.slotId, date: request.pastDate ?? request.slotDate, part: request.dayPart, doctorName: request.doctorName, mention: mentionsDoctor ? request.mention : undefined };
             setNotice(null);
             setDayPart(request.dayPart ?? null);
             setAssignedDoctorId(null);
             if (request.slotDate) setWindowIndex(windowIndexFor(today, request.slotDate));
             const asksDoctor = Boolean(request.doctorId || request.doctorName || mentionsDoctor);
-            const keepsSlot = sameSpecialty && !asksDoctor && !request.slotDate && !request.slotId && !request.dayPart;
+            const keepsSlot = sameSpecialty && !asksDoctor && !request.slotDate && !request.pastDate && !request.slotId && !request.dayPart;
             if (!target && !request.doctorId && !request.slotDate) return;
             patch({
                 ...(target ? { specialtyId: target.id, specialtyName: target.specialtyName } : {}),
@@ -291,7 +291,7 @@ export function useBookingForm({ request, revisitRequestId = null, onBooked }: {
                 return;
             }
             if (request.date) {
-                setNotice(`Ngày ${formatDateOnly(request.date)} không còn chỗ. Bạn chọn một ngày còn trống bên dưới.`);
+                setNotice(`Ngày ${formatDateOnly(request.date)} ${request.date < today ? 'đã qua' : 'không còn chỗ'}. Bạn chọn một ngày còn trống bên dưới.`);
                 patch({ slotDate: undefined });
                 return;
             }

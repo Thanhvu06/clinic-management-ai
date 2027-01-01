@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
     useChatContext,
@@ -16,7 +16,8 @@ import { classifyPatientTypedIntent, extractBookingHint, isFilteredPatientRead, 
 import { updatePatientAction, usePatientActionExpiry } from "../components/copilot/patientActionConfirmation";
 import { patientAppointmentChangeCard } from "../components/copilot/patientAppointmentChangeCard";
 import { patientCopilotTurn, startBookingFromChip, typedReasonOption, wizardDoctorFields, wizardSafetyTurn, wizardTextFields } from "../components/copilot/patientChatTurns";
-import { chatResponseTurn, isPatientSafetyReply } from "../components/copilot/patientChatResponseTurn";
+import { useBookingTurn } from "../components/copilot/useBookingTurn";
+import { chatResponseTurn } from "../components/copilot/patientChatResponseTurn";
 import { aiChatFailureMessage } from "../api/aiErrorMessages";
 import { sendRoleCopilotMessage } from "../api/aiCopilotApi";
 import { bookingRequestFromSearch, type BookingFormRequest } from "../components/booking/bookingRequest";
@@ -159,7 +160,7 @@ export const useAiBookingFlow = (onNavigate?: () => void, onBookingForm?: (hando
     const {
         messages,
         setMessages,
-        clearChat,
+        clearChat, closeBookingForm,
         setPendingSpecialtyId,
         activeDraft,
         setActiveDraft,
@@ -473,7 +474,6 @@ export const useAiBookingFlow = (onNavigate?: () => void, onBookingForm?: (hando
 
                 const aiMsg = chatResponseTurn(data, effectiveStatus);
 
-                if (isPatientSafetyReply(data)) closeWizardForSafety();
                 if (data.dialogueOutcome === "DraftCancelled" || data.dialogueOutcome === "SessionRejected") {
                     setWizard(null);
                     draftCancelledAtRef.current = Date.now();
@@ -630,12 +630,19 @@ export const useAiBookingFlow = (onNavigate?: () => void, onBookingForm?: (hando
         }
     };
 
+    function resetBookingSession() {
+        contextSnapshotIdRef.current = undefined;
+        sessionIdRef.current = rotateSessionIdentity(accountKeyRef.current);
+        setWizard(null);
+        lastWizardResponseRef.current = null;
+    }
+
     // An open step is closed so its buttons cannot be pressed under the safety reply; a stopped card (booking lock) stays.
-    const closeWizardForSafety = () => {
+    useBookingTurn(messages, () => {
         setWizard(current => current && current.step !== 'stopped' && current.step !== 'error' ? null : current);
         lastWizardResponseRef.current = null;
-        setActiveDraft(null);
-    };
+        closeBookingForm?.();
+    }, resetBookingSession);
 
     const handleWizardStep = async (step: AiBookingWizardRequest['step'], optionToken?: string, reason?: string, retrying = false, hint?: string, text?: string, retrySession?: string,
         doctorSelection?: Pick<AiBookingWizardRequest, 'doctorId' | 'specialtyId'>): Promise<void> => {
@@ -668,7 +675,6 @@ export const useAiBookingFlow = (onNavigate?: () => void, onBookingForm?: (hando
             lastWizardResponseRef.current = data;
             clearFailure();
             if (data.patientSafety || data.errorCode === 'EMERGENCY' || data.errorCode === 'SELF_HARM_RISK') {
-                closeWizardForSafety();
                 setMessages(previous => [...previous, wizardSafetyTurn(data)]);
                 return;
             }
@@ -758,7 +764,6 @@ export const useAiBookingFlow = (onNavigate?: () => void, onBookingForm?: (hando
             }, requestController.signal);
             if (requestController.signal.aborted || !isCurrentRequest()) return;
             clearFailure();
-            if (response.patientSafety) closeWizardForSafety();
             setMessages(previous => [...previous, patientCopilotTurn(response)]);
         } catch (err: unknown) {
             if (requestController.signal.aborted || !isCurrentRequest()) return;
@@ -1350,9 +1355,6 @@ export const useAiBookingFlow = (onNavigate?: () => void, onBookingForm?: (hando
                         setWizard(null);
                         draftCancelledAtRef.current = Date.now();
                         setActiveDraft(null);
-                        // The booked draft is gone; a later "xác nhận" must not be sent with its snapshot.
-                        contextSnapshotIdRef.current = undefined;
-                        sessionIdRef.current = rotateSessionIdentity(accountKeyRef.current);
                     }
                 } catch (err: unknown) {
                     if (!isBookingAttemptStillCurrent()) {
@@ -1562,7 +1564,7 @@ export const useAiBookingFlow = (onNavigate?: () => void, onBookingForm?: (hando
         setErrorMsg,
         messages,
         activeDraft,
-        clearChat: () => { clearFailure(); setWizard(null); clearChat(); },
+        clearChat: () => { clearFailure(); resetBookingSession(); clearChat(); },
         canRetry,
         retryAfterSeconds,
         cooldownSeconds,
@@ -1575,7 +1577,6 @@ export const useAiBookingFlow = (onNavigate?: () => void, onBookingForm?: (hando
         handleSendMessage,
         handleSuggestion,
         wizard,
-        dismissWizard: useCallback(() => setWizard(null), []),
         handleWizardStep,
         continueInSteps: ({ steps, request }: ChatBookingHandoff) => steps ? setWizard(steps) : void (request?.doctorId && request.specialtyId
             ? handleWizardStep('start', undefined, undefined, true, undefined, undefined, undefined, { doctorId: request.doctorId, specialtyId: request.specialtyId }) : handleWizardStep('start')),

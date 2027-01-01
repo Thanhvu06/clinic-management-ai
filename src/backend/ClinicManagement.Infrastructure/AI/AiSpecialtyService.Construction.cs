@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Caching.Memory;
 using ClinicManagement.Application.AI;
 using ClinicManagement.Application.AI.Conversation;
 using ClinicManagement.Application.AI.Interfaces;
@@ -33,8 +34,9 @@ public partial class AiSpecialtyService
         ClinicManagement.Application.AI.Knowledge.IClinicKnowledgeAnswerer? knowledgeAnswerer = null, Microsoft.Extensions.Options.IOptions<ClinicManagement.Application.Common.Expiry.ExpiryRulesOptions>? expiryOptions = null, Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.Identity.IdentityOptions>? identityOptions = null,
         Semantic.ClinicSemanticRouter? semanticRouter = null,
         IAiProviderConfigurationInspector? providerConfiguration = null,
-        SemanticSafety.PatientSafetyScreen? safetyScreen = null)
+        SemanticSafety.PatientSafetyScreen? safetyScreen = null, IMemoryCache? turnCache = null)
     {
+        _turnCache = turnCache;
         _dbContext = dbContext;
         _aiProvider = aiProvider;
         _clinicAiContextService = clinicAiContextService;

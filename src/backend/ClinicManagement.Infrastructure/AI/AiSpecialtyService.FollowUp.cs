@@ -53,6 +53,7 @@ public partial class AiSpecialtyService
         MarkMissingInformation(response);
         AppendEmergencyWatch(response);
         await RememberPatientFollowUpAsync(request, response, cancellationToken);
+        RememberSafetyTurn(request, response);
         return response;
     }
 

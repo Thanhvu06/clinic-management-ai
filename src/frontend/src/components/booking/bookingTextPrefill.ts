@@ -67,9 +67,9 @@ function parseDayPart(text: string, original: string): BookingDayPart | undefine
 }
 
 /** The day and part of day named in a booking sentence. The sentence itself is never kept as the reason. */
-export function bookingPrefillFromText(text: string, today: string): Pick<BookingFormRequest, 'slotDate' | 'dayPart' | 'mention'> {
+export function bookingPrefillFromText(text: string, today: string): Pick<BookingFormRequest, 'slotDate' | 'pastDate' | 'dayPart' | 'mention'> {
     const folded = fold(text);
     const original = text.normalize('NFC').toLowerCase();
     const slotDate = parseDate(folded, original, today);
-    return { slotDate: slotDate && slotDate >= today ? slotDate : undefined, dayPart: parseDayPart(folded, original), mention: text };
+    return { pastDate: slotDate && slotDate < today ? slotDate : undefined, slotDate: slotDate && slotDate >= today ? slotDate : undefined, dayPart: parseDayPart(folded, original), mention: text };
 }

@@ -33,9 +33,8 @@ export function chatResponseTurn(data: AiChatResponse, assistantStatus?: ChatAss
 }
 
 /** An emergency or self-harm reply from the shared safety screen; any open booking wizard must close for it. */
-export function isPatientSafetyReply(data?: Pick<AiChatResponse, "providerState" | "urgency" | "dialogueOutcome"> | null): boolean {
-    return data?.providerState === "SafetyBlocked" &&
-        (data.urgency === "EMERGENCY" || /^Safety(?:Emergency|SelfHarm)/.test(data.dialogueOutcome ?? ""));
+export function isPatientSafetyReply(data?: Pick<ChatMessage, "urgency" | "dialogueOutcome"> | null): boolean {
+    return data?.urgency === "EMERGENCY" || /^Safety(?:Emergency|SelfHarm(?:CheckIn|ThirdParty)?)$/.test(data?.dialogueOutcome ?? "");
 }
 
 // Safety replies count as the local mode for the banner, exactly as handleSendMessage counts them.

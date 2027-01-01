@@ -50,6 +50,34 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe('One-panel booking from the assistant', () => {
+
+    it('shows the explicit past year and waits for a new date', async () => {
+        mount(); say('đặt lịch da liễu ngày 01/12/2026');
+        expect(await screen.findByText('Ngày 01/12/2026 đã qua. Bạn chọn một ngày còn trống bên dưới.')).toBeVisible();
+        expect(await dayButton('2027-01-05')).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    it('starts a fresh chat session after success in the form', async () => {
+        mocks.post.mockResolvedValueOnce(ok({ message: 'Thông tin khám', contextSnapshotId: 'old-snapshot' }));
+        mount(); say('giá khám bao nhiêu');
+        await waitFor(() => expect(document.querySelector('[data-chat-messages]')).toHaveTextContent('Thông tin khám'));
+        const before = postTo('/ai/chat')[0][1];
+        await openFromChip();
+        await chooseSpecialty('Da liễu');
+        fireEvent.click(await dayButton('2027-01-05')); await chooseTime('14:00');
+        typeReason('Nổi mẩn ngứa ba ngày nay'); await confirmBooking();
+        await screen.findByText('Đặt lịch khám thành công!');
+        fireEvent.click(screen.getByRole('button', { name: 'Đóng form đặt lịch' }));
+        mocks.post.mockResolvedValueOnce(ok({ message: 'Chưa thực hiện thao tác nào.' }));
+        say('xác nhận');
+        await waitFor(() => expect(postTo('/ai/chat')).toHaveLength(2));
+        const after = postTo('/ai/chat')[1][1];
+        expect(after.sessionId).toBeTruthy();
+        expect(after.sessionId).not.toBe(before.sessionId);
+        expect(after.contextSnapshotId).toBeUndefined();
+        expect(after.draftId).toBeUndefined();
+    });
+
     it('opens from the booking button without a step-by-step request and hides the floating button', async () => {
         mount(); await openFromChip();
         expect(postTo('/ai/booking-wizard')).toHaveLength(0);
