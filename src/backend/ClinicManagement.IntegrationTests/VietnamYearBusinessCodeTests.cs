@@ -85,10 +85,13 @@ public class VietnamYearBusinessCodeTests(CustomWebApplicationFactory factory) :
         Assert.NotSame(generator, secondScope.ServiceProvider.GetRequiredService<IMrnGenerator>());
         Assert.Same(clock, firstScope.ServiceProvider.GetRequiredService<IDateTimeProvider>());
         Assert.Same(clock, secondScope.ServiceProvider.GetRequiredService<IDateTimeProvider>());
-        var mrn = await generator.GenerateNextMrnAsync();
-        Assert.Equal("BN-2027-000001", mrn);
         var db = firstScope.ServiceProvider.GetRequiredService<AppDbContext>();
-        Assert.Equal(1L, (await db.MrnSequences.AsNoTracking().SingleAsync(sequence => sequence.Year == 2027)).LastSequenceNumber);
+        const int vietnamYear = 2027;
+        var sequence = db.MrnSequences.AsNoTracking().Where(row => row.Year == vietnamYear);
+        var previous = await sequence.Select(row => row.LastSequenceNumber).SingleOrDefaultAsync();
+        var mrn = await generator.GenerateNextMrnAsync();
+        Assert.Equal($"BN-{vietnamYear}-{previous + 1:D6}", mrn);
+        Assert.Equal(previous + 1, (await sequence.SingleAsync()).LastSequenceNumber);
     }
 
     private sealed class FixedCurrentUser(Guid userId) : ICurrentUserService
@@ -96,7 +99,7 @@ public class VietnamYearBusinessCodeTests(CustomWebApplicationFactory factory) :
         public Guid? UserId => userId;
     }
 
-    private sealed class FixedClock(string utc) : IDateTimeProvider
+    internal sealed class FixedClock(string utc) : IDateTimeProvider
     {
         private readonly DateTimeProvider _converter = new();
         public DateTime UtcNow { get; } = DateTime.Parse(utc, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal);

@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Text.Json;
 using ClinicManagement.Application.Common.Interfaces;
 using ClinicManagement.Domain.Enums;
@@ -66,13 +68,40 @@ public sealed class StaffPeriodFollowUpTests(CustomWebApplicationFactory factory
     public async Task Admin_revenue_follow_ups_reuse_the_metric_for_a_new_period_and_by_department()
     {
         var today = Today();
-        var admin = await CreateAuthenticatedClientAsync("admin@test.com");
+        using var admin = await CreateAuthenticatedClientAsync("admin@test.com");
+        await CheckRevenuePeriods(admin, today);
+    }
+
+    [Theory]
+    [InlineData("2027-04-01")]
+    [InlineData("2027-01-01")]
+    [InlineData("2027-01-04")]
+    [InlineData("2027-01-15")]
+    public async Task Revenue_follow_ups_keep_the_requested_calendar_unit(string date)
+    {
+        var clock = new VietnamYearBusinessCodeTests.FixedClock($"{date}T03:00:00Z");
+        using var app = Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IDateTimeProvider>();
+            services.AddSingleton<IDateTimeProvider>(clock);
+        }));
+        using var authenticated = await CreateAuthenticatedClientAsync("admin@test.com");
+        using var admin = app.CreateClient();
+        admin.DefaultRequestHeaders.Authorization = authenticated.DefaultRequestHeaders.Authorization;
+        await CheckRevenuePeriods(admin, D(date));
+    }
+
+    private static async Task CheckRevenuePeriods(HttpClient admin, DateOnly today)
+    {
         var session = NewSession();
 
         var month = await Turn(admin, session, "So sánh doanh thu tháng này với tháng trước");
         Assert.Contains("admin.compare_revenue", Tools(month));
         var monthPeriod = StaffCopilotPeriod.Parse("thang nay", today)!;
-        var monthComparison = StaffPeriodComparison.Build(monthPeriod, RoleCopilotToolHandler.PreviousPeriod(monthPeriod), today);
+        var monthComparison = StaffPeriodComparison.Build(monthPeriod, StaffCopilotPeriod.Parse("thang truoc", today)!, today, "thang nay");
+        Assert.Equal($"Tháng này tính đến {today:dd/MM}", monthComparison.CurrentLabel);
+        Assert.StartsWith(monthComparison.Current.Label, Message(month));
+        Assert.Contains(monthComparison.CurrentLabel, Message(month));
         var table = Table(Lookup(month), "So sánh doanh thu")!.Value;
         Assert.StartsWith(monthComparison.CurrentLabel, Columns(table)[1]);
         Assert.Contains(monthComparison.Current.Label, Columns(table)[1]);
@@ -82,8 +111,10 @@ public sealed class StaffPeriodFollowUpTests(CustomWebApplicationFactory factory
         var week = await Turn(admin, session, "Thế còn tuần này?");
         Assert.Equal(["admin.compare_revenue"], Tools(week));
         var weekPeriod = StaffCopilotPeriod.Parse("tuan nay", today)!;
-        var weekComparison = StaffPeriodComparison.Build(weekPeriod, RoleCopilotToolHandler.PreviousPeriod(weekPeriod), today);
+        var weekComparison = StaffPeriodComparison.Build(weekPeriod, StaffCopilotPeriod.Parse("tuan truoc", today)!, today, "tuan nay");
+        Assert.Equal($"Tuần này tính đến {today:dd/MM}", weekComparison.CurrentLabel);
         Assert.StartsWith(weekComparison.Current.Label, Message(week));
+        Assert.Contains(weekComparison.CurrentLabel, Message(week));
         Assert.StartsWith(weekComparison.CurrentLabel, Columns(Table(Lookup(week), "So sánh doanh thu")!.Value)[1]);
 
         var departments = await Turn(admin, session, "Vậy khoa nào đóng góp nhiều nhất?");
