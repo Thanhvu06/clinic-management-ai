@@ -10,6 +10,7 @@ import { PublicPageHeader } from '../../components/public/PublicPageHeader';
 import { PublicToolbar } from '../../components/public/PublicToolbar';
 import { PublicEmpty } from '../../components/public/PublicEmpty';
 import { CardSkeletons } from '../../components/public/PublicCards';
+import { UpcomingClosedDaysNote } from '../../components/common/UpcomingClosedDaysNote';
 
 export const LocationsList: React.FC = () => {
     const [locations, setLocations] = useState<ClinicLocationDto[]>([]);
@@ -76,6 +77,7 @@ export const LocationsList: React.FC = () => {
                                 </div>
                                 <p>{loc.address}</p>
                                 {loc.openingHours && <p>Giờ làm việc: {loc.openingHours}</p>}
+                                <UpcomingClosedDaysNote days={loc.upcomingClosedDays ?? []} />
                                 {loc.phone && <p>Điện thoại: <a href={`tel:${loc.phone.replace(/\s+/g, '')}`}>{loc.phone}</a></p>}
                                 {loc.features && loc.features.length > 0 && <ul className={styles.features}>{loc.features.map(feature => <li key={feature}>{feature}</li>)}</ul>}
                                 <div className={styles.locationActions}>

@@ -37,3 +37,10 @@ public class UpdateWorkScheduleStatusRequest
 {
     public bool IsActive { get; set; }
 }
+
+public class GenerateSlotsResultDto
+{
+    public int CreatedCount { get; set; }
+    public List<DateOnly> SkippedClosedDates { get; set; } = new();
+    public string Message { get; set; } = string.Empty;
+}

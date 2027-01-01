@@ -8,6 +8,7 @@ using ClinicManagement.Application.Authentication.Interfaces;
 using ClinicManagement.Application.Common.Exceptions;
 using ClinicManagement.Application.Common.Interfaces;
 using ClinicManagement.Application.Common.Models;
+using ClinicManagement.Application.Schedules;
 using ClinicManagement.Domain.Entities;
 using ClinicManagement.Domain.Enums;
 using ClinicManagement.Infrastructure.Persistence;
@@ -22,17 +23,55 @@ public partial class ChangeRequestService : IChangeRequestService
     private readonly ICurrentUserService _currentUserService;
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly IFacilityAuthorizationService _facilityAuthService;
+    private readonly IAppointmentAvailabilityPolicy _availabilityPolicy;
 
     public ChangeRequestService(
         AppDbContext dbContext,
         ICurrentUserService currentUserService,
         IDateTimeProvider dateTimeProvider,
-        IFacilityAuthorizationService facilityAuthService)
+        IFacilityAuthorizationService facilityAuthService,
+        IAppointmentAvailabilityPolicy availabilityPolicy)
     {
         _dbContext = dbContext;
         _currentUserService = currentUserService;
         _dateTimeProvider = dateTimeProvider;
         _facilityAuthService = facilityAuthService;
+        _availabilityPolicy = availabilityPolicy;
+    }
+
+    private async Task<AppointmentSlot> ValidateRescheduleSlotAsync(Appointment appointment, long targetSlotId, bool rejectSameSlot)
+    {
+        var targetSlot = await _dbContext.AppointmentSlots
+            .AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Id == targetSlotId);
+        if (targetSlot == null) throw new NotFoundException("Slot yêu cầu không tồn tại.");
+
+        if (rejectSameSlot && targetSlot.Id == appointment.AppointmentSlotId)
+            throw new BusinessException("INVALID_TARGET", "Slot yêu cầu không được trùng với slot hiện tại.");
+
+        var availability = await _availabilityPolicy.EvaluateSlotAvailabilityAsync(new SlotAvailabilityRequest
+        {
+            SlotId = targetSlotId,
+            DoctorId = appointment.DoctorId,
+            SpecialtyId = appointment.SpecialtyId
+        });
+        if (!availability.IsAvailable)
+        {
+            var reason = availability.FailureReason ?? "Slot yêu cầu không khả dụng.";
+            throw availability.ReasonCode switch
+            {
+                ClinicClosedDayMessages.ErrorCode => new BusinessException(ClinicClosedDayMessages.ErrorCode, reason),
+                "SLOT_NOT_FOUND" => new NotFoundException(reason),
+                "SLOT_ALREADY_BOOKED" => new ConflictException("TARGET_SLOT_ALREADY_BOOKED", reason),
+                "DOCTOR_MISMATCH" => new BusinessException("DOCTOR_MISMATCH", reason),
+                "SUNDAY_CLOSED" or "INVALID_DURATION" => new BusinessException("INVALID_SCHEDULE", reason),
+                "PAST_TIME" => new BusinessException("INVALID_TARGET", reason),
+                "DOCTOR_NOT_AVAILABLE" or "DOCTOR_ON_LEAVE" or "SLOT_OUTSIDE_WORKING_HOURS" => new BusinessException("DOCTOR_NOT_AVAILABLE", reason),
+                _ => new BusinessException(availability.ReasonCode ?? "INVALID_TARGET", reason)
+            };
+        }
+
+        return targetSlot;
     }
 
     private Guid GetUserId()
@@ -149,55 +188,7 @@ public partial class ChangeRequestService : IChangeRequestService
                 if (pendingRequest)
                     throw new ConflictException("ACTIVE_CHANGE_REQUEST_EXISTS", "Lịch hẹn đã có yêu cầu thay đổi đang chờ xử lý.");
 
-                var targetSlot = await _dbContext.AppointmentSlots
-                    .Include(s => s.Doctor)
-                    .FirstOrDefaultAsync(s => s.Id == request.RequestedSlotId);
-                if (targetSlot == null) throw new NotFoundException("Slot yêu cầu không tồn tại.");
-
-                if (targetSlot.Id == appointment.AppointmentSlotId)
-                    throw new BusinessException("INVALID_TARGET", "Slot yêu cầu không được trùng với slot hiện tại.");
-
-                if (targetSlot.DoctorId != appointment.DoctorId)
-                    throw new BusinessException("DOCTOR_MISMATCH", "Slot yêu cầu phải thuộc cùng bác sĩ với lịch hẹn ban đầu.");
-
-                if (!_dbContext.OperatingHours.IsOpen(targetSlot.SlotDate))
-                    throw new BusinessException("INVALID_SCHEDULE", "Phòng khám không làm việc vào Chủ nhật.");
-
-                var slotStart = targetSlot.SlotDate.ToDateTime(targetSlot.StartTime);
-                var slotEnd = targetSlot.SlotDate.ToDateTime(targetSlot.EndTime);
-
-                if (slotStart <= _dateTimeProvider.VietnamNow)
-                    throw new BusinessException("INVALID_TARGET", "Slot yêu cầu phải ở trong tương lai.");
-
-                if ((slotEnd - slotStart).TotalMinutes != 30)
-                    throw new BusinessException("INVALID_SCHEDULE", "Slot khám phải có thời lượng đúng 30 phút.");
-
-                if (!targetSlot.Doctor.IsActive)
-                    throw new BusinessException("DOCTOR_NOT_AVAILABLE", "Bác sĩ hiện không hoạt động.");
-
-                var hasWorkSchedule = await _dbContext.DoctorWorkSchedules
-                    .AnyAsync(ws => ws.DoctorId == targetSlot.DoctorId
-                                 && ws.WorkDate == targetSlot.SlotDate
-                                 && ws.StartTime <= targetSlot.StartTime
-                                 && ws.EndTime >= targetSlot.EndTime
-                                 && ws.IsActive);
-                if (!hasWorkSchedule)
-                    throw new BusinessException("DOCTOR_NOT_AVAILABLE", "Slot không nằm trong lịch làm việc hoạt động của bác sĩ.");
-
-                var onLeave = await _dbContext.DoctorLeaveRequests
-                    .Where(l => l.DoctorId == targetSlot.DoctorId
-                                && (l.Status == DoctorLeaveRequestStatus.Approved || l.Status == DoctorLeaveRequestStatus.Pending)
-                                && l.StartDateTime < slotEnd
-                                && l.EndDateTime > slotStart)
-                    .OrderByDescending(l => l.Status == DoctorLeaveRequestStatus.Approved)
-                    .FirstOrDefaultAsync();
-                if (onLeave != null)
-                    throw new BusinessException("DOCTOR_NOT_AVAILABLE", onLeave.Status == DoctorLeaveRequestStatus.Pending
-                        ? "Bác sĩ có lịch nghỉ đang chờ duyệt trong khung giờ này."
-                        : "Bác sĩ có lịch nghỉ trong khung giờ này.");
-
-                if (targetSlot.IsBooked)
-                    throw new ConflictException("TARGET_SLOT_ALREADY_BOOKED", "Slot yêu cầu đã được đặt hoặc không khả dụng.");
+                var targetSlot = await ValidateRescheduleSlotAsync(appointment, request.RequestedSlotId, rejectSameSlot: true);
 
                 var hasTimeConflict = await _dbContext.Appointments
                     .AnyAsync(a => a.PatientId == patient.Id
@@ -677,50 +668,7 @@ public partial class ChangeRequestService : IChangeRequestService
 
             var targetSlotId = changeReq.RequestedSlotId.Value;
 
-            var targetSlot = await _dbContext.AppointmentSlots
-                .Include(s => s.Doctor)
-                .FirstOrDefaultAsync(s => s.Id == targetSlotId);
-            if (targetSlot == null)
-                throw new NotFoundException("Slot yêu cầu không tồn tại.");
-
-            if (targetSlot.DoctorId != appointment.DoctorId)
-                throw new BusinessException("DOCTOR_MISMATCH", "Slot yêu cầu không thuộc bác sĩ của lịch hẹn.");
-
-            if (!_dbContext.OperatingHours.IsOpen(targetSlot.SlotDate))
-                throw new BusinessException("INVALID_SCHEDULE", "Phòng khám không làm việc vào Chủ nhật.");
-
-            var slotStart = targetSlot.SlotDate.ToDateTime(targetSlot.StartTime);
-            var slotEnd = targetSlot.SlotDate.ToDateTime(targetSlot.EndTime);
-
-            if (slotStart <= _dateTimeProvider.VietnamNow)
-                throw new BusinessException("INVALID_TARGET", "Slot yêu cầu phải ở trong tương lai.");
-
-            if ((slotEnd - slotStart).TotalMinutes != 30)
-                throw new BusinessException("INVALID_SCHEDULE", "Slot khám phải có thời lượng đúng 30 phút.");
-
-            if (!targetSlot.Doctor.IsActive)
-                throw new BusinessException("DOCTOR_NOT_AVAILABLE", "Bác sĩ hiện không hoạt động.");
-
-            var hasWorkSchedule = await _dbContext.DoctorWorkSchedules
-                .AnyAsync(ws => ws.DoctorId == targetSlot.DoctorId
-                             && ws.WorkDate == targetSlot.SlotDate
-                             && ws.StartTime <= targetSlot.StartTime
-                             && ws.EndTime >= targetSlot.EndTime
-                             && ws.IsActive);
-            if (!hasWorkSchedule)
-                throw new BusinessException("DOCTOR_NOT_AVAILABLE", "Slot không nằm trong lịch làm việc hoạt động của bác sĩ.");
-
-            var onLeave = await _dbContext.DoctorLeaveRequests
-                .Where(l => l.DoctorId == targetSlot.DoctorId
-                            && (l.Status == DoctorLeaveRequestStatus.Approved || l.Status == DoctorLeaveRequestStatus.Pending)
-                            && l.StartDateTime < slotEnd
-                            && l.EndDateTime > slotStart)
-                .OrderByDescending(l => l.Status == DoctorLeaveRequestStatus.Approved)
-                .FirstOrDefaultAsync();
-            if (onLeave != null)
-                throw new BusinessException("DOCTOR_NOT_AVAILABLE", onLeave.Status == DoctorLeaveRequestStatus.Pending
-                    ? "Bác sĩ có lịch nghỉ đang chờ duyệt trong khung giờ này."
-                    : "Bác sĩ có lịch nghỉ trong khung giờ này.");
+            var targetSlot = await ValidateRescheduleSlotAsync(appointment, targetSlotId, rejectSameSlot: false);
 
             var hasPatientConflict = await _dbContext.Appointments
                 .AnyAsync(a => a.PatientId == appointment.PatientId

@@ -3,6 +3,7 @@ import { Alert, Button, Empty, Input, Select, Skeleton } from 'antd';
 import { MapPin } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { InlineError } from '../common/InlineError';
+import { DateField } from '../common/DateField';
 import { specialtyIcon } from '../../pages/public/landing/specialtyIcons';
 import { formatDoctorName } from '../../utils/doctorNameHelper';
 import { formatDateOnly } from '../../utils/formatters';
@@ -103,6 +104,7 @@ export function BookingForm({ form }: { form: BookingFormState }) {
         </Row>
 
         <Row label="Ngày" labelId={`${id}-day`}>
+            {form.closedDayNotice && <Alert type="warning" showIcon title={form.closedDayNotice} />}
             {form.notice && <p className={styles.notice} role="status">{form.notice}</p>}
             {form.slotsState === 'loading' ? pending
                 : form.slotsState === 'error' ? <InlineError title="Không tải được khung giờ khám." message="Kiểm tra kết nối rồi thử lại." onRetry={form.retrySlots} />
@@ -113,6 +115,17 @@ export function BookingForm({ form }: { form: BookingFormState }) {
                                     type={day === form.slotDate ? 'primary' : 'default'} aria-pressed={day === form.slotDate} onClick={() => form.selectDay(day)}>
                                     <span className={styles.day}><small>{weekday(day)}</small>{' '}<span>{formatDateOnly(day)}</span></span>
                                 </Button>)}</div>}
+                            <div className={styles.specificDateRow}>
+                                <label htmlFor={`${id}-specific-date`} className={styles.specificDateLabel}>Chọn ngày khác</label>
+                                <DateField
+                                    id={`${id}-specific-date`}
+                                    className={styles.specificDateInput}
+                                    value={form.pickedDate}
+                                    min={form.today}
+                                    allowOutOfRange
+                                    onChange={value => void form.selectSpecificDate(value)}
+                                />
+                            </div>
                             <div className={styles.links}>
                                 {shownDays.length < form.days.length && <Button type="link" onClick={() => setAllDays(true)}>Xem thêm {form.days.length - shownDays.length} ngày</Button>}
                                 {form.windowIndex > 0 && <Button type="link" onClick={() => { setAllDays(false); form.showEarlierDays(); }}>Xem ngày gần hơn</Button>}

@@ -33,15 +33,16 @@ const toSlotChoice = (slot: RescheduleSlotOption): Choice => ({ value: slot.slot
 interface PanelProps {
     appointment: ActionableAppointment;
     action: AffectedAppointmentAction;
+    defaultCancelReason?: string;
     onClose: () => void;
     onDone: (message: string) => void;
     onBusyChange?: (busy: boolean) => void;
 }
 
-export const AffectedAppointmentActionPanel: React.FC<PanelProps> = ({ appointment, action, onClose, onDone, onBusyChange }) => {
+export const AffectedAppointmentActionPanel: React.FC<PanelProps> = ({ appointment, action, defaultCancelReason = 'Bác sĩ nghỉ', onClose, onDone, onBusyChange }) => {
     const [date, setDate] = useState(appointment.date.slice(0, 10));
     const [choice, setChoice] = useState<number>();
-    const [note, setNote] = useState(action === 'cancel' ? 'Bác sĩ nghỉ' : '');
+    const [note, setNote] = useState(action === 'cancel' ? defaultCancelReason : '');
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState('');
 

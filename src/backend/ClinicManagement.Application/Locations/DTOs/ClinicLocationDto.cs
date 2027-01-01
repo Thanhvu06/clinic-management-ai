@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using ClinicManagement.Application.Schedules.DTOs;
 
 namespace ClinicManagement.Application.Locations.DTOs;
 
@@ -14,4 +15,5 @@ public class ClinicLocationDto
     public string? Description { get; set; }
     public List<string> Features { get; set; } = new();
     public bool IsActive { get; set; }
+    public List<PublicClinicClosedDayDto> UpcomingClosedDays { get; set; } = new();
 }

@@ -4,8 +4,10 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using ClinicManagement.Application.Common.Exceptions;
+using ClinicManagement.Application.Common.Interfaces;
 using ClinicManagement.Application.Locations.DTOs;
 using ClinicManagement.Application.Locations.Interfaces;
+using ClinicManagement.Application.Schedules.DTOs;
 using ClinicManagement.Domain.Entities;
 using ClinicManagement.Domain.Constants;
 using ClinicManagement.Infrastructure.Persistence;
@@ -16,10 +18,12 @@ namespace ClinicManagement.Infrastructure.Locations;
 public class LocationService : ILocationService
 {
     private readonly AppDbContext _dbContext;
+    private readonly IDateTimeProvider? _dateTimeProvider;
 
-    public LocationService(AppDbContext dbContext)
+    public LocationService(AppDbContext dbContext, IDateTimeProvider? dateTimeProvider = null)
     {
         _dbContext = dbContext;
+        _dateTimeProvider = dateTimeProvider;
     }
 
     public async Task<List<ClinicLocationDto>> GetActiveLocationsAsync(CancellationToken cancellationToken = default)
@@ -30,7 +34,8 @@ public class LocationService : ILocationService
             .OrderBy(l => l.Id)
             .ToListAsync(cancellationToken);
 
-        return locations.Select(MapToDto).ToList();
+        var upcomingClosedDays = await LoadUpcomingClosedDaysAsync(cancellationToken);
+        return locations.Select(l => MapToDto(l, upcomingClosedDays)).ToList();
     }
 
     public async Task<ClinicLocationDto> GetLocationByIdAsync(long id, CancellationToken cancellationToken = default)
@@ -42,10 +47,28 @@ public class LocationService : ILocationService
         if (location == null)
             throw new NotFoundException("Cơ sở phòng khám không tồn tại hoặc đã tạm dừng hoạt động.");
 
-        return MapToDto(location);
+        var upcomingClosedDays = await LoadUpcomingClosedDaysAsync(cancellationToken);
+        return MapToDto(location, upcomingClosedDays);
     }
 
-    private ClinicLocationDto MapToDto(ClinicLocation location)
+    private async Task<List<PublicClinicClosedDayDto>> LoadUpcomingClosedDaysAsync(CancellationToken cancellationToken)
+    {
+        var today = _dateTimeProvider?.VietnamToday
+            ?? DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
+        var end = today.AddDays(14);
+        return await _dbContext.ClinicClosedDays
+            .AsNoTracking()
+            .Where(c => c.ClosedDate >= today && c.ClosedDate <= end)
+            .OrderBy(c => c.ClosedDate)
+            .Select(c => new PublicClinicClosedDayDto
+            {
+                ClosedDate = c.ClosedDate,
+                Reason = c.Reason
+            })
+            .ToListAsync(cancellationToken);
+    }
+
+    private ClinicLocationDto MapToDto(ClinicLocation location, List<PublicClinicClosedDayDto> upcomingClosedDays)
     {
         var features = new List<string>();
         if (!string.IsNullOrWhiteSpace(location.ServicesJson))
@@ -71,7 +94,12 @@ public class LocationService : ILocationService
             OpeningHours = PublicOpeningHours(location),
             Description = location.Description,
             Features = features,
-            IsActive = location.IsActive
+            IsActive = location.IsActive,
+            UpcomingClosedDays = upcomingClosedDays.Select(d => new PublicClinicClosedDayDto
+            {
+                ClosedDate = d.ClosedDate,
+                Reason = d.Reason
+            }).ToList()
         };
     }
 

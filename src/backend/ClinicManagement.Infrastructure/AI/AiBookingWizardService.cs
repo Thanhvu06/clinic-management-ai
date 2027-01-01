@@ -12,6 +12,7 @@ using ClinicManagement.Application.Authentication.Interfaces;
 using ClinicManagement.Application.Common.Interfaces;
 using ClinicManagement.Application.Doctors.DTOs;
 using ClinicManagement.Application.Doctors.Interfaces;
+using ClinicManagement.Application.Schedules;
 using ClinicManagement.Application.Specialties.DTOs;
 using ClinicManagement.Application.Specialties.Interfaces;
 using ClinicManagement.Infrastructure.AI.ChatBooking;
@@ -133,6 +134,13 @@ public sealed partial class AiBookingWizardService(
         var started = await StartFromHintAsync(hint, user, session, ct, specialtyId, doctorId, fresh);
         if (started.Step == "specialty" && started.ErrorCode is null && await SpecialtyInTextAsync(typed, fresh) is { } named)
             started = await RenderAsync(named, user, session, ct);
+        if (typedDate.Status == BookingDateStatus.Valid && typedDate.Date is { } askedDate)
+        {
+            var closedDay = await db.ClinicClosedDays.AsNoTracking()
+                .FirstOrDefaultAsync(c => c.ClosedDate == askedDate, ct);
+            if (closedDay != null)
+                started.Message = $"{ClinicClosedDayMessages.BookingBlocked(closedDay.ClosedDate, closedDay.Reason)} {started.Message}";
+        }
         if (TypedDateNotice(typedDate) is { } notice) started.Message = $"{notice} {started.Message}";
         await AppendNearestOpenDayAsync(started, typedDate, user, ct);
         return started;
@@ -392,6 +400,8 @@ public sealed partial class AiBookingWizardService(
                 message = response.Options.FirstOrDefault(item => ParseDay(item.Label, clock.VietnamToday) is not null) is { } nearest
                     ? $"Ngày {label} đã qua nên không thể đặt lịch. Ngày gần nhất còn lịch trống là {nearest.Label}. Các ngày còn trống: {remaining}."
                     : $"Ngày {label} đã qua. Các ngày còn trống: {remaining}.";
+            else if (await db.ClinicClosedDays.AsNoTracking().FirstOrDefaultAsync(c => c.ClosedDate == day, ct) is { } closedDay)
+                message = $"{ClinicClosedDayMessages.BookingBlocked(closedDay.ClosedDate, closedDay.Reason)} Các ngày còn trống: {remaining}.";
             else if (day > clock.VietnamToday.AddDays(13))
                 message = "Trợ lý chỉ xem được lịch trong 14 ngày tới. Bạn chọn một ngày bên dưới hoặc đặt lịch trên trang Đặt lịch khám nhé.";
             else

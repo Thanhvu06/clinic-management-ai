@@ -150,6 +150,7 @@ builder.Services.AddScoped<ISpecialtyService, SpecialtyService>();
 builder.Services.AddSingleton<ClinicManagement.Application.Common.Interfaces.IDateTimeProvider, ClinicManagement.Infrastructure.Services.DateTimeProvider>();
 builder.Services.AddScoped<IDoctorService, DoctorService>();
 builder.Services.AddScoped<IScheduleService, ScheduleService>();
+builder.Services.AddScoped<ClinicManagement.Application.Schedules.Interfaces.IClinicClosedDayService, ClinicManagement.Infrastructure.Schedules.ClinicClosedDayService>();
 builder.Services.AddOptions<ClinicManagement.Infrastructure.Schedules.ClinicOperatingHoursOptions>()
     .Bind(builder.Configuration.GetSection("ClinicOperatingHours"))
     .Validate(options => options.Mode is "Standard" or "TwentyFourSeven", "ClinicOperatingHours:Mode must be Standard or TwentyFourSeven.")

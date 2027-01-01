@@ -5,6 +5,7 @@ using ClinicManagement.Application.AI.Tools;
 using ClinicManagement.Application.Appointments.Interfaces;
 using ClinicManagement.Application.Common.Exceptions;
 using ClinicManagement.Application.Doctors.DTOs;
+using ClinicManagement.Application.Schedules;
 using ClinicManagement.Infrastructure.AI.ChatBooking;
 using ClinicManagement.Infrastructure.AI.FollowUp;
 using ClinicManagement.Infrastructure.Appointments;
@@ -81,6 +82,18 @@ public partial class AiSpecialtyService
         }
 
         AiChatResponseDto reply;
+        if (parsed.Status == BookingDateStatus.TooFar && parsed.Date is { } farDate)
+        {
+            var farClosed = await _dbContext.ClinicClosedDays.AsNoTracking()
+                .FirstOrDefaultAsync(c => c.ClosedDate == farDate, ct);
+            if (farClosed != null)
+            {
+                _chatBooking = state with { Step = PatientChatBookingSteps.Date, Day = 0, Earliest = false };
+                return await WithChatSpecialtyLinkAsync(
+                    ChatBookingReply("BookingClosedDay", ClinicClosedDayMessages.BookingBlocked(farClosed.ClosedDate, farClosed.Reason), request),
+                    ct);
+            }
+        }
         if (parsed.Status is BookingDateStatus.Invalid or BookingDateStatus.Past or BookingDateStatus.TooFar)
         {
             state = state with { Day = 0, Earliest = false, Step = PatientChatBookingSteps.Date };
@@ -136,6 +149,20 @@ public partial class AiSpecialtyService
 
     private async Task<AiChatResponseDto> NextChatBookingStepAsync(AiChatRequestDto request, PatientChatBookingState state, bool pickTypedTime, CancellationToken ct)
     {
+        if (state.Date is { } requestedDay)
+        {
+            var closedDay = await _dbContext.ClinicClosedDays.AsNoTracking()
+                .FirstOrDefaultAsync(c => c.ClosedDate == requestedDay, ct);
+            if (closedDay != null)
+            {
+                _chatBooking = state with { Step = PatientChatBookingSteps.Date, Day = 0, Earliest = false };
+                return ChatBookingReply(
+                    "BookingClosedDay",
+                    ClinicClosedDayMessages.BookingBlocked(closedDay.ClosedDate, closedDay.Reason),
+                    request);
+            }
+        }
+
         var dayText = state.Date is { } day ? $" ngày {PatientBookingDateParser.Label(day)}" : "";
         if (state.Day == 0 && !state.Earliest)
         {
@@ -202,7 +229,13 @@ public partial class AiSpecialtyService
         var partText = partLabel.Length > 0 ? $" {partLabel}" : "";
         string intro;
         if (state.Date is { } asked && asked != day)
-            intro = $"Ngày {PatientBookingDateParser.Label(asked)} không còn lịch trống{partText} khoa {specialtyName}. Ngày gần nhất còn trống là {dayLabel}:";
+        {
+            var askedClosed = await _dbContext.ClinicClosedDays.AsNoTracking()
+                .FirstOrDefaultAsync(c => c.ClosedDate == asked, ct);
+            intro = askedClosed != null
+                ? $"{ClinicClosedDayMessages.BookingBlocked(askedClosed.ClosedDate, askedClosed.Reason)} Ngày gần nhất còn trống là {dayLabel}:"
+                : $"Ngày {PatientBookingDateParser.Label(asked)} không còn lịch trống{partText} khoa {specialtyName}. Ngày gần nhất còn trống là {dayLabel}:";
+        }
         else if (state.Part != BookingDayPart.None && partLabel.Length == 0)
             intro = $"Khoa {specialtyName} không còn lịch {AiBookingWizardPreference.Label(state.Part)} trong {PatientBookingDateParser.WindowDays} ngày tới. Các khung giờ còn trống ngày {dayLabel}:";
         else

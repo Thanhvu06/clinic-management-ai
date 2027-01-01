@@ -22,6 +22,7 @@ public partial class AiSpecialtyService
         // Must precede the cancellation flow, which would read "hủy hẹn trước mấy tiếng" as a cancel command.
         if (CancellationPolicyAnswer.IsQuestion(message))
             return await BookingPolicyResponseAsync(request, CancellationPolicyAnswer.Compose(message), CancellationPolicyAnswer.SourcesFor(message), version, ct);
+        if (await ResolveClosedDayQuestionAsync(request, message, version, ct) is { } closedDayReply) return closedDayReply;
         if (await ResolveMedicinePriceAsync(request, message, version, ct) is { } medicinePrice) return medicinePrice;
         if (await ResolveOutsidePriceAsync(request, message, version, ct) is { } outsidePrice) return outsidePrice;
         if (_knowledgeAnswerer is null || !NoShowPolicyAnswer.IsBookingPolicyQuestion(message)) return null;

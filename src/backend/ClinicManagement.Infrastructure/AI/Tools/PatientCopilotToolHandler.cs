@@ -528,7 +528,8 @@ public sealed partial class PatientCopilotToolHandler : IAiToolHandler
         catch (Exception ex)
         {
             var conflict = ex as ClinicManagement.Application.Common.Exceptions.ConflictException;
-            var errorCode = conflict?.ErrorCode ?? "ACTION_EXECUTION_FAILED";
+            var business = ex as ClinicManagement.Application.Common.Exceptions.BusinessException;
+            var errorCode = conflict?.ErrorCode ?? business?.ErrorCode ?? "ACTION_EXECUTION_FAILED";
             var retryable = IsRetryableExecutionFailure(ex);
             await _db.AiPendingToolActions
                 .Where(x => x.ActionId == actionId && x.ExecutionLeaseId == leaseId && x.State == AiPendingToolActionState.Executing)
@@ -537,7 +538,10 @@ public sealed partial class PatientCopilotToolHandler : IAiToolHandler
                     .SetProperty(a => a.LastErrorCode, errorCode)
                     .SetProperty(a => a.ExecutionLeaseId, (Guid?)null)
                     .SetProperty(a => a.ExecutionLeaseExpiresAtUtc, (DateTime?)null), cancellationToken);
-            return AiToolExecutionResult.Failed(errorCode, retryable ? "Không thể hoàn tất thao tác lúc này; bạn có thể thử lại." : "Thao tác không thể thực hiện với dữ liệu/trạng thái hiện tại.", retryable);
+            var message = business?.ErrorCode == ClinicManagement.Application.Schedules.ClinicClosedDayMessages.ErrorCode
+                ? business.Message
+                : (retryable ? "Không thể hoàn tất thao tác lúc này; bạn có thể thử lại." : "Thao tác không thể thực hiện với dữ liệu/trạng thái hiện tại.");
+            return AiToolExecutionResult.Failed(errorCode, message, retryable);
         }
     }
 

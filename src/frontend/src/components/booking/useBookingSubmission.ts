@@ -259,7 +259,7 @@ export function useBookingSubmission({ specialtyId, doctorId, slotDate, slotId, 
                 writePersistedBookingAttempt(uncertain);
             }
             const slotMessage = code ? slotRejections[code] : undefined;
-            if (slotMessage) onSlotRejected();
+            if (slotMessage || code === 'CLINIC_CLOSED') onSlotRejected();
             setError(getApiErrorMessage(failure, slotMessage ?? 'Chưa gửi được lịch do lỗi kết nối. Bạn bấm xác nhận để thử lại.'));
         } finally {
             if (submitId === submitIdRef.current && mountedRef.current) {

@@ -177,6 +177,8 @@ public class AppointmentService : IAppointmentService
 
         if (!availResult.IsAvailable)
         {
+            if (availResult.ReasonCode == ClinicManagement.Application.Schedules.ClinicClosedDayMessages.ErrorCode)
+                throw new BusinessException(ClinicManagement.Application.Schedules.ClinicClosedDayMessages.ErrorCode, availResult.FailureReason ?? "Phòng khám nghỉ vào ngày này.");
             if (availResult.ReasonCode == "SLOT_NOT_FOUND")
                 throw new NotFoundException(availResult.FailureReason ?? "Slot không tồn tại.");
             if (availResult.ReasonCode == "SLOT_ALREADY_BOOKED")

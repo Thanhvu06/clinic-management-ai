@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { UpcomingClosedDaysNote } from '../../../components/common/UpcomingClosedDaysNote';
 import type { ClinicLocationDto } from '../../../types';
 import { LocationPhoto } from './LocationPhoto';
 import shared from './LandingSections.module.css';
@@ -17,6 +18,7 @@ export function LocationSection({ locations }: { locations: ClinicLocationDto[] 
                 {locations.slice(0, 4).map(loc => <article key={loc.id} className={styles.location}>
                 <div><h3>{loc.name}</h3><p>{loc.address}</p></div>
                 <div>{loc.openingHours && <p className={shared.muted}>Giờ làm việc: {loc.openingHours}</p>}
+                    <UpcomingClosedDaysNote days={loc.upcomingClosedDays ?? []} />
                     {loc.phone && <p className={shared.muted}>Điện thoại: <a href={`tel:${loc.phone.replace(/\s+/g, '')}`}>{loc.phone}</a></p>}</div>
                 {loc.address && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc.address)}`} target="_blank" rel="noopener noreferrer" className={styles.directions}>Chỉ đường</a>}
             </article>)}</div>
