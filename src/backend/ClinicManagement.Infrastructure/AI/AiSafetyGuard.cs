@@ -21,7 +21,7 @@ public sealed partial class AiSafetyGuard(
         "ngộ độc", "uống nhầm", "nuốt nhầm", "uống phải hóa chất", "uống phải thuốc tẩy", "uống phải thuốc diệt", "quá liều"
     };
 
-    private const string MedicalEmergency = "tình huống y tế khẩn cấp";
+    internal const string MedicalEmergency = "tình huống y tế khẩn cấp";
     private static readonly Regex EmergencySchedulingQuestion = new(
         @"\b(?:co nen|co can|co phai|nen) (?:doi|doi lai|huy|dat lai) lich\b",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);

@@ -1,6 +1,6 @@
 import axiosClient from './axiosClient';
 import type { ApiResponse } from '../types';
-import type { AiSuggestionItem } from '../types/ai';
+import type { AiChatResponse, AiSuggestionItem } from '../types/ai';
 
 export interface AiCopilotCard {
     type: string;
@@ -44,6 +44,8 @@ export interface AiCopilotTool {
 
 export interface AiCopilotResponse {
     role: string;
+    /** The /ai/chat reply when the shared patient safety screen stopped typed text sent here. */
+    patientSafety?: AiChatResponse;
     assistantStatus: 'Ready' | 'Clarifying' | 'Online' | 'Degraded' | 'Unavailable' | 'SafetyBlocked';
     providerStatus: 'NotCalled' | 'Online' | 'Degraded' | 'Unavailable' | 'Disabled' | 'SafetyBlocked';
     providerState?: 'NotCalled' | 'Online' | 'LocalModel' | 'Degraded' | 'Unavailable' | 'Disabled' | 'SafetyBlocked';

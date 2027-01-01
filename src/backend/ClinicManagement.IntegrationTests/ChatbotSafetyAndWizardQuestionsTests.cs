@@ -137,7 +137,8 @@ public sealed class ChatbotSafetyAndWizardQuestionsTests(TypedWizardFactory fact
                 new { sessionId = NewSession(), step = "start", typedMessage = $"tôi muốn đặt lịch, {message}" });
             Assert.Equal(code, open.ErrorCode);
             Assert.Equal(code, blocked.ErrorCode);
-            Assert.Equal(open.Message, blocked.Message);
+            // The typed start also asks to book, so its self-harm reply ends with the booking offer chat gives (W4).
+            Assert.StartsWith(open.Message, blocked.Message);
             Assert.Empty(open.Options);
             Assert.Empty(blocked.Options);
         }

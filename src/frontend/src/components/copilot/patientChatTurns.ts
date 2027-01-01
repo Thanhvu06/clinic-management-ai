@@ -1,6 +1,7 @@
 import type { MutableRefObject } from "react";
 import type { AiCopilotResponse } from "../../api/aiCopilotApi";
 import type { AiBookingWizardRequest, AiBookingWizardResponse, AiSuggestionItem, ChatMessage } from "../../types/ai";
+import { patientSafetyTurn } from "./patientChatResponseTurn";
 import { normalizeTypedText } from "./typedIntentText";
 
 export function typedReasonOption(wizard: AiBookingWizardResponse | null, text: string): string | undefined {
@@ -21,6 +22,7 @@ export function wizardDoctorFields(step: AiBookingWizardRequest["step"], selecti
 }
 
 export function patientCopilotTurn(response: AiCopilotResponse): ChatMessage {
+    if (response.patientSafety) return patientSafetyTurn(response.patientSafety);
     if (response.intent === "EmergencyEscalation" && response.providerState === "SafetyBlocked") {
         return { role: "model", content: response.message, urgency: "EMERGENCY", providerState: response.providerState };
     }
@@ -53,4 +55,14 @@ export async function startBookingFromChip(
     const started = lastResponse.current as AiBookingWizardResponse | null;
     const label = suggestion.label.trim();
     if (started?.errorCode === "ONLINE_BOOKING_BLOCKED" && label) appendMessage({ role: "user", content: label });
+}
+
+/** The safety reply that stopped a wizard step, shown as /ai/chat shows the same sentence. */
+export function wizardSafetyTurn(data: AiBookingWizardResponse): ChatMessage {
+    if (data.patientSafety) return patientSafetyTurn(data.patientSafety);
+    return {
+        role: "model", content: data.message, providerState: "SafetyBlocked",
+        dialogueOutcome: data.errorCode === "SELF_HARM_RISK" ? "SafetySelfHarm" : "SafetyEmergency",
+        urgency: data.errorCode === "EMERGENCY" ? "EMERGENCY" : "ROUTINE", actions: data.actions
+    };
 }

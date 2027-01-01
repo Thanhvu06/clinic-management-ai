@@ -1,3 +1,4 @@
+using ClinicManagement.Infrastructure.AI.SemanticSafety;
 using System.Text.Json;
 using ClinicManagement.Application.AI.DTOs;
 using ClinicManagement.Application.AI.Interfaces;
@@ -9,12 +10,15 @@ using ClinicManagement.Infrastructure.AI;
 namespace ClinicManagement.Infrastructure.Appointments;
 
 /// <summary>Applies the booking wizard's reason-step rules, in the same order, to a reason typed in the one-panel form.</summary>
-public sealed class BookingReasonCheckService(IAiSafetyGuard safety, IAiAuditService audit, ICurrentUserService currentUser)
+public sealed class BookingReasonCheckService(PatientSafetyScreen safety, IAiAuditService audit, ICurrentUserService currentUser)
 {
     public async Task<BookingReasonCheckResult> CheckAsync(string? reason, CancellationToken ct = default)
     {
         var text = reason?.Trim() ?? string.Empty;
-        var result = Evaluate(text, await safety.InspectPatientAsync(text, ct));
+        var screening = await safety.ScreenTypedAsync(text, null, ct, "booking-form");
+        if (screening.Reply is { } blocked)
+            return new(false, blocked.Urgency == "EMERGENCY" ? "EMERGENCY" : "SELF_HARM_RISK", blocked.Message);
+        var result = Evaluate(text, screening.Safety);
         await audit.LogActionAsync(new AiAuditLogEntry
         {
             UserId = currentUser.UserId, ActionType = "BookingReasonCheck",
@@ -27,8 +31,6 @@ public sealed class BookingReasonCheckService(IAiSafetyGuard safety, IAiAuditSer
 
     private static BookingReasonCheckResult Evaluate(string text, AiSafetyGuardResult guard)
     {
-        if (guard.IsEmergency) return new(false, "EMERGENCY", AiSafetyGuard.PatientEmergencyMessage(guard));
-        if (guard.IsSelfHarm) return new(false, "SELF_HARM_RISK", AiSafetyGuard.PatientEmergencyMessage(guard));
         if (guard.IsPromptInjection || AiPatientInputScreening.IsPromptInjection(text))
             return new(false, "PROMPT_INJECTION", "Lý do khám chưa phù hợp. Vui lòng mô tả triệu chứng hoặc nhu cầu khám.");
         if (AiMedicalScopeGuard.IsPrescriptionRequest(text))

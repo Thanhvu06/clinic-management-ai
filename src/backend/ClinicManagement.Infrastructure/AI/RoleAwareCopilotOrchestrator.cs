@@ -24,6 +24,7 @@ public sealed class RoleAwareCopilotOrchestrator : IAiRoleCopilotService
     private readonly ICurrentUserService _currentUser;
     private readonly IAiConversationPipeline _pipeline;
     private readonly IAiSafetyGuard? _safetyGuard;
+    private readonly SemanticSafety.PatientSafetyScreen? _safetyScreen;
     private readonly IAiDeterministicPlanner _deterministicPlanner;
     private readonly IAiStructuredPlanner _structuredPlanner;
     private readonly IAiCopilotContextResolver _contextResolver;
@@ -48,8 +49,10 @@ public sealed class RoleAwareCopilotOrchestrator : IAiRoleCopilotService
         IAiAuditService audit,
         ILogger<RoleAwareCopilotOrchestrator>? logger = null,
         IAiSafetyGuard? safetyGuard = null,
-        Semantic.ClinicSemanticRouter? semanticRouter = null)
+        Semantic.ClinicSemanticRouter? semanticRouter = null,
+        SemanticSafety.PatientSafetyScreen? safetyScreen = null)
     {
+        _safetyScreen = safetyScreen;
         _http = http;
         _currentUser = currentUser;
         _pipeline = pipeline;
@@ -89,9 +92,12 @@ public sealed class RoleAwareCopilotOrchestrator : IAiRoleCopilotService
         var turnId = NormalizeId(request.ClientTurnId, "turn");
         var suggestionRequested = !string.IsNullOrWhiteSpace(request.SuggestionCode);
         AiSafetyGuardResult? typedSafety = null;
+        AiChatResponseDto? patientSafety = null;
         if (role == AiActorRole.Patient)
         {
-            if (_safetyGuard is not null && (request.IsTypedInput || !suggestionRequested))
+            if (_safetyScreen is not null && (request.IsTypedInput || !suggestionRequested))
+                (typedSafety, patientSafety) = await _safetyScreen.ScreenTypedAsync(request.Message, sessionId, cancellationToken);
+            else if (_safetyGuard is not null && (request.IsTypedInput || !suggestionRequested))
                 typedSafety = await _safetyGuard.InspectPatientAsync(request.Message, cancellationToken);
             else if (request.IsTypedInput && suggestionRequested)
                 typedSafety = _pipeline.Analyze(request.Message).Safety;
@@ -102,8 +108,9 @@ public sealed class RoleAwareCopilotOrchestrator : IAiRoleCopilotService
         var analysis = _pipeline.Analyze(request.Message);
         var auditSource = suggestionRequested ? SuggestionAuditSource : FreeTextAuditSource;
 
-        var emergency = typedSafety?.IsEmergency == true || analysis.Safety.IsEmergency;
-        var selfHarm = typedSafety?.IsSelfHarm == true || analysis.Safety.IsSelfHarm;
+        var emergency = typedSafety?.IsEmergency == true || analysis.Safety.IsEmergency || patientSafety?.Urgency == "EMERGENCY";
+        var selfHarm = typedSafety?.IsSelfHarm == true || analysis.Safety.IsSelfHarm ||
+            patientSafety?.DialogueOutcome?.StartsWith("SafetySelfHarm", StringComparison.Ordinal) == true;
         if (emergency || selfHarm || analysis.Safety.IsPromptInjection)
         {
             var response = new AiCopilotResponseDto
@@ -117,7 +124,7 @@ public sealed class RoleAwareCopilotOrchestrator : IAiRoleCopilotService
                 Intent = emergency ? AiChatIntentTypes.EmergencyEscalation : selfHarm
                     ? AiChatIntentTypes.UnclearOrOutOfScope : AiChatIntentTypes.PromptInjection,
                 Confidence = 1m,
-                Message = selfHarm ? AiSafetyGuard.PatientEmergencyMessage(new AiSafetyGuardResult
+                Message = patientSafety is not null ? patientSafety.Message : selfHarm ? AiSafetyGuard.PatientEmergencyMessage(new AiSafetyGuardResult
                     {
                         IsSelfHarm = true, IsEmergency = emergency,
                         MatchedCategory = (typedSafety?.IsSelfHarm == true ? typedSafety : analysis.Safety).MatchedCategory
@@ -128,7 +135,8 @@ public sealed class RoleAwareCopilotOrchestrator : IAiRoleCopilotService
                 ErrorCode = selfHarm ? "SELF_HARM_RISK" : null,
                 SuggestedPrompts = selfHarm ? [] : SuggestedPrompts(role),
                 Suggestions = selfHarm ? [] : AiSuggestionCatalog.ForRole(role, hasCaseResource: false),
-                AvailableTools = ToolsForUi(tools)
+                AvailableTools = ToolsForUi(tools),
+                PatientSafety = patientSafety
             };
             await PersistAndAudit(response, sessionId, role, null, 0, cancellationToken, auditSource);
             return response;

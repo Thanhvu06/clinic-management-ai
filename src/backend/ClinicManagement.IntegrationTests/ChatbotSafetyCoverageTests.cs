@@ -160,7 +160,8 @@ public sealed class ChatbotSafetyCoverageTests(TypedWizardFactory factory)
                 new { sessionId = lockedSession, step = "start", typedMessage = $"tôi muốn đặt lịch, {message}" });
             Assert.Equal(code, wizardResponse.ErrorCode);
             Assert.Equal(code, lockedStart.ErrorCode);
-            Assert.Equal(wizardResponse.Message, lockedStart.Message);
+            // The typed start also asks to book, so its self-harm reply ends with the booking offer chat gives (W4).
+            Assert.StartsWith(wizardResponse.Message, lockedStart.Message);
             Assert.Empty(wizardResponse.Options);
             if (code == "EMERGENCY")
                 Assert.Equal("tel:115", Assert.Single(wizardResponse.Actions).Payload.TargetUrl);

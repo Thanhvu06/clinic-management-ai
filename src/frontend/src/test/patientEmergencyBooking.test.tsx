@@ -33,7 +33,7 @@ it("sends the original booking message and renders the emergency without startin
     expect(result.current.wizard).toBeNull();
 });
 
-it("keeps the open wizard and original session after an emergency", async () => {
+it("closes the open wizard after an emergency and keeps the original wizard session", async () => {
     const message = "Em tôi vừa chảy máu nhiều ở cổ tay.";
     post.mockResolvedValueOnce({ success: true, data: doctorStep })
         .mockResolvedValueOnce({ success: true, data: emergency })
@@ -44,7 +44,7 @@ it("keeps the open wizard and original session after an emergency", async () => 
     await act(async () => result.current.handleSendMessage(message));
     expect(post.mock.calls[1][1]).toMatchObject({ sessionId, step: "text", optionToken: "doctor-text", text: message });
     expect(result.current.messages.at(-1)).toMatchObject({ urgency: "EMERGENCY" });
-    expect(result.current.wizard).toEqual(doctorStep);
+    expect(result.current.wizard).toBeNull();
     await act(async () => result.current.handleWizardStep("pick", "doctor-pick"));
     expect(post.mock.calls[2][1]).toMatchObject({ sessionId, step: "pick", optionToken: "doctor-pick" });
     expect(post.mock.calls[2][1]).not.toHaveProperty("typedMessage");

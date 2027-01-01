@@ -1,4 +1,5 @@
-import { useCallback, useLayoutEffect, useRef } from 'react';
+import { isPatientSafetyReply as isSafetyReply } from '../copilot/patientChatResponseTurn';
+import { useCallback, useRef } from 'react';
 import { useAuth } from '../../auth/AuthContext';
 import { useOptionalChatContext } from '../../contexts/ChatContext';
 import { useAiBookingFlow, type ChatBookingHandoff } from '../../hooks/useAiBookingFlow';
@@ -7,8 +8,7 @@ import type { ChatMessage, StartBookingAction } from '../../types/ai';
 import type { BookingFormRequest } from '../booking/bookingRequest';
 import { bookingPrefillFromText } from '../booking/bookingTextPrefill';
 
-export const isSafetyReply = (message?: ChatMessage) =>
-    message?.urgency === 'EMERGENCY' || message?.dialogueOutcome === 'SafetySelfHarm';
+export { isSafetyReply };
 
 export const BOOKING_FORM_ACTION = 'act-open-booking-form';
 
@@ -41,13 +41,6 @@ export function usePatientChat(onNavigate: () => void) {
     };
     const flow = useAiBookingFlow(onNavigate, openForm);
     const latest = flow.messages.findLast(message => message.role === 'model');
-    const closeForm = chat?.closeBookingForm;
-    const { dismissWizard } = flow;
-    useLayoutEffect(() => {
-        if (!isSafetyReply(latest)) return;
-        dismissWizard?.();
-        closeForm?.();
-    }, [latest, closeForm, dismissWizard]);
     const continueInSteps = useCallback(() => {
         chat?.closeBookingForm();
         chat?.setMessages(previous => isBookingFormMessage(previous.at(-1)) ? previous.slice(0, -1) : previous);

@@ -1,3 +1,4 @@
+import { isPatientSafetyReply } from '../copilot/patientChatResponseTurn';
 import type { Ref } from 'react';
 import { Button } from 'antd';
 import { Activity, ArrowRight, Calendar, CheckCircle2, Clock, CreditCard, FileText, Stethoscope } from 'lucide-react';
@@ -13,7 +14,7 @@ import { copilotCardEmptyMessage, renderCopilotCardData } from '../copilot/copil
 import { patientActionPreviewLabel } from '../copilot/patientActionConfirmation';
 import { isAdditionalCopy } from '../copilot/patientPresentation';
 import type { ChatFlow } from './chatFlow';
-import { EmergencyCard } from './EmergencyCard';
+import { EmergencyCall, EmergencyCard } from './EmergencyCard';
 import { GroundedToolData, hasGroundedRows } from './GroundedToolData';
 import { pageForCard, presentableReason, presentableReply, type PageLink } from './replyText';
 import styles from '../MedicalChatWidget.module.css';
@@ -51,7 +52,9 @@ export function AssistantMessage({ message: msg, latest, safety, arrived, review
     const busy = loading || submittingBooking || executingActionId !== null;
     const notUnderstood = isNotUnderstood(msg);
     const emergency = msg.urgency === 'EMERGENCY';
-    const hideBooking = safety || emergency || msg.dialogueOutcome === 'SafetySelfHarm' || (msg.isError && !notUnderstood);
+    const support = latest && !emergency && isPatientSafetyReply(msg);
+    const actions = support ? msg.actions?.filter(action => action.type === 'StartBooking') : msg.actions;
+    const hideBooking = safety || isPatientSafetyReply(msg) || (msg.isError && !notUnderstood);
     const pendingTool = msg.toolResults?.some(result => result.status === 'pending_confirmation');
     // One data card per reply: the typed card wins over the plain list of the same turn.
     const card = msg.copilotCards?.find(item => copilotCardEmptyMessage(item) === null) ?? msg.copilotCards?.[0];
@@ -65,8 +68,9 @@ export function AssistantMessage({ message: msg, latest, safety, arrived, review
         <div data-chat-bubble className={`${styles.bubble} ${msg.role === 'user' ? styles.bubbleUser : styles.bubbleModel}`}>
             {notUnderstood ? <p>{NOT_UNDERSTOOD_MESSAGE}</p> : !msg.bookingResult && <SafeMarkdown content={review ? '' : msg.role === 'model' ? presentableReply(msg) : msg.content} />}
             {msg.role === 'model' && <MedicalChatWidgetSources message={msg} />}
-            {emergency && <div className={styles.cardContainer}><EmergencyCard cardRef={emergencyRef}>{isAdditionalCopy(safetyNotice, msg.content) && safetyNotice}</EmergencyCard></div>}
+            {emergency && (!safety || latest) && <div className={styles.cardContainer}><EmergencyCard cardRef={emergencyRef}>{isAdditionalCopy(safetyNotice, msg.content) && safetyNotice}</EmergencyCard></div>}
 
+            {support && <div className={styles.actionChoices}><EmergencyCall /></div>}
             {listed && <GroundedToolData result={listed} />}
             {!notUnderstood && msg.toolResults?.map((result, index) => result.status === 'completed' || patientActionPreviewLabel(result) && result.status !== 'pending_confirmation' ? null
                 : result.status === 'failed' ? <p key={index} className={styles.toolError}>{aiToolErrorMessage(result.error?.code, result.error?.message)}</p>
@@ -78,7 +82,7 @@ export function AssistantMessage({ message: msg, latest, safety, arrived, review
                     {isAdditionalCopy(card.description, msg.content) && <p className={styles.secondaryText}>{card.description}</p>}
                     {renderCopilotCardData(card)}
                 </div>)}
-            {page && <Link className={styles.pageLink} to={page.to} onClick={onNavigate}>{page.label}<ArrowRight size={16} aria-hidden="true" /></Link>}
+            {!hideBooking && page && <Link className={styles.pageLink} to={page.to} onClick={onNavigate}>{page.label}<ArrowRight size={16} aria-hidden="true" /></Link>}
 
             {msg.suggestions && msg.suggestions.length > 0 && !hideBooking && <div className={styles.cardContainer}>
                 {msg.suggestions.map(item => <button type="button" key={item.specialtyId} className={styles.specialtyChoice}
@@ -88,7 +92,7 @@ export function AssistantMessage({ message: msg, latest, safety, arrived, review
                 </button>)}
                 <p className={styles.secondaryText}>Chạm vào một khoa để xem lịch khám.</p>
             </div>}
-            {msg.bookingResult && <BookingSuccessCard result={msg.bookingResult} onAction={onAction} busy={submittingBooking} />}
+            {!safety && msg.bookingResult && <BookingSuccessCard result={msg.bookingResult} onAction={onAction} busy={submittingBooking} />}
             {!pendingTool && msg.bookingDraft?.isComplete && !hideBooking && <BookingSummaryCard draft={msg.bookingDraft} formatVietnameseDate={formatVietnameseDate} />}
 
             {msg.toolResults?.map((result, index) => {
@@ -101,7 +105,7 @@ export function AssistantMessage({ message: msg, latest, safety, arrived, review
                     <h4 className={styles.cardTitle}>{label}</h4>
                     {!pending && result.displayText && <p>{result.displayText}</p>}
                     {pending && <p className={styles.secondaryText}>Thao tác ghi chưa được thực hiện. Hãy kiểm tra thông tin và xác nhận trong luồng lịch hẹn.</p>}
-                    {pending && result.actionId && <div className={styles.actionChoices}>
+                    {!hideBooking && pending && result.actionId && <div className={styles.actionChoices}>
                         <button type="button" className={`${styles.actionBtn} ${styles.btnPrimary}`} disabled={running || !token}
                             onClick={() => runToolAction(result.actionId!, () => flow.confirmToolAction(result.actionId!, token))}>
                             {running ? 'Đang xác nhận...' : token ? 'Xác nhận thực hiện' : 'Thiếu mã xác nhận'}
@@ -112,7 +116,7 @@ export function AssistantMessage({ message: msg, latest, safety, arrived, review
                 </div>;
             })}
 
-            {!msg.bookingResult && !pendingTool && msg.actions && msg.actions.length > 0 && !hideBooking && <BookingActionChoices actions={msg.actions} latest={latest} isStale={isStale} renderAction={action => {
+            {!msg.bookingResult && !pendingTool && actions && actions.length > 0 && (!hideBooking || support) && <BookingActionChoices actions={actions} latest={latest} isStale={isStale} renderAction={action => {
                 const Icon = actionIcons[action.type];
                 const stale = isStale(action);
                 const tone = action.style === 'danger' ? styles.btnDanger : action.style === 'primary' ? styles.btnPrimary : styles.btnSecondary;

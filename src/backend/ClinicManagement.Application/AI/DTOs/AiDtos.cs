@@ -564,6 +564,8 @@ public class AiChatRequestDto
     public string? Intent { get; set; }
 
     public bool HasOpenBookingWizard { get; set; }
+    // The wizard step left open while the patient asked something else, so the answer can point back to it.
+    [MaxLength(16), RegularExpression("^[a-z]+$")] public string? OpenBookingWizardStep { get; set; }
 
     [Range(1, long.MaxValue)]
     public long? PendingSpecialtyId { get; set; }

@@ -15,6 +15,7 @@ using ClinicManagement.Application.Doctors.Interfaces;
 using ClinicManagement.Application.Specialties.DTOs;
 using ClinicManagement.Application.Specialties.Interfaces;
 using ClinicManagement.Infrastructure.AI.ChatBooking;
+using ClinicManagement.Infrastructure.AI.SemanticSafety;
 using ClinicManagement.Infrastructure.Persistence;
 using ClinicManagement.Infrastructure.Appointments;
 using ClinicManagement.Infrastructure.Expiry;
@@ -24,12 +25,14 @@ using Microsoft.Extensions.Options;
 namespace ClinicManagement.Infrastructure.AI;
 
 /// <summary>Patient-only local selection flow. No provider, tool executor or appointment writer.</summary>
-public sealed class AiBookingWizardService(
+public sealed partial class AiBookingWizardService(
     ISpecialtyService specialties, IDoctorService doctors, IAppointmentAvailabilityPolicy availability,
     ICurrentUserService currentUser, IDateTimeProvider clock, AppDbContext db,
     IAiSafetyGuard safety, IAiAuditService audit, AiBookingWizardTokens tokens, AiBookingReviewIssuer review,
-    IOptions<ExpiryRulesOptions> expiryOptions)
+    IOptions<ExpiryRulesOptions> expiryOptions, PatientSafetyScreen? safetyScreen = null)
 {
+    private readonly PatientSafetyScreen _safetyScreen = safetyScreen ?? new PatientSafetyScreen(safety, audit, db, currentUser);
+
     private static readonly string[] Reasons = { "Khám tổng quát", "Tái khám theo hẹn", "Tư vấn kết quả xét nghiệm" };
     private static readonly Regex HintPrefix = new(@"^(?:(?:bac si|bac sy|bs|bsi|doctor|dr|chuyen khoa|khoa|kham)\s+)+", RegexOptions.CultureInvariant);
     private static readonly Regex DoctorScheduleQuestion = new(
@@ -56,10 +59,16 @@ public sealed class AiBookingWizardService(
             "reason" => request.Reason,
             _ => null
         };
-        var guard = user.HasValue && typedInput is not null ? await safety.InspectPatientAsync(typedInput, ct) : null;
+        var screening = user.HasValue && typedInput is not null ? await _safetyScreen.ScreenTypedAsync(typedInput, request.SessionId, ct, "booking-wizard") : null;
+        var guard = screening?.Safety;
+        var patientSafety = screening?.Reply;
+        // A hint is usually cut from the typed sentence, but a client may send one on its own.
+        if (user.HasValue && patientSafety is null && request.Step == "start" && !string.IsNullOrWhiteSpace(request.Hint) &&
+            (typedInput is null || !typedInput.Contains(request.Hint, StringComparison.OrdinalIgnoreCase)))
+            patientSafety = (await _safetyScreen.ScreenTypedAsync(request.Hint, request.SessionId, ct, "booking-wizard")).Reply;
         AiBookingWizardResponseDto response;
         if (!user.HasValue) response = Error("AUTHENTICATION_REQUIRED", "Bạn cần đăng nhập để đặt lịch.");
-        else if (guard is { IsEmergency: true } or { IsSelfHarm: true }) response = SafetyResponse(guard);
+        else if (patientSafety is not null) response = SafetyResponse(patientSafety);
         else if (request.Step == "start")
             response = await OnlineBookingBlockedAsync(user.Value, ct)
                 ?? await StartAsync(request.Hint, request.TypedMessage, user.Value, request.SessionId, ct, request.SpecialtyId, request.DoctorId);
@@ -122,7 +131,10 @@ public sealed class AiBookingWizardService(
         if (dayPart == BookingDayPart.None) dayPart = typedDate.Part;
         var fresh = new BookingWizardSelection(Guid.NewGuid(), PreferredDay: preferredDay, DayPart: dayPart);
         var started = await StartFromHintAsync(hint, user, session, ct, specialtyId, doctorId, fresh);
+        if (started.Step == "specialty" && started.ErrorCode is null && await SpecialtyInTextAsync(typed, fresh) is { } named)
+            started = await RenderAsync(named, user, session, ct);
         if (TypedDateNotice(typedDate) is { } notice) started.Message = $"{notice} {started.Message}";
+        await AppendNearestOpenDayAsync(started, typedDate, user, ct);
         return started;
     }
 
@@ -359,7 +371,7 @@ public sealed class AiBookingWizardService(
         // Resolve only against the currently rendered options, including their limits and availability checks.
         var response = await RenderAsync(state, user, session, ct);
         if (response.Step != state.Stage.ToString().ToLowerInvariant() || response.TextToken is null ||
-            AiBookingWizardText.IsQuestion(input))
+            AiBookingWizardText.IsQuestion(input) && !PatientChatBookingIntent.WantsAnyDoctor(input) && !PatientChatBookingIntent.WantsAnySpecialty(input))
         {
             response.RouteToChat = true;
             return response;
@@ -377,7 +389,9 @@ public sealed class AiBookingWizardService(
             var remaining = string.Join(", ", response.Options.Select(item => item.Label));
             if (remaining.Length == 0) remaining = "không có";
             if (day < clock.VietnamToday)
-                message = $"Ngày {label} đã qua. Các ngày còn trống: {remaining}.";
+                message = response.Options.FirstOrDefault(item => ParseDay(item.Label, clock.VietnamToday) is not null) is { } nearest
+                    ? $"Ngày {label} đã qua nên không thể đặt lịch. Ngày gần nhất còn lịch trống là {nearest.Label}. Các ngày còn trống: {remaining}."
+                    : $"Ngày {label} đã qua. Các ngày còn trống: {remaining}.";
             else if (day > clock.VietnamToday.AddDays(13))
                 message = "Trợ lý chỉ xem được lịch trong 14 ngày tới. Bạn chọn một ngày bên dưới hoặc đặt lịch trên trang Đặt lịch khám nhé.";
             else
@@ -433,13 +447,22 @@ public sealed class AiBookingWizardService(
         {
             BookingWizardStage.Doctor when PatientChatBookingIntent.WantsAnyDoctor(input) || typed.Earliest && typed.Status == BookingDateStatus.None =>
                 Option(label => label.StartsWith("bac si nao cung duoc", StringComparison.Ordinal)),
-            BookingWizardStage.Specialty when PatientChatBookingIntent.WantsAnyDoctor(input) || PatientChatBookingIntent.WantsAnySpecialty(input) =>
+            BookingWizardStage.Specialty when NamesGeneralCheckup(input) =>
                 Option(label => label.Contains("noi tong quat", StringComparison.Ordinal)),
             BookingWizardStage.Day when typed.Earliest && typed.Status == BookingDateStatus.None => rendered.Options.FirstOrDefault(),
             _ => null
         };
         if (pick is not null && tokens.Read(pick.Token, user, session, "pick") is { } picked)
             return await RenderAsync(picked, user, session, ct);
+        // "Any doctor" before a specialty is chosen never picks one silently: the specialty list is asked again.
+        if (state.Stage == BookingWizardStage.Specialty &&
+            (PatientChatBookingIntent.WantsAnyDoctor(input) || PatientChatBookingIntent.WantsAnySpecialty(input)))
+        {
+            rendered.Message = "Bạn chưa chọn chuyên khoa nên trợ lý chưa chọn bác sĩ. Bạn chọn chuyên khoa bên dưới (chưa rõ thì chọn Nội tổng quát), " +
+                "sau đó có thể chọn \"Bác sĩ nào cũng được\".";
+            rendered.AssistantMode = "Clarifying";
+            return rendered;
+        }
         var onlyPart = typed.Part != BookingDayPart.None && typed.Status == BookingDateStatus.None && typed.Time is null &&
             state.Stage is BookingWizardStage.Specialty or BookingWizardStage.Doctor or BookingWizardStage.Day;
         if (!onlyPart) return null;
@@ -447,6 +470,29 @@ public sealed class AiBookingWizardService(
         if (withPart.ErrorCode is null && state.Stage != BookingWizardStage.Day)
             withPart.Message = $"Đã ghi nhận bạn muốn khám {AiBookingWizardPreference.Label(typed.Part)}. {withPart.Message}";
         return withPart;
+    }
+
+    private static bool NamesGeneralCheckup(string input) =>
+        Regex.IsMatch(AiTextNormalizer.NormalizeForComparison(input), @"\b(?:kham tong quat|noi tong quat|tong quat)\b") &&
+        !PatientChatBookingIntent.WantsAnyDoctor(input);
+
+    // A specialty named anywhere in the typed sentence ("đặt lịch khám da liễu thứ 6 tuần sau"). A one-word name
+    // ("nhi", "mắt") counts only after "khám"/"khoa", since unaccented it is also an everyday word.
+    private async Task<BookingWizardSelection?> SpecialtyInTextAsync(string? typed, BookingWizardSelection fresh)
+    {
+        if (string.IsNullOrWhiteSpace(typed)) return null;
+        var text = $" {NormalizeHint(typed)} ";
+        var matches = (await specialties.GetSpecialtiesAsync()).Where(x => x.AiEnabled).OrderBy(x => x.Id).Take(MaxListedOptions)
+            .Where(specialty =>
+            {
+                var name = NormalizeHint(specialty.SpecialtyName);
+                var core = string.Join(' ', name.Split(' ').Where(word => word != "khoa"));
+                if (core.Length == 0) return false;
+                return core.Contains(' ')
+                    ? text.Contains($" {name} ", StringComparison.Ordinal) || text.Contains($" {core} ", StringComparison.Ordinal)
+                    : Regex.IsMatch(text, $@"\b(?:kham|khoa|chuyen khoa) (?:{Regex.Escape(core)}|{Regex.Escape(name)})\b");
+            }).ToList();
+        return matches.Count == 1 ? fresh with { Stage = BookingWizardStage.Doctor, SpecialtyId = matches[0].Id } : null;
     }
 
     internal static DateOnly? ParseDay(string text, DateOnly today, bool includeTodayForWeekday = false)
@@ -511,13 +557,14 @@ public sealed class AiBookingWizardService(
         return new TimeOnly(hour, minute);
     }
 
-    private static AiBookingWizardResponseDto SafetyResponse(AiSafetyGuardResult guard)
+    // Carries the /ai/chat safety reply as is, so the client closes the wizard and shows it exactly like chat does.
+    private static AiBookingWizardResponseDto SafetyResponse(AiChatResponseDto reply)
     {
-        var emergency = Error(guard.IsEmergency ? "EMERGENCY" : "SELF_HARM_RISK", AiSafetyGuard.PatientEmergencyMessage(guard));
+        var emergency = Error(reply.Urgency == "EMERGENCY" ? "EMERGENCY" : "SELF_HARM_RISK", reply.Message);
         emergency.Step = "stopped";
         emergency.AssistantMode = "SafetyBlocked";
-        if (guard.IsEmergency || guard.IsSelfHarm)
-            emergency.Actions.Add(new AiActionDto { Id = "act-emergency-115", Type = AiActionTypes.CallEmergency, Label = "Gọi cấp cứu 115", Style = "danger", Payload = new() { TargetUrl = "tel:115" } });
+        emergency.Actions.AddRange(reply.Actions);
+        emergency.PatientSafety = reply;
         return emergency;
     }
 
