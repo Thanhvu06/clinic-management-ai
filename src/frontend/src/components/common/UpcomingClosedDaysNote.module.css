@@ -10,14 +10,20 @@
 
 .inline {
     display: inline-flex;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--cc-space-xxs);
     font-size: var(--cc-text-small);
     color: var(--cc-color-warning-text);
     font-weight: 500;
+    line-height: 1.4;
 }
 
 .icon {
     flex-shrink: 0;
     margin-top: 2px;
+}
+
+.inlineIcon {
+    flex-shrink: 0;
+    margin-top: 3px;
 }

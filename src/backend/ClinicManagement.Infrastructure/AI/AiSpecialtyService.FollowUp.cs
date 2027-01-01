@@ -66,7 +66,8 @@ public partial class AiSpecialtyService
     {
         if (!AcceptsFollowUp(request) || NoShowPolicyAnswer.IsLockQuestion(message)) return null;
         var version = ResolveDraftVersion(request.DraftVersion, hasSubstantiveChanges: false);
-        if (PatientChatScope.AsksClinicOpeningHours(message))
+        if (PatientChatScope.AsksClinicOpeningHours(message) &&
+            !IsNgayMaiHotlineQuestion(AiTextNormalizer.NormalizeForComparison(message)))
             return await HandleFacilityInquiryAsync(request, message, version, ct);
         var state = await VisibleFollowUpAsync(request, ct);
         if (state is null) return null;

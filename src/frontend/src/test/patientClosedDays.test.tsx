@@ -8,6 +8,7 @@ import { BookAppointment } from '../pages/patient/BookAppointment';
 import { PublicLanding } from '../pages/public/PublicLanding';
 import { LocationsList } from '../pages/public/LocationsList';
 import { ClinicContact } from '../pages/assistant/ClinicContact';
+import { formatUpcomingClosedDays } from '../components/common/UpcomingClosedDaysNote';
 
 vi.mock('../api/axiosClient', () => ({
     default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() },
@@ -144,5 +145,39 @@ describe('Patient closed-days UI', () => {
         render(<ClinicContact />);
         await screen.findByText(sampleLocation.name);
         expect(screen.queryByText(/Ngày nghỉ sắp tới/)).not.toBeInTheDocument();
+    });
+
+    it('groups consecutive closed days with the same reason and summarizes more than 2 items', async () => {
+        const sevenDays = [
+            '2027-02-06', '2027-02-07', '2027-02-08', '2027-02-09', '2027-02-10', '2027-02-11', '2027-02-12',
+        ].map(closedDate => ({ closedDate, reason: 'Nghỉ Tết' }));
+
+        expect(formatUpcomingClosedDays(sevenDays)).toBe('06/02 – 12/02/2027 (Nghỉ Tết)');
+
+        expect(formatUpcomingClosedDays([
+            { closedDate: '2026-12-31', reason: 'Nghỉ Tết Dương lịch' },
+            { closedDate: '2027-01-01', reason: 'Nghỉ Tết Dương lịch' },
+        ])).toBe('31/12/2026 – 01/01/2027 (Nghỉ Tết Dương lịch)');
+
+        expect(formatUpcomingClosedDays([
+            { closedDate: '2027-01-01', reason: 'Tết Dương lịch' },
+            { closedDate: '2027-01-02', reason: 'Nghỉ bù' },
+        ])).toBe('01/01/2027 (Tết Dương lịch), 02/01/2027 (Nghỉ bù)');
+
+        expect(formatUpcomingClosedDays([
+            { closedDate: '2027-01-01', reason: 'Tết Dương lịch' },
+            ...sevenDays,
+            { closedDate: '2027-04-30', reason: 'Giải phóng miền Nam' },
+            { closedDate: '2027-05-01', reason: 'Quốc tế Lao động' },
+        ])).toBe('01/01/2027 (Tết Dương lịch), 06/02 – 12/02/2027 (Nghỉ Tết) và 2 ngày khác');
+
+        get.mockImplementation(async (url: string) => {
+            if (url === '/locations') return { success: true, data: [{ ...sampleLocation, upcomingClosedDays: sevenDays }] };
+            if (url === '/public/medicines') return { success: true, data: { items: [] } };
+            return { success: true, data: [] };
+        });
+
+        render(<PublicLanding />);
+        expect((await screen.findAllByText(/Ngày nghỉ sắp tới: 06\/02 – 12\/02\/2027 \(Nghỉ Tết\)/)).length).toBeGreaterThan(0);
     });
 });
