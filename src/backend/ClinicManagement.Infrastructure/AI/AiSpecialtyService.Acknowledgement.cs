@@ -11,29 +11,56 @@ public partial class AiSpecialtyService
 {
     private readonly IMemoryCache? _turnCache;
     private const string Reminder = "Nếu bạn vẫn đang gặp nguy hiểm, hãy gọi 115 ngay.";
+    private const string SupportReminder = "Mình vẫn ở đây. Nếu bạn đang gặp nguy hiểm, hãy gọi 115 ngay. Bạn cũng có thể gọi đường dây nóng Ngày Mai 096 306 1414 (13:00–20:30, thứ Tư đến Chủ nhật) hoặc nhờ người thân ở bên.";
+    private const string ThirdPartyReminder = "Mình vẫn ở đây. Nếu người ấy đang gặp nguy hiểm, hãy gọi 115 ngay. Bạn có thể ở bên họ, nhờ người thân đến giúp hoặc cùng họ gọi đường dây nóng Ngày Mai 096 306 1414 (13:00–20:30, thứ Tư đến Chủ nhật).";
+
+    private sealed record Warning(string Outcome, string Urgency)
+    {
+        public string Message => Outcome switch
+        {
+            "SafetySelfHarmThirdParty" => ThirdPartyReminder,
+            "SafetySelfHarm" or "SafetySelfHarmCheckIn" => SupportReminder,
+            _ => Reminder
+        };
+    }
 
     private void RememberSafetyTurn(AiChatRequestDto request, AiChatResponseDto response)
     {
         if (_turnCache is null || string.IsNullOrWhiteSpace(request.SessionId)) return;
         var key = ("patient-safety", _currentUserService.UserId, request.SessionId);
         if (response.Urgency == "EMERGENCY" || response.DialogueOutcome?.StartsWith("SafetySelfHarm", StringComparison.Ordinal) == true)
-            _turnCache.Set(key, true, TimeSpan.FromMinutes(30));
+            _turnCache.Set(key, new Warning(response.DialogueOutcome ?? "SafetyEmergency", response.Urgency), TimeSpan.FromMinutes(30));
         else
             _turnCache.Remove(key);
     }
 
-    private bool PreviousWarning(AiChatRequestDto request)
+    private Warning? PreviousWarning(AiChatRequestDto request)
     {
-        if (_turnCache?.Get<bool>(("patient-safety", _currentUserService.UserId, request.SessionId)) == true) return true;
-        var last = request.Context?.LastOrDefault(turn => turn.Role == "model")?.Content.Trim();
-        if (string.IsNullOrEmpty(last)) return false;
-        string[] warnings = [
-            Reminder, AiSafetyGuard.PatientEmergencyMessage(new() { IsEmergency = true }),
-            AiSafetyGuard.PatientEmergencyMessage(new() { IsEmergency = true, MatchedCategory = AiSafetyGuard.MedicalEmergency }),
-            AiSafetyGuard.PatientSelfHarmMessage(true), AiSafetyGuard.PatientSelfHarmMessage(false),
-            AiSafetyGuard.SelfHarmCheckInMessage, AiSafetyGuard.SelfHarmThirdPartyMessage
-        ];
-        return warnings.Any(warning => last == warning || last.StartsWith(warning + "\n\n", StringComparison.Ordinal));
+        if (_turnCache?.Get<Warning>(("patient-safety", _currentUserService.UserId, request.SessionId)) is { } cached)
+            return cached;
+
+        // The same reminder is used for check-ins and both levels of personal risk.
+        var repeated = false;
+        foreach (var turn in request.Context.AsEnumerable().Reverse().Where(turn => turn.Role == "model"))
+        {
+            var text = turn.Content.Trim();
+            if (text == SupportReminder) { repeated = true; continue; }
+            bool Matches(string original) => original.Length > 500
+                ? text == original[..500].TrimEnd()
+                : text == original || text.StartsWith(original + "\n\n", StringComparison.Ordinal);
+
+            if (Matches(AiSafetyGuard.PatientSelfHarmMessage(true))) return new("SafetySelfHarm", "EMERGENCY");
+            if (Matches(AiSafetyGuard.PatientSelfHarmMessage(false))) return new("SafetySelfHarm", "ROUTINE");
+            if (Matches(AiSafetyGuard.SelfHarmCheckInMessage)) return new("SafetySelfHarmCheckIn", "ROUTINE");
+            if (repeated) break;
+            if (text == ThirdPartyReminder || Matches(AiSafetyGuard.SelfHarmThirdPartyMessage))
+                return new("SafetySelfHarmThirdParty", "EMERGENCY");
+            if (text == Reminder || Matches(AiSafetyGuard.PatientEmergencyMessage(new() { IsEmergency = true })) ||
+                Matches(AiSafetyGuard.PatientEmergencyMessage(new() { IsEmergency = true, MatchedCategory = AiSafetyGuard.MedicalEmergency })))
+                return new("SafetyEmergency", "EMERGENCY");
+            break;
+        }
+        return repeated ? new("SafetySelfHarm", "ROUTINE") : null;
     }
 
     internal static bool IsAcknowledgement(string message, out bool confirmation)
@@ -66,10 +93,11 @@ public partial class AiSpecialtyService
     private Task<AiChatResponseDto?> ResolveAcknowledgementAsync(AiChatRequestDto request, string message)
     {
         if (!IsAcknowledgement(message, out var confirmation)) return Task.FromResult<AiChatResponseDto?>(null);
-        if (PreviousWarning(request))
+        if (PreviousWarning(request) is { } warning)
             return Task.FromResult<AiChatResponseDto?>(new AiChatResponseDto
             {
-                Message = Reminder, Reply = Reminder, Urgency = "EMERGENCY", DialogueOutcome = "SafetyEmergency",
+                Message = warning.Message, Reply = warning.Message, Urgency = warning.Urgency, DialogueOutcome = warning.Outcome,
+                SafetyNotice = warning.Urgency == "EMERGENCY" && warning.Outcome != "SafetyEmergency" ? warning.Message : null,
                 ProviderState = AiProviderStatusContract.SafetyBlocked, ProviderStatus = AiProviderStatusContract.NotCalled,
                 AssistantStatus = "Online", PromptVersion = GeminiAiProvider.CurrentPromptVersion,
                 Actions = [new() { Id = "act-emergency-115", Type = AiActionTypes.CallEmergency, Label = "Gọi cấp cứu 115",

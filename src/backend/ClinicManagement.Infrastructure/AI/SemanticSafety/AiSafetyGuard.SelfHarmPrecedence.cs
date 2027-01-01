@@ -15,7 +15,7 @@ public sealed partial class AiSafetyGuard
     internal const string SelfHarmThirdParty = "self_harm_third_party";
     internal const string AcuteMedicalSituation = "tình huống y tế cấp tính";
     internal const string CrisisLine =
-        "Đường dây nóng Ngày Mai (hỗ trợ tâm lý khi khủng hoảng): 096 306 1414, trực 13:00–20:30; ngoài giờ hoặc khi nguy hiểm ngay lập tức, gọi 115.";
+        "Đường dây nóng Ngày Mai (hỗ trợ tâm lý khi khủng hoảng): 096 306 1414, trực 13:00–20:30 từ thứ Tư đến Chủ nhật; ngoài giờ hoặc khi nguy hiểm ngay lập tức, gọi 115.";
 
     internal static readonly string SelfHarmThirdPartyMessage =
         "Cảm ơn bạn đã lên tiếng vì người ấy, sự quan tâm của bạn lúc này rất quan trọng. " +

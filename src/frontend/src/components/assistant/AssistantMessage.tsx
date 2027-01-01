@@ -52,7 +52,7 @@ export function AssistantMessage({ message: msg, latest, safety, arrived, review
     const busy = loading || submittingBooking || executingActionId !== null;
     const notUnderstood = isNotUnderstood(msg);
     const emergency = msg.urgency === 'EMERGENCY';
-    const support = latest && !emergency && isPatientSafetyReply(msg);
+    const support = !emergency && isPatientSafetyReply(msg);
     const actions = support ? msg.actions?.filter(action => action.type === 'StartBooking') : msg.actions;
     const hideBooking = safety || isPatientSafetyReply(msg) || (msg.isError && !notUnderstood);
     const pendingTool = msg.toolResults?.some(result => result.status === 'pending_confirmation');
@@ -70,7 +70,7 @@ export function AssistantMessage({ message: msg, latest, safety, arrived, review
             {msg.role === 'model' && <MedicalChatWidgetSources message={msg} />}
             {emergency && (!safety || latest) && <div className={styles.cardContainer}><EmergencyCard cardRef={emergencyRef}>{isAdditionalCopy(safetyNotice, msg.content) && safetyNotice}</EmergencyCard></div>}
 
-            {support && <div className={styles.actionChoices}><EmergencyCall /></div>}
+            {support && (!safety || latest) && <div className={styles.actionChoices}><EmergencyCall /></div>}
             {listed && <GroundedToolData result={listed} />}
             {!notUnderstood && msg.toolResults?.map((result, index) => result.status === 'completed' || patientActionPreviewLabel(result) && result.status !== 'pending_confirmation' ? null
                 : result.status === 'failed' ? <p key={index} className={styles.toolError}>{aiToolErrorMessage(result.error?.code, result.error?.message)}</p>
@@ -116,7 +116,7 @@ export function AssistantMessage({ message: msg, latest, safety, arrived, review
                 </div>;
             })}
 
-            {!msg.bookingResult && !pendingTool && actions && actions.length > 0 && (!hideBooking || support) && <BookingActionChoices actions={actions} latest={latest} isStale={isStale} renderAction={action => {
+            {!msg.bookingResult && !pendingTool && actions && actions.length > 0 && (!hideBooking || (support && latest)) && <BookingActionChoices actions={actions} latest={latest} isStale={isStale} renderAction={action => {
                 const Icon = actionIcons[action.type];
                 const stale = isStale(action);
                 const tone = action.style === 'danger' ? styles.btnDanger : action.style === 'primary' ? styles.btnPrimary : styles.btnSecondary;
