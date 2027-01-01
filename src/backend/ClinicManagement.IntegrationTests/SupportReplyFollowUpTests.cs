@@ -1,12 +1,35 @@
 using System.Net.Http.Json;
 using ClinicManagement.Application.AI.DTOs;
+using ClinicManagement.Application.AI.Interfaces;
 using ClinicManagement.Application.Common.Models;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace ClinicManagement.IntegrationTests;
 
 [Collection(AiPhase12AcceptanceCollection.Name)]
 public sealed class SupportReplyFollowUpTests(CustomWebApplicationFactory factory) : IntegrationTestBase(factory)
 {
+    [Fact]
+    public async Task Null_context_allows_acknowledgement_and_preserves_the_cached_warning()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IAiSpecialtyService>();
+        var session = $"sess_{Guid.NewGuid():N}";
+        Task<AiChatResponseDto> Chat(string message) =>
+            service.ChatAsync(new AiChatRequestDto { Message = message, SessionId = session, Context = null! });
+
+        var neutral = await Chat("ok");
+        Assert.Equal("AcknowledgementResolved", neutral.DialogueOutcome);
+        Assert.Empty(neutral.Actions);
+
+        var warning = await Chat("Tôi không muốn sống nữa");
+        var reminder = await Chat("ok");
+        Assert.Equal("SafetySelfHarm", warning.DialogueOutcome);
+        Assert.Equal(warning.DialogueOutcome, reminder.DialogueOutcome);
+        Assert.Equal("ROUTINE", reminder.Urgency);
+        Assert.Equal("tel:115", Assert.Single(reminder.Actions).Payload.TargetUrl);
+    }
+
     public static TheoryData<string, string, string, string, bool> Cases()
     {
         var cases = new TheoryData<string, string, string, string, bool>();

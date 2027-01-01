@@ -38,6 +38,7 @@ public partial class AiSpecialtyService
     {
         if (_turnCache?.Get<Warning>(("patient-safety", _currentUserService.UserId, request.SessionId)) is { } cached)
             return cached;
+        if (request.Context is null) return null;
 
         // The same reminder is used for check-ins and both levels of personal risk.
         var repeated = false;
