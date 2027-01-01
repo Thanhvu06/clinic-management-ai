@@ -50,7 +50,7 @@ public class AdminWorkScheduleController : ControllerBase
     [HttpPost("work-schedules/{scheduleId}/generate-slots")]
     public async Task<IActionResult> GenerateSlots(long scheduleId)
     {
-        await _scheduleService.GenerateSlotsAsync(scheduleId);
-        return Ok(ApiResponse.Ok("Sinh slot thành công."));
+        var result = await _scheduleService.GenerateSlotsAsync(scheduleId);
+        return Ok(ApiResponse<GenerateSlotsResultDto>.Ok(result, result.Message));
     }
 }

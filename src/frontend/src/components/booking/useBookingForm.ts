@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import axiosClient from '../../api/axiosClient';
+import { closedDaysApi } from '../../api/closedDaysApi';
 import { useChatContext } from '../../contexts/ChatContext';
 import { isValidBookingReason, normalizeBookingReason } from '../../hooks/useAiBookingFlow';
 import { vietnamDate } from '../../pages/public/landing/slotHelpers';
@@ -46,6 +47,17 @@ type LoadState = 'idle' | 'loading' | 'ready' | 'error';
 
 const clock = (value?: string) => (value ?? '').slice(0, 5);
 
+const addDaysIso = (iso: string, days: number): string => {
+    const [year, month, day] = iso.slice(0, 10).split('-').map(Number);
+    const d = new Date(Date.UTC(year, month - 1, day + days));
+    return d.toISOString().slice(0, 10);
+};
+
+const closedDayMessage = (date: string, reason: string) =>
+    `Phòng khám nghỉ ngày ${formatDateOnly(date)} (${reason}). Bạn vui lòng chọn ngày khác.`;
+
+const isSundayIso = (iso: string) => new Date(`${iso}T00:00:00Z`).getUTCDay() === 0;
+
 export function useBookingForm({ request, revisitRequestId = null, onBooked }: {
     request: BookingFormRequest | null; revisitRequestId?: number | null; onBooked?: (appointment: BookedAppointment) => void;
 }) {
@@ -76,7 +88,28 @@ export function useBookingForm({ request, revisitRequestId = null, onBooked }: {
     const [windowIndex, setWindowIndex] = useState(() => windowIndexFor(today, activeDraft?.slotDate));
     const [dayPart, setDayPart] = useState<BookingDayPart | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
+    const [closedDayNotice, setClosedDayNotice] = useState<string | null>(null);
+    const [pickedDate, setPickedDate] = useState('');
     const [booked, setBooked] = useState<BookedAppointment | null>(null);
+
+    const closedDaysPromiseRef = useRef<Promise<Map<string, string>> | null>(null);
+    const ensureClosedDays = useCallback((): Promise<Map<string, string>> => {
+        if (!closedDaysPromiseRef.current) {
+            closedDaysPromiseRef.current = closedDaysApi
+                .getPublicClosedDays({ fromDate: today, toDate: addDaysIso(today, 180) })
+                .then(res => {
+                    const map = new Map<string, string>();
+                    if (res?.success && Array.isArray(res.data)) {
+                        for (const item of res.data) {
+                            if (item?.closedDate) map.set(item.closedDate.slice(0, 10), item.reason);
+                        }
+                    }
+                    return map;
+                })
+                .catch(() => new Map<string, string>());
+        }
+        return closedDaysPromiseRef.current;
+    }, [today]);
 
     // Read by the availability loader after its request returns, when the selection may have moved on.
     const latest = useRef({ specialtyId, slotDate, slotId, slots: [] as BookingSlot[], chatDraft: false });
@@ -111,7 +144,7 @@ export function useBookingForm({ request, revisitRequestId = null, onBooked }: {
 
     const resetSelection = useCallback(() => {
         setPageSpecialtyId(''); setPageDoctorId(''); setPageSlotDate(''); setPageSlotId(''); setPageReason('');
-        setAssignedDoctorId(null); setDayPart(null); setNotice(null); setWindowIndex(0);
+        setAssignedDoctorId(null); setDayPart(null); setNotice(null); setClosedDayNotice(null); setPickedDate(''); setWindowIndex(0);
         wanted.current = {};
     }, []);
 
@@ -184,6 +217,8 @@ export function useBookingForm({ request, revisitRequestId = null, onBooked }: {
             const sameSpecialty = !target || target.id === latest.current.specialtyId;
             wanted.current = { slotId: request.slotId, date: request.pastDate ?? request.slotDate, part: request.dayPart, doctorName: request.doctorName, mention: mentionsDoctor ? request.mention : undefined };
             setNotice(null);
+            setClosedDayNotice(null);
+            setPickedDate(request.slotDate ?? '');
             setDayPart(request.dayPart ?? null);
             setAssignedDoctorId(null);
             if (request.slotDate) setWindowIndex(windowIndexFor(today, request.slotDate));
@@ -260,9 +295,9 @@ export function useBookingForm({ request, revisitRequestId = null, onBooked }: {
         }, true);
     }, [patch]);
 
-    const settle = useRef<(items: BookingSlot[], previous: BookingSlot[]) => void>(() => {});
+    const settle = useRef<(items: BookingSlot[], previous: BookingSlot[], closedMap: Map<string, string>) => void>(() => {});
     useLayoutEffect(() => {
-        settle.current = (items, previous) => {
+        settle.current = (items, previous, closedMap) => {
             const { slotDate: date, slotId: current } = latest.current;
             const request = wanted.current;
             wanted.current = { doctorName: request.doctorName, mention: request.mention };
@@ -271,6 +306,13 @@ export function useBookingForm({ request, revisitRequestId = null, onBooked }: {
             if (request.slotId) {
                 const slot = items.find(item => item.slotId === request.slotId);
                 if (slot) { applySlot(slot, anyDoctor, doctorOf(slot)); return; }
+                const closedForSlot = request.date ? closedMap.get(request.date) : undefined;
+                if (closedForSlot && request.date) {
+                    setClosedDayNotice(closedDayMessage(request.date, closedForSlot));
+                    setNotice(null);
+                    patch({ slotDate: undefined });
+                    return;
+                }
                 setNotice('Giờ bạn chọn vừa có người đặt. Bạn chọn giờ khác bên dưới.');
             }
             if (current) {
@@ -291,7 +333,14 @@ export function useBookingForm({ request, revisitRequestId = null, onBooked }: {
                 return;
             }
             if (request.date) {
-                setNotice(`Ngày ${formatDateOnly(request.date)} ${request.date < today ? 'đã qua' : 'không còn chỗ'}. Bạn chọn một ngày còn trống bên dưới.`);
+                const closedReason = closedMap.get(request.date);
+                if (closedReason) {
+                    setClosedDayNotice(closedDayMessage(request.date, closedReason));
+                    setNotice(null);
+                } else {
+                    setClosedDayNotice(null);
+                    setNotice(`Ngày ${formatDateOnly(request.date)} ${request.date < today ? 'đã qua' : 'không còn chỗ'}. Bạn chọn một ngày còn trống bên dưới.`);
+                }
                 patch({ slotDate: undefined });
                 return;
             }
@@ -303,19 +352,22 @@ export function useBookingForm({ request, revisitRequestId = null, onBooked }: {
         if (!slotsKey || !specialtyId) return;
         let active = true;
         const previous = latest.current.slots;
-        loadBookingWindow(doctorKey.split(',').map(Number), Number(specialtyId), today, windowIndex).then(items => {
+        Promise.all([
+            loadBookingWindow(doctorKey.split(',').map(Number), Number(specialtyId), today, windowIndex),
+            ensureClosedDays(),
+        ]).then(([items, closedMap]) => {
             if (!active) return;
             setSlots({ key: slotsKey, items });
             setFailedSlotsKey(null);
-            settle.current(items, previous);
+            settle.current(items, previous, closedMap);
         }).catch(() => { if (active) setFailedSlotsKey(slotsKey); });
         return () => { active = false; };
-    }, [doctorKey, slotsKey, specialtyId, today, windowIndex]);
+    }, [doctorKey, ensureClosedDays, slotsKey, specialtyId, today, windowIndex]);
 
     const selectSpecialty = (id: number) => {
         if (id === specialtyId) return;
         const specialty = specialties.find(item => item.id === id);
-        clearFeedback(); setNotice(null); setWindowIndex(windowIndexFor(today, slotDate));
+        clearFeedback(); setNotice(null); setClosedDayNotice(null); setWindowIndex(windowIndexFor(today, slotDate));
         wanted.current = { date: wanted.current.date, part: wanted.current.part };
         const wasAny = anyDoctor;
         setAssignedDoctorId(null);
@@ -323,7 +375,7 @@ export function useBookingForm({ request, revisitRequestId = null, onBooked }: {
     };
 
     const selectDoctor = (id: number | null) => {
-        clearFeedback(); setNotice(null);
+        clearFeedback(); setNotice(null); setClosedDayNotice(null);
         if (id === null) {
             if (slotId && doctorId) setAssignedDoctorId(Number(doctorId));
             else patch({ doctorId: undefined, doctorName: undefined });
@@ -336,13 +388,55 @@ export function useBookingForm({ request, revisitRequestId = null, onBooked }: {
 
     const selectDay = (day: string) => {
         if (day === slotDate) return;
-        clearFeedback(); setNotice(null);
+        clearFeedback(); setNotice(null); setClosedDayNotice(null); setPickedDate(day);
         clearSlot();
         patch({ slotDate: day });
     };
 
+    const selectSpecificDate = async (date: string) => {
+        setPickedDate(date);
+        if (!date) {
+            setClosedDayNotice(null);
+            setNotice(null);
+            return;
+        }
+        clearFeedback();
+        clearSlot();
+        const closedMap = await ensureClosedDays();
+        const closedReason = closedMap.get(date);
+        if (closedReason) {
+            setClosedDayNotice(closedDayMessage(date, closedReason));
+            setNotice(null);
+            patch({ slotDate: undefined });
+            return;
+        }
+        setClosedDayNotice(null);
+        if (date < today) {
+            setNotice(`Ngày ${formatDateOnly(date)} đã qua. Bạn chọn một ngày còn trống bên dưới.`);
+            patch({ slotDate: undefined });
+            return;
+        }
+        const days = availableDays(slotItems);
+        if (days.includes(date)) {
+            setNotice(null);
+            patch({ slotDate: date });
+            return;
+        }
+        const targetWindow = windowIndexFor(today, date);
+        if (targetWindow !== windowIndex) {
+            wanted.current = { ...wanted.current, date };
+            setNotice(null);
+            setWindowIndex(targetWindow);
+            return;
+        }
+        setNotice(isSundayIso(date)
+            ? `Phòng khám nghỉ vào Chủ nhật (${formatDateOnly(date)}). Bạn vui lòng chọn ngày khác.`
+            : `Ngày ${formatDateOnly(date)} không còn chỗ. Bạn chọn một ngày còn trống bên dưới.`);
+        patch({ slotDate: undefined });
+    };
+
     const selectSlot = (slot: BookingSlot) => {
-        clearFeedback(); setNotice(null);
+        clearFeedback(); setNotice(null); setClosedDayNotice(null);
         applySlot(slot, anyDoctor, doctorItems.find(item => item.id === slot.doctorId));
     };
 
@@ -355,7 +449,7 @@ export function useBookingForm({ request, revisitRequestId = null, onBooked }: {
 
     return {
         ...submission,
-        booked, notice, today,
+        booked, notice, closedDayNotice, pickedDate, selectSpecificDate, today,
         specialties, specialtiesState, specialtyId, specialtyName, selectSpecialty,
         doctors: doctorItems, doctorsState, doctorId, doctorName: slotId || !anyDoctor ? doctorName : undefined, anyDoctor, selectDoctor,
         days: availableDays(slotItems), slots: slotItems, slotsState, slotDate, slotId, selectedSlot, selectDay, selectSlot,

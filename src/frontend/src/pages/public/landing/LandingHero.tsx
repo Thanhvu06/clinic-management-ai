@@ -2,6 +2,7 @@ import { ClipboardList, Clock3, MapPin, MessageCircle, PackageCheck, Phone, Pill
 import { Link } from 'react-router-dom';
 import { ChatConsultationLink } from '../../../components/chat/ChatConsultationLink';
 import { LinkButton } from '../../../components/common/LinkButton';
+import { UpcomingClosedDaysNote } from '../../../components/common/UpcomingClosedDaysNote';
 import type { ClinicLocationDto } from '../../../types';
 import { EarliestSlots } from './EarliestSlots';
 import { LandingSearch } from './LandingSearch';
@@ -13,12 +14,14 @@ export function LandingHero({ location, specialties, doctors, healthPackages, lo
     location?: ClinicLocationDto; specialties: LandingSpecialty[]; doctors: LandingDoctor[];
     healthPackages: LandingPackage[]; loading: boolean; onLookup: () => void;
 }) {
+    const closedDays = location?.upcomingClosedDays ?? [];
     return <>
         {location && (location.phone || location.openingHours || location.address) && <div className={styles.infoStrip}>
             <div className={`${shared.container} ${styles.infoContent}`}>
-                {location.phone && <a href={`tel:${location.phone.replace(/\s+/g, '')}`}><Phone size={14} aria-hidden="true" />{location.phone}</a>}
+                {location.phone && <a className={styles.phone} href={`tel:${location.phone.replace(/\s+/g, '')}`}><Phone size={14} aria-hidden="true" />{location.phone}</a>}
                 {location.openingHours && <span className={styles.hours}><Clock3 size={14} aria-hidden="true" />{location.openingHours}</span>}
-                {location.address && <span className={styles.address}><MapPin size={14} aria-hidden="true" />{location.address}</span>}
+                {location.address && <span className={styles.address}><MapPin size={14} aria-hidden="true" /><span className={styles.addressText}>{location.address}</span></span>}
+                {closedDays.length > 0 && <div className={styles.closedNotice}><UpcomingClosedDaysNote days={closedDays} variant="inline" /></div>}
             </div>
         </div>}
         <section className={styles.hero} aria-labelledby="landing-title">

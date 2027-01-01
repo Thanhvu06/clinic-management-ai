@@ -24,6 +24,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     public DbSet<Patient> Patients { get; set; } = null!;
     public DbSet<DoctorWorkSchedule> DoctorWorkSchedules { get; set; } = null!;
     public DbSet<DoctorLeaveRequest> DoctorLeaveRequests { get; set; } = null!;
+    public DbSet<ClinicClosedDay> ClinicClosedDays { get; set; } = null!;
     public DbSet<AppointmentSlot> AppointmentSlots { get; set; } = null!;
     public DbSet<Appointment> Appointments { get; set; } = null!;
     public DbSet<AppointmentHistory> AppointmentHistories { get; set; } = null!;

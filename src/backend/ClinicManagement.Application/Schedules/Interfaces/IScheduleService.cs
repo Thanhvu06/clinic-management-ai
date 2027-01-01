@@ -8,5 +8,5 @@ public interface IScheduleService
     Task<WorkScheduleDto> CreateWorkScheduleAsync(long doctorId, CreateWorkScheduleRequest request);
     Task<WorkScheduleDto> UpdateWorkScheduleAsync(long scheduleId, UpdateWorkScheduleRequest request);
     Task UpdateWorkScheduleStatusAsync(long scheduleId, UpdateWorkScheduleStatusRequest request);
-    Task GenerateSlotsAsync(long scheduleId);
+    Task<GenerateSlotsResultDto> GenerateSlotsAsync(long scheduleId);
 }

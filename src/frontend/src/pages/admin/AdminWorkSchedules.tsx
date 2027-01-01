@@ -8,6 +8,7 @@ import { Alert, Button, Form, Input, Modal, Select, Space, Tag, Typography } fro
 import { PageHeader, FilterBar, DataTable, EmptyState, LoadingState, InlineError } from '../../components/common';
 import styles from './AdminWorkSchedules.module.css';
 import { useDialog } from '../../contexts/DialogContext';
+import { AdminClosedDaysSection } from './AdminClosedDaysSection';
 
 interface WorkSchedule {
     id: number;
@@ -34,6 +35,7 @@ export const AdminWorkSchedules: React.FC = () => {
     const [loadError, setLoadError] = useState('');
     const [doctorsError, setDoctorsError] = useState('');
     const [doctorsLoading, setDoctorsLoading] = useState(true);
+    const [closedDaysReload, setClosedDaysReload] = useState(0);
 
     // Modal
     const [modal, setModal] = useState<{ isOpen: boolean, isEdit: boolean, data: Partial<WorkSchedule> }>({ isOpen: false, isEdit: false, data: {} });
@@ -157,7 +159,8 @@ export const AdminWorkSchedules: React.FC = () => {
             try {
                 const res = await axiosClient.post<any, ApiResponse<any>>(`/admin/work-schedules/${id}/generate-slots`, {});
                 if (res.success) {
-                    showAlert('Sinh slot thành công.', 'Thành công', 'success');
+                    const skipped = Array.isArray(res.data?.skippedClosedDates) && res.data.skippedClosedDates.length > 0;
+                    showAlert(res.message || 'Sinh slot thành công.', skipped ? 'Thông báo' : 'Thành công', skipped ? 'warning' : 'success');
                     fetchSchedules();
                 }
             } catch (error: any) {
@@ -198,7 +201,7 @@ export const AdminWorkSchedules: React.FC = () => {
                     onChange={value => { setSelectedDoctorId(value ?? ''); setLoadError(''); setSchedules([]); }}
                     options={doctors.map(doctor => ({ value: doctor.id, label: doctor.fullName }))} />
             </FilterBar>
-            {doctorsLoading ? <LoadingState /> : doctorsError ? <InlineError message={doctorsError} onRetry={fetchDoctors} />
+            {doctorsLoading ? <LoadingState /> : doctorsError ? <InlineError message={doctorsError} onRetry={() => { void fetchDoctors(); setClosedDaysReload(v => v + 1); }} />
                 : !selectedDoctorId ? <EmptyState title="Chưa chọn bác sĩ" description="Chọn một bác sĩ để xem lịch làm việc." />
                 : loading ? <LoadingState message="Đang tải lịch làm việc..." />
                 : loadError ? <InlineError message={loadError} onRetry={fetchSchedules} />
@@ -219,6 +222,7 @@ export const AdminWorkSchedules: React.FC = () => {
                         ]} />
                     </div>
                 </>}
+            <AdminClosedDaysSection suppressError={Boolean(doctorsError)} reloadSignal={closedDaysReload} />
             <Modal title={modal.isEdit ? 'Cập nhật lịch làm việc' : 'Thêm lịch làm việc'} open={modal.isOpen} onCancel={closeModal}
                 footer={null} destroyOnHidden mask={{ closable: !formLoading }} closable={!formLoading} keyboard={!formLoading}>
                 {formError && <Alert className={styles.scheduleFormError} type="error" title={formError} showIcon />}

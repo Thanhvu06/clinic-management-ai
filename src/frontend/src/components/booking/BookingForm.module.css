@@ -17,6 +17,9 @@
 .timeGroup > small { font-size: var(--cc-text-small); color: var(--cc-color-text-secondary); }
 .links { display: flex; flex-wrap: wrap; gap: 0 var(--cc-space-md); }
 .links:empty { display: none; }
+.specificDateRow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cc-space-xs); margin-top: var(--cc-space-xxs); }
+.specificDateLabel { font-size: var(--cc-text-small); color: var(--cc-color-text-secondary); }
+.specificDateInput { width: 176px; max-width: 100%; }
 .links button, .more { height: auto; min-height: 32px; padding: 0; align-self: flex-start; font-weight: 600; }
 .hint, .empty { margin: 0; padding: 11px 0; font-size: var(--cc-text-small); color: var(--cc-color-text-secondary); }
 .empty { font-size: var(--cc-text-body); color: var(--cc-color-text); }

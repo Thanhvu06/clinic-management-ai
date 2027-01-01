@@ -1,9 +1,12 @@
 .infoStrip { background: var(--cc-color-public-surface); border-bottom: 1px solid var(--cc-color-border); }
-.infoContent { display: flex; align-items: center; gap: var(--cc-space-lg); min-height: 40px; font-size: var(--cc-text-small); color: var(--cc-color-text-secondary); }
-.infoContent a, .infoContent span { display: inline-flex; align-items: center; gap: var(--cc-space-xs); }
-.infoContent a { font-weight: 600; white-space: nowrap; }
+.infoContent { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--cc-space-lg); row-gap: var(--cc-space-xs); min-height: 40px; padding-block: var(--cc-space-xs); font-size: var(--cc-text-small); color: var(--cc-color-text-secondary); }
+.phone, .hours, .address { display: inline-flex; align-items: center; gap: var(--cc-space-xs); white-space: nowrap; }
+.phone { font-weight: 600; flex-shrink: 0; }
+.hours { flex-shrink: 0; }
 .infoContent svg { flex-shrink: 0; }
-.address { margin-left: auto; }
+.address { margin-left: auto; min-width: 0; }
+.addressText { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.closedNotice { flex: 0 0 auto; white-space: nowrap; }
 .hero { background: var(--cc-color-public-bg); }
 .heroTop { position: relative; z-index: 1; display: flex; align-items: center; min-height: 440px; }
 .heroImage { position: absolute; top: 0; right: 0; width: calc(50% - var(--cc-space-lg)); height: 100%; object-fit: cover; object-position: 40% center; }
@@ -29,7 +32,9 @@
     .heroCopy { width: auto; padding: var(--cc-space-lg) 0; }
 }
 @media (max-width: 700px) {
-    .infoContent { justify-content: space-between; gap: var(--cc-space-sm); }
+    .infoContent { justify-content: space-between; column-gap: var(--cc-space-sm); row-gap: var(--cc-space-xs); }
+    .address { margin-left: 0; max-width: 100%; }
+    .closedNotice { flex: 1 0 100%; white-space: normal; padding-top: var(--cc-space-xs); border-top: 1px solid var(--cc-color-border); }
     .heroCopy > p { font-size: 1rem; margin: var(--cc-space-sm) 0 var(--cc-space-md); }
     .quickLinks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--cc-space-sm); padding-block: var(--cc-space-md); }
     .quickLinks > *, .quickLinks > button { min-height: 60px; padding-inline: var(--cc-space-sm); gap: var(--cc-space-xs); }

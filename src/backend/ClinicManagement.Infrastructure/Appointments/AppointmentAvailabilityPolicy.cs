@@ -7,6 +7,7 @@ using ClinicManagement.Application.Appointments.Interfaces;
 using ClinicManagement.Application.Common.Exceptions;
 using ClinicManagement.Application.Common.Interfaces;
 using ClinicManagement.Application.Doctors.DTOs;
+using ClinicManagement.Application.Schedules;
 using ClinicManagement.Domain.Entities;
 using ClinicManagement.Domain.Enums;
 using ClinicManagement.Infrastructure.Persistence;
@@ -117,7 +118,17 @@ public class AppointmentAvailabilityPolicy : IAppointmentAvailabilityPolicy
             return SlotAvailabilityResult.Failure("SPECIALTY_MISMATCH", "Bác sĩ không thuộc chuyên khoa được chọn.");
         }
 
-        // 5. Sunday and past time guards
+        // 5. Clinic closed day, Sunday, and past time guards
+        var closedDay = await _dbContext.ClinicClosedDays
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.ClosedDate == slot.SlotDate, cancellationToken);
+        if (closedDay != null)
+        {
+            return SlotAvailabilityResult.Failure(
+                ClinicClosedDayMessages.ErrorCode,
+                ClinicClosedDayMessages.BookingBlocked(closedDay.ClosedDate, closedDay.Reason));
+        }
+
         if (!_dbContext.OperatingHours.IsOpen(slot.SlotDate))
         {
             return SlotAvailabilityResult.Failure("SUNDAY_CLOSED", "Phòng khám không mở lịch khám vào Chủ nhật.");
@@ -360,6 +371,13 @@ public class AppointmentAvailabilityPolicy : IAppointmentAvailabilityPolicy
             return new List<AvailableSlotDto>();
         }
 
+        var closedDates = await _dbContext.ClinicClosedDays
+            .AsNoTracking()
+            .Where(c => c.ClosedDate >= fromDate && c.ClosedDate <= toDate)
+            .Select(c => c.ClosedDate)
+            .ToListAsync(cancellationToken);
+        var closedDateSet = new HashSet<DateOnly>(closedDates);
+
         // 3. Bulk Query Schedules
         var schedules = await _dbContext.DoctorWorkSchedules
             .AsNoTracking()
@@ -410,6 +428,8 @@ public class AppointmentAvailabilityPolicy : IAppointmentAvailabilityPolicy
         var validSlots = new List<AvailableSlotDto>();
         foreach (var s in slots)
         {
+            if (closedDateSet.Contains(s.SlotDate)) continue;
+
             // Sunday check
             if (!_dbContext.OperatingHours.IsOpen(s.SlotDate)) continue;
 

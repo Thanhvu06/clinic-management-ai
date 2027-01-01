@@ -50,6 +50,17 @@ public partial class AiSpecialtyService
         sb.AppendLine($"- **Hotline/SĐT**: {phone}");
         sb.AppendLine($"- **Email**: {email}");
         sb.AppendLine($"- **Thời gian làm việc**: {await GetOpeningHoursAsync(facility?.Code, cancellationToken)}");
+        var today = _dateTimeProvider.VietnamToday;
+        var upcomingClosed = await _dbContext.ClinicClosedDays.AsNoTracking()
+            .Where(c => c.ClosedDate >= today && c.ClosedDate <= today.AddDays(14))
+            .OrderBy(c => c.ClosedDate)
+            .ToListAsync(cancellationToken);
+        if (upcomingClosed.Count > 0)
+        {
+            var closedSummary = string.Join(", ", upcomingClosed.Select(c =>
+                $"{ClinicManagement.Application.Schedules.ClinicClosedDayMessages.FormatDate(c.ClosedDate)} ({c.Reason})"));
+            sb.AppendLine($"- **Ngày nghỉ sắp tới**: {closedSummary}");
+        }
         if (IsClinicParkingQuestion(cleanMessage))
             sb.AppendLine("- **Gửi xe**: Hệ thống chưa có thông tin đã xác nhận về chỗ gửi xe. Bạn có thể hỏi bàn tiếp đón trước khi đến.");
         response.Message = sb.ToString();

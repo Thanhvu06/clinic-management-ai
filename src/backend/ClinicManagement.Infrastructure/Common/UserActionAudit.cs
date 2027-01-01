@@ -19,6 +19,8 @@ public static class UserActionAudit
     public const string WithdrawLeaveRequest = "WithdrawLeaveRequest";
     public const string ApproveLeaveRequest = "ApproveLeaveRequest";
     public const string RejectLeaveRequest = "RejectLeaveRequest";
+    public const string CreateClinicClosedDay = "CreateClinicClosedDay";
+    public const string DeleteClinicClosedDay = "DeleteClinicClosedDay";
     public const string ChangePassword = "ChangePassword";
     public const string AdminResetPassword = "AdminResetPassword";
 

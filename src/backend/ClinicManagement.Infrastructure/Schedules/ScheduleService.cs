@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using ClinicManagement.Application.Common.Exceptions;
 using ClinicManagement.Application.Common.Interfaces;
+using ClinicManagement.Application.Schedules;
 using ClinicManagement.Application.Schedules.DTOs;
 using ClinicManagement.Application.Schedules.Interfaces;
 using ClinicManagement.Domain.Entities;
@@ -53,6 +54,13 @@ public class ScheduleService : IScheduleService
 
     public async Task<WorkScheduleDto> CreateWorkScheduleAsync(long doctorId, CreateWorkScheduleRequest request)
     {
+        var closedDay = await _dbContext.ClinicClosedDays.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.ClosedDate == request.WorkDate);
+        if (closedDay != null)
+            throw new BusinessException(
+                ClinicClosedDayMessages.ErrorCode,
+                ClinicClosedDayMessages.ScheduleSkipped(closedDay.ClosedDate, closedDay.Reason));
+
         if (!_dbContext.OperatingHours.IsOpen(request.WorkDate))
             throw new BusinessException("SUNDAY_CLOSED", "Phòng khám không làm việc vào Chủ nhật.");
 
@@ -128,6 +136,13 @@ public class ScheduleService : IScheduleService
 
         if (schedule == null)
             throw new NotFoundException("Lịch làm việc không tồn tại.");
+
+        var closedDay = await _dbContext.ClinicClosedDays.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.ClosedDate == request.WorkDate);
+        if (closedDay != null)
+            throw new BusinessException(
+                ClinicClosedDayMessages.ErrorCode,
+                ClinicClosedDayMessages.ScheduleSkipped(closedDay.ClosedDate, closedDay.Reason));
 
         if (!_dbContext.OperatingHours.IsOpen(request.WorkDate))
             throw new BusinessException("SUNDAY_CLOSED", "Phòng khám không làm việc vào Chủ nhật.");
@@ -282,7 +297,7 @@ public class ScheduleService : IScheduleService
         }
     }
 
-    public async Task GenerateSlotsAsync(long scheduleId)
+    public async Task<GenerateSlotsResultDto> GenerateSlotsAsync(long scheduleId)
     {
         var schedule = await _dbContext.DoctorWorkSchedules
             .Include(ws => ws.Doctor)
@@ -300,8 +315,9 @@ public class ScheduleService : IScheduleService
         using var transaction = await _dbContext.Database.BeginTransactionAsync();
         try
         {
-            await GenerateSlotsForScheduleInternalAsync(schedule);
+            var result = await GenerateSlotsForScheduleInternalAsync(schedule);
             await transaction.CommitAsync();
+            return result;
         }
         catch
         {
@@ -310,10 +326,23 @@ public class ScheduleService : IScheduleService
         }
     }
 
-    private async Task GenerateSlotsForScheduleInternalAsync(DoctorWorkSchedule schedule)
+    private async Task<GenerateSlotsResultDto> GenerateSlotsForScheduleInternalAsync(DoctorWorkSchedule schedule)
     {
         if (schedule.StartTime >= schedule.EndTime)
-            return;
+            return new GenerateSlotsResultDto { CreatedCount = 0, Message = "Sinh slot thành công." };
+
+        var closedDay = await _dbContext.ClinicClosedDays
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.ClosedDate == schedule.WorkDate);
+        if (closedDay != null)
+        {
+            return new GenerateSlotsResultDto
+            {
+                CreatedCount = 0,
+                SkippedClosedDates = [closedDay.ClosedDate],
+                Message = ClinicClosedDayMessages.ScheduleSkipped(closedDay.ClosedDate, closedDay.Reason)
+            };
+        }
 
         var leaves = await _dbContext.DoctorLeaveRequests
             .AsNoTracking()
@@ -326,6 +355,7 @@ public class ScheduleService : IScheduleService
 
         var currentStartTime = schedule.StartTime;
         var slotDuration = TimeSpan.FromMinutes(30);
+        var createdCount = 0;
 
         while (currentStartTime.ToTimeSpan().Add(slotDuration) <= schedule.EndTime.ToTimeSpan())
         {
@@ -349,6 +379,7 @@ public class ScheduleService : IScheduleService
                         IsBooked = false
                     };
                     _dbContext.AppointmentSlots.Add(newSlot);
+                    createdCount++;
                 }
             }
 
@@ -356,5 +387,10 @@ public class ScheduleService : IScheduleService
         }
 
         await _dbContext.SaveChangesAsync();
+        return new GenerateSlotsResultDto
+        {
+            CreatedCount = createdCount,
+            Message = "Sinh slot thành công."
+        };
     }
 }

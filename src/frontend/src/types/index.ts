@@ -46,6 +46,7 @@ export interface ClinicLocationDto {
     description?: string | null;
     features: string[];
     isActive: boolean;
+    upcomingClosedDays?: Array<{ closedDate: string; reason: string }>;
 }
 
 export interface HealthPackageDto {

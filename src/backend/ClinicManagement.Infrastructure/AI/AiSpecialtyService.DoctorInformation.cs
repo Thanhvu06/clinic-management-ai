@@ -1,6 +1,7 @@
 using System.Globalization;
 using ClinicManagement.Application.AI.DTOs;
 using ClinicManagement.Application.Appointments.Interfaces;
+using ClinicManagement.Application.Schedules;
 using ClinicManagement.Infrastructure.Appointments;
 using Microsoft.EntityFrameworkCore;
 
@@ -62,7 +63,12 @@ public partial class AiSpecialtyService
             $"- {slot.StartTime.ToString("HH:mm", CultureInfo.InvariantCulture)}–{slot.EndTime.ToString("HH:mm", CultureInfo.InvariantCulture)} ngày {slot.SlotDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}" +
             (groupByPart ? $" ({AiBookingWizardPreference.Label(PatientChatDoctorSchedule.PartOf(slot.StartTime))})" : "")).ToList();
         var dayPart = requested.Part == BookingDayPart.None ? "" : $" {AiBookingWizardPreference.Label(requested.Part)}";
+        var closedDay = !requested.Invalid && requested.Date is { } askedDate
+            ? await _dbContext.ClinicClosedDays.AsNoTracking().FirstOrDefaultAsync(c => c.ClosedDate == askedDate, ct)
+            : null;
         var schedule = requested.Invalid ? "Ngày hỏi lịch không hợp lệ. Bạn có thể nhập ngày theo định dạng dd/MM/yyyy."
+            : closedDay is not null
+                ? ClinicClosedDayMessages.ClosedNotice(closedDay.ClosedDate, closedDay.Reason)
             : requested.Date is { } date
                 ? earliest.Count == 0
                     ? $"Không có lịch trống{dayPart} ngày {date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}."

@@ -1,0 +1,145 @@
+.section {
+    margin-top: var(--cc-space-xl);
+    padding: var(--cc-space-lg);
+    border: 1px solid var(--cc-color-border);
+    border-radius: var(--cc-radius-md);
+    background: var(--cc-color-surface);
+}
+
+.header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--cc-space-sm);
+    margin-bottom: var(--cc-space-md);
+}
+
+.heading {
+    margin: 0;
+    font-size: var(--cc-font-size-lg);
+    font-weight: 600;
+    color: var(--cc-color-text);
+}
+
+.headerActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cc-space-xs);
+}
+
+.tableWrap {
+    overflow-x: auto;
+}
+
+.subText {
+    color: var(--cc-color-text-secondary);
+    font-size: var(--cc-font-size-xs);
+}
+
+.reasonCell {
+    overflow-wrap: anywhere;
+}
+
+.alertSpace {
+    margin-bottom: var(--cc-space-md);
+}
+
+.dateGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--cc-space-md);
+}
+
+.dateInput {
+    width: 100%;
+}
+
+.modalActions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: var(--cc-space-xs);
+    margin-top: var(--cc-space-md);
+}
+
+.holidayYearRow {
+    display: flex;
+    align-items: center;
+    gap: var(--cc-space-sm);
+    margin-bottom: var(--cc-space-md);
+}
+
+.holidayYearInput {
+    width: 120px;
+}
+
+.holidayList {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cc-space-xs);
+    margin-bottom: var(--cc-space-md);
+}
+
+.holidayRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--cc-space-sm);
+    padding: var(--cc-space-xs) var(--cc-space-sm);
+    border: 1px solid var(--cc-color-border);
+    border-radius: var(--cc-radius-sm);
+}
+
+.holidayNote {
+    margin: 0;
+    font-size: var(--cc-font-size-xs);
+    color: var(--cc-color-text-secondary);
+}
+
+.affectedList {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cc-space-xs);
+    max-height: 280px;
+    overflow-y: auto;
+    margin-bottom: var(--cc-space-md);
+}
+
+.affectedItem {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--cc-space-sm);
+    padding: var(--cc-space-sm);
+    border: 1px solid var(--cc-color-border);
+    border-radius: var(--cc-radius-sm);
+}
+
+.affectedMeta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.affectedCode {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.affectedActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cc-space-xs);
+}
+
+@media (max-width: 640px) {
+    .section {
+        padding: var(--cc-space-md);
+    }
+
+    .dateGrid {
+        grid-template-columns: 1fr;
+    }
+}
