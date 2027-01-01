@@ -13,6 +13,7 @@ import { PublicLanding } from '../pages/public/PublicLanding';
 import { SearchResults } from '../pages/public/SearchResults';
 import { SpecialtyDetail } from '../pages/public/SpecialtyDetail';
 import type { AiBookingWizardResponse, ReviewBookingAction } from '../types/ai';
+import { answerInSteps } from './bookingFormInput';
 import '../theme/browserCompat';
 
 const mocks = vi.hoisted(() => ({ role: 'Patient' as string | null, get: vi.fn(), post: vi.fn() }));
@@ -64,7 +65,8 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('Chat bubble entry points', () => {
-    it.each([0, 1, 2])('opens from desktop/mobile/footer link %i and keeps the URL and href', async index => {
+    it.each([0, 1, 2])('opens for a guest from desktop/mobile/footer link %i and keeps the URL and href', async index => {
+        mocks.role = null;
         await mount('/before?source=menu');
         const links = [...document.querySelectorAll<HTMLAnchorElement>('a[href="/patient/ai-consultation"]')]
             .filter(link => link.textContent !== 'Mở liên kết cũ');
@@ -72,10 +74,19 @@ describe('Chat bubble entry points', () => {
         await click(links[index]);
         expect(dialog()).toBeInTheDocument();
         expect(screen.getByLabelText('Địa chỉ')).toHaveTextContent('/before?source=menu');
-        await click(within(dialog()).getByRole('button', { name: 'Đóng' }));
+        await click(within(dialog()).getByRole('button', { name: 'Đóng cửa sổ chat' }));
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         await click(links[index]);
         expect(dialog()).toBeInTheDocument();
+    });
+
+    it.each([0, 1, 2])('takes a patient from desktop/mobile/footer link %i to the assistant page', async index => {
+        await mount('/before?source=menu');
+        const links = [...document.querySelectorAll<HTMLAnchorElement>('a[href="/tro-ly"]')];
+        expect(links).toHaveLength(3);
+        await click(links[index]);
+        expect(screen.getByLabelText('Địa chỉ').textContent).toBe('/tro-ly');
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
     it.each(['Patient', null])('replaces a direct legacy URL with home and opens the bubble for %s', async role => {
@@ -107,14 +118,15 @@ describe('Chat bubble entry points', () => {
         expect(screen.getByLabelText('Địa chỉ').textContent).toBe('/before?source=old#details');
     });
 
-    it.each(['Lối tắt'])('opens from home %s without navigating', async navigation => {
+    it.each(['Đặt lịch khám tại ClinicCare AI'])('opens from the home hero "%s" without navigating', async hero => {
         await mount();
-        await click(within(screen.getByRole('navigation', { name: navigation })).getByRole('link', { name: 'Hỏi trợ lý AI' }));
+        await click(within(screen.getByRole('region', { name: hero })).getByRole('link', { name: 'Hỏi trợ lý AI' }));
         expect(dialog()).toBeInTheDocument();
         expect(screen.getByLabelText('Địa chỉ').textContent).toBe('/');
     });
 
     it.each([0, 1])('opens from landing AI link %i without changing its href or the URL', async index => {
+        mocks.role = null;
         await mount();
         const link = screen.getAllByRole('link', { name: 'Hỏi trợ lý AI' })[index];
         expect(link).toHaveAttribute('href', '/patient/ai-consultation');
@@ -148,7 +160,7 @@ describe('Chat bubble entry points', () => {
         expect(screen.getByLabelText('Địa chỉ').textContent).toBe(route);
     });
 
-    it('shows suggestion chips and completes the booking wizard in the bubble opened by the menu', async () => {
+    it('shows suggestion chips and completes the booking wizard in the bubble', async () => {
         const review: ReviewBookingAction = {
             id: 'review', type: 'ReviewBooking', label: 'Xem tóm tắt thông tin khám', style: 'secondary',
             requiresAuthentication: true, requiresConfirmation: false, draftVersion: 1,
@@ -167,10 +179,11 @@ describe('Chat bubble entry points', () => {
         } }));
         mocks.post.mockResolvedValueOnce({ success: true, data: { id: 42, appointmentCode: 'BUBBLE-42', ...review.payload } });
         await mount('/before');
-        await click(screen.getAllByRole('link', { name: 'Trợ lý AI' })[0]);
+        await click(screen.getByRole('button', { name: 'Mở Trợ lý ClinicCare AI' }));
         expect(dialog().querySelector('[data-provider-status]')).not.toBeNull();
         const chips = await screen.findByRole('group', { name: 'Tra cứu nhanh dữ liệu của bạn' });
         await click(within(chips).getByRole('button', { name: 'Gợi ý: Đặt lịch khám' }));
+        await act(async () => { await answerInSteps(); });
         for (const name of ['Nội khoa', 'Bác sĩ An', '02/01/2030', '08:00 – 08:30']) {
             await click(await screen.findByRole('button', { name }));
         }

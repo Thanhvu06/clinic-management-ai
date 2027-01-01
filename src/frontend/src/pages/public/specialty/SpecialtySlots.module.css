@@ -1,0 +1,12 @@
+.card { display: flex; flex-direction: column; gap: var(--cc-space-sm); padding: var(--cc-space-lg); border: 1px solid var(--cc-color-border); border-radius: var(--cc-card-radius); background: var(--cc-color-public-surface); }
+.card h2 { margin: 0; font-size: 1.125rem; font-weight: 600; }
+.card p { margin: 0; color: var(--cc-color-text-secondary); }
+.card ul { display: flex; flex-direction: column; gap: var(--cc-space-xs); margin: 0; padding: 0; list-style: none; }
+.card li a { display: flex; flex-direction: column; gap: 2px; min-height: 60px; justify-content: center; padding: var(--cc-space-xs) var(--cc-space-md); border: 1px solid var(--cc-color-border); border-radius: var(--cc-radius-lg); color: var(--cc-color-text); }
+.card li a:hover { border-color: var(--cc-color-public-accent); background: var(--cc-color-public-accent-soft); }
+.card time { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cc-color-public-accent); }
+.card li span { font-size: var(--cc-text-small); color: var(--cc-color-text-secondary); }
+.pending { min-height: 196px; }
+.more { align-self: flex-start; font-size: .95rem; font-weight: 600; }
+.more:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 899px) { .card { padding: var(--cc-space-md); } }

@@ -4,12 +4,13 @@ import { Link } from 'react-router-dom';
 import { Package } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { formatDateOnly, formatDisplayDate, formatVndCurrency } from '../../utils/formatters';
-import { Breadcrumb } from '../../components/Breadcrumb';
-import { PageHeader } from '../../components/common/PageHeader';
+import { PatientPageShell } from '../../components/public/PatientPageShell';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { EmptyState } from '../../components/common/EmptyState';
 import { LoadingState } from '../../components/common/LoadingState';
 import { InlineError } from '../../components/common/InlineError';
+import { LinkButton } from '../../components/common/LinkButton';
+import { packageImage } from '../public/landing/landingImages';
 import styles from './PatientPackageRegistrations.module.css';
 
 interface PackageRegistrationItem {
@@ -48,16 +49,14 @@ export const PatientPackageRegistrations: React.FC = () => {
         finally { setIsCancelling(false); }
     };
     const closeModal = () => { if (!isCancelling) setCancelModalItem(null); };
-    return <div className={styles.page}>
-        <Breadcrumb items={[{ label: 'Trang chủ', path: '/patient' }, { label: 'Gói khám đã đăng ký' }]} />
-        <PageHeader title="Gói khám đã đăng ký"  actions={<Link to="/health-packages"><Button type="primary" icon={<Package size={16} />}>Đăng ký gói khám mới</Button></Link>} />
-        {loading ? <LoadingState message="Đang tải danh sách đăng ký..." /> : error ? <InlineError message={error} onRetry={fetchRegistrations} /> : registrations.length === 0 ? <EmptyState title="Bạn chưa đăng ký gói khám sức khỏe nào" description="Xem danh sách gói khám để đăng ký." action={<Link to="/health-packages"><Button type="primary">Xem gói khám</Button></Link>} /> : registrations.map(reg =>
-            <Card key={reg.id} title={<div className={styles.heading}><Tag>{reg.registrationCode}</Tag><StatusBadge status={reg.status} label={statusLabels[reg.status] || 'Không xác định'} /><span>{reg.healthPackageName || reg.packageName}</span></div>} extra={<div className={styles.price}><span>Chi phí trọn gói</span><strong>{formatVndCurrency(reg.healthPackagePrice ?? reg.packagePrice ?? 0)}</strong></div>}>
-                <div className={styles.content}><Descriptions column={{ xs: 1, md: 3 }} items={[{ key: 'date', label: 'Ngày khám mong muốn', children: formatDateOnly(reg.preferredDate) }, { key: 'phone', label: 'Số điện thoại liên hệ', children: reg.contactPhone }, { key: 'created', label: 'Thời gian gửi đăng ký', children: formatDisplayDate(reg.createdAt) }]} />
+    return <PatientPageShell crumb="Gói khám đã đăng ký" title="Gói khám đã đăng ký" actions={<Link to="/health-packages"><Button type="primary" icon={<Package size={16} />}>Đăng ký gói khám mới</Button></Link>}>
+        {loading ? <LoadingState message="Đang tải danh sách đăng ký..." /> : error ? <InlineError message={error} onRetry={fetchRegistrations} /> : registrations.length === 0 ? <EmptyState photo={{ src: '/images/trang-thai/goi-kham.webp', alt: 'Nhân viên y tế chuẩn bị giường khám' }} title="Bạn chưa đăng ký gói khám sức khỏe nào" description="Xem danh sách gói khám để đăng ký." action={<Link to="/health-packages"><Button type="primary">Xem gói khám</Button></Link>} /> : registrations.map(reg =>
+            <Card key={reg.id} className={styles.registration} title={<div className={styles.heading}><Tag>{reg.registrationCode}</Tag><StatusBadge status={reg.status} label={statusLabels[reg.status] || 'Không xác định'} /><span>{reg.healthPackageName || reg.packageName}</span></div>} extra={<div className={styles.price}><span>Chi phí trọn gói</span><strong>{formatVndCurrency(reg.healthPackagePrice ?? reg.packagePrice ?? 0)}</strong></div>}>
+                <div className={styles.content}><img className={styles.photo} src={packageImage(reg.healthPackageName || reg.packageName || '') ?? '/images/landing/goi-tong-quat.webp'} alt="" width={800} height={600} loading="lazy" /><Descriptions column={{ xs: 1, md: 1 }} items={[{ key: 'date', label: 'Ngày khám mong muốn', children: formatDateOnly(reg.preferredDate) }, { key: 'phone', label: 'Số điện thoại liên hệ', children: reg.contactPhone }, { key: 'created', label: 'Thời gian gửi đăng ký', children: formatDisplayDate(reg.createdAt) }]} />
                     {(reg.note || reg.notes) && <p><strong>Ghi chú của bạn:</strong> {reg.note || reg.notes}</p>}
                     {reg.adminNotes && <Alert type="success" title="Ghi chú từ phòng khám:" description={reg.adminNotes} />}
                     {reg.cancellationReason && <Alert type="error" title="Lý do hủy:" description={reg.cancellationReason} />}
-                    <div className={styles.actions}><Link to={`/health-packages/${reg.healthPackageId}`}>Xem chi tiết gói khám</Link>{reg.status === 'Pending' && <Button danger onClick={() => { setCancelModalItem(reg); setCancelReason(''); setCancelError(''); }}>Hủy đăng ký</Button>}</div>
+                    <div className={styles.actions}><LinkButton color="primary" variant="outlined" to={`/health-packages/${reg.healthPackageId}`}>Xem chi tiết gói khám</LinkButton>{reg.status === 'Pending' && <Button type="text" onClick={() => { setCancelModalItem(reg); setCancelReason(''); setCancelError(''); }}>Hủy đăng ký</Button>}</div>
                 </div>
             </Card>)}
         <Modal open={!!cancelModalItem} title="Xác nhận hủy đăng ký gói khám" onCancel={closeModal} mask={{ closable: !isCancelling }} closable={!isCancelling} keyboard={!isCancelling} footer={<div className={styles.modalActions}><Button onClick={closeModal} disabled={isCancelling}>Đóng</Button><Button danger onClick={handleConfirmCancel} disabled={isCancelling}>{isCancelling ? 'Đang xử lý...' : 'Xác nhận hủy'}</Button></div>}>
@@ -65,5 +64,5 @@ export const PatientPackageRegistrations: React.FC = () => {
             {cancelError && <Alert type="error" showIcon title={cancelError} />}
             <Form layout="vertical"><Form.Item label="Lý do hủy (Không bắt buộc)" htmlFor="package-cancel-reason"><Input.TextArea id="package-cancel-reason" value={cancelReason} onChange={e => setCancelReason(e.target.value)} placeholder="Thay đổi kế hoạch, dời ngày, hoặc lý do khác..." rows={3} disabled={isCancelling} /></Form.Item></Form>
         </Modal>
-    </div>;
+    </PatientPageShell>;
 };

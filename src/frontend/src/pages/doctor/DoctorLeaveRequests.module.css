@@ -37,7 +37,7 @@
 /* Declarations moved from JSX; doubled classes preserve component overrides while allowing print rules. */
 .icon1.icon1 {
     margin-right: 6px;
-    color: var(--cc-color-teal);
+    color: var(--cc-color-text-muted);
     vertical-align: -2px;
 }
 

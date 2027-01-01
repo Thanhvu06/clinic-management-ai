@@ -9,4 +9,4 @@
 .suggestionGroup span, .suggestionEmpty { color: var(--cc-color-text-secondary); }
 .suggestionEmpty { margin: 0; font-size: .9rem; }
 .suggestionAll { border-top: 1px solid var(--cc-color-border-light); padding-top: var(--cc-space-xs); font-size: .9rem; }
-@media (max-width: 600px) { .searchForm { flex-direction: column; } }
+.suggestions { box-shadow: var(--cc-card-shadow); }

@@ -5,10 +5,11 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BookAppointment } from '../pages/patient/BookAppointment';
 import { ChatProvider } from '../contexts/ChatContext';
-import { enterDate } from './dateFieldInput';
+import { chooseDoctor, chooseSpecialty, chooseTime, confirmBooking } from './bookingFormInput';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), alert: vi.fn() }));
 vi.mock('../api/axiosClient', () => ({ default: { get: mocks.get, post: mocks.post } }));
+vi.mock('../api/bookingApi', () => ({ checkBookingReason: async () => ({ allowed: true }) }));
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ user: { userId: 'reason-lock-patient', role: 'Patient' }, identityVersion: 1, isAuthenticated: true }) }));
 vi.mock('../contexts/DialogContext', () => ({ useDialog: () => ({ showAlert: mocks.alert }) }));
 const ok = (data: unknown) => ({ success: true, data });
@@ -33,20 +34,15 @@ describe('Booking reason and eligibility regressions', () => {
         }));
         mount();
         if (!existingDraft) {
-            fireEvent.click(await screen.findByRole('button', { name: /^Nội khoa/ }));
-            fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Chọn bác sĩ/ }));
-            fireEvent.click(await screen.findByRole('button', { name: /Nguyễn Minh/ }));
-            fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Chọn giờ khám/ }));
-            enterDate(screen.getByLabelText('Chọn ngày khám'), slot.slotDate);
-            fireEvent.click(await screen.findByRole('button', { name: '08:00' }));
+            await chooseSpecialty('Nội khoa');
+            await chooseDoctor('Nguyễn Minh');
+            await chooseTime('08:00');
         }
-        const reason = await screen.findByLabelText(/Triệu chứng hoặc lý do thăm khám/);
+        const reason = await screen.findByRole('textbox', { name: 'Lý do khám' });
         const user = userEvent.setup({ delay: null });
         await user.type(reason, '  ho khan 3 ngày  ');
         expect(reason).toHaveValue('  ho khan 3 ngày  ');
-        fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Xác nhận/ }));
-        expect(screen.getByText('"  ho khan 3 ngày  "', { normalizer: value => value })).toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: 'Xác nhận & đặt lịch' }));
+        await confirmBooking();
         await waitFor(() => expect(mocks.post).toHaveBeenCalledWith('/appointments', expect.objectContaining({ reason: 'ho khan 3 ngày' }), expect.anything()));
     }, 15000);
 
@@ -59,8 +55,8 @@ describe('Booking reason and eligibility regressions', () => {
         mount();
         expect(await screen.findByRole('alert')).toHaveTextContent('Tạm khóa đặt lịch online đến 09/12/2026');
         expect(screen.getByRole('link', { name: 'Liên hệ lễ tân' })).toHaveAttribute('href', '/locations');
-        expect(screen.queryByRole('button', { name: /^Nội khoa/ })).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: /Tiếp tục|Xác nhận & đặt lịch/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole('combobox', { name: 'Khoa' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Xác nhận đặt lịch' })).not.toBeInTheDocument();
         expect(mocks.post).not.toHaveBeenCalled();
     });
 
@@ -70,12 +66,12 @@ describe('Booking reason and eligibility regressions', () => {
             ? new Promise((_resolve, reject) => { fail = reject; }) : defaultGet(url));
         mount();
         expect(await screen.findByText('Đang kiểm tra điều kiện đặt lịch...')).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: /^Nội khoa/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole('combobox', { name: 'Khoa' })).not.toBeInTheDocument();
         await waitFor(() => expect(fail).toBeTypeOf('function'));
         fail(new Error('Mất kết nối'));
         const retry = await screen.findByRole('button', { name: /Thử lại/ });
         mocks.get.mockImplementation(defaultGet);
         fireEvent.click(retry);
-        expect(await screen.findByRole('button', { name: /^Nội khoa/ })).toBeInTheDocument();
+        expect(await screen.findByRole('combobox', { name: 'Khoa' })).toBeEnabled();
     });
 });

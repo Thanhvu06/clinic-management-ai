@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -54,14 +55,17 @@ describe('Landing v2 polish', () => {
         expect(within(section).getByRole('link', { name: 'Tất cả gói khám' })).toHaveAttribute('href', '/health-packages');
     });
 
-    it('shows short specialty descriptions in full and only the name for long ones', () => {
+    it('always shows the specialty description, however long', () => {
         const long = 'Khám và điều trị các bệnh lý tim mạch, tăng huyết áp, rối loạn nhịp tim ở người lớn';
         render(<MemoryRouter><SpecialtySection specialties={[
             { id: 1, specialtyName: 'Nhi khoa', description: 'Khám cho trẻ em' },
             { id: 2, specialtyName: 'Tim mạch', description: long },
+            { id: 9, specialtyName: 'Nội tiết', description: 'Khám và điều trị bệnh lý tiểu đường, tuyến giáp và rối loạn nội tiết' },
         ]} /></MemoryRouter>);
         expect(screen.getByRole('link', { name: /Nhi khoa/ })).toHaveTextContent('Khám cho trẻ em');
-        expect(screen.getByRole('link', { name: /Tim mạch/ })).toHaveTextContent(/^Tim mạch$/);
+        expect(screen.getByRole('link', { name: /Tim mạch/ })).toHaveTextContent(long);
+        expect(screen.getByRole('link', { name: /Nội tiết/ })).toHaveTextContent('tiểu đường, tuyến giáp và rối loạn nội tiết');
+        expect(readFileSync('src/pages/public/landing/SpecialtySection.module.css', 'utf8')).toMatch(/\.description\s*\{[^}]*-webkit-line-clamp:\s*2/);
     });
 
     it('keeps the price as the last body row and places labels on the image', () => {

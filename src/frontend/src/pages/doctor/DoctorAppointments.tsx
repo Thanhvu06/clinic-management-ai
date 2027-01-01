@@ -296,7 +296,7 @@ export const DoctorAppointments: React.FC = () => {
             {loading ? (
                 <LoadingState message="Đang tải dữ liệu..." />
             ) : (
-                <DataTable columns={columns} data={appointments} keyExtractor={(apt) => apt.id} />
+                <DataTable stackOnMobile columns={columns} data={appointments} keyExtractor={(apt) => apt.id} />
             )}
 
             <div className={styles.totalLine}>
@@ -390,7 +390,7 @@ export const DoctorAppointments: React.FC = () => {
                                                 Ghi chú: {currentPrescription.notes}
                                             </div>
                                         )}
-                                        <DataTable
+                                        <DataTable stackOnMobile
                                             columns={[
                                                 { header: 'Tên thuốc', accessor: (item: any) => <span className={styles.strongText}>{item.medicineName} ({item.medicineCode})</span> },
                                                 { header: 'Số lượng', accessor: (item: any) => `${item.quantity} ${item.unit}` },

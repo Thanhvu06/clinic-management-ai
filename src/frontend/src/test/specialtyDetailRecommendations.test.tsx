@@ -46,7 +46,7 @@ beforeEach(() => { mocks.get.mockReset(); mockApi(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe('Specialty doctor recommendations', () => {
-    it('shows only the first three ranked doctors, the best match, percentage and Vietnam slot time', async () => {
+    it('shows only the first three ranked doctors, the best match without scores and Vietnam slot time', async () => {
         mount();
         const region = await recommendationsRegion();
         const cards = within(region).getAllByRole('article');
@@ -56,14 +56,22 @@ describe('Specialty doctor recommendations', () => {
         expect(within(cards[0]).getByRole('heading', { name: 'BS. Nguyễn Văn An' })).toBeInTheDocument();
         expect(within(cards[1]).getByRole('heading', { name: 'Trần Thị Bình' })).toBeInTheDocument();
         expect(within(cards[0]).getByText('12 năm kinh nghiệm')).toBeInTheDocument();
-        expect(within(cards[0]).getByText('82%')).toBeInTheDocument();
-        expect(within(cards[0]).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '82');
+        expect(within(region).queryByText(/Điểm phù hợp|%/)).toBeNull();
+        expect(within(region).queryByRole('progressbar')).toBeNull();
         expect(within(cards[0]).getByText('Lịch trống sớm nhất: Thứ Tư, 14/10, 00:30')).toBeInTheDocument();
         expect(within(region).queryByText('Bác sĩ thứ tư')).not.toBeInTheDocument();
         expect(within(region).getByText('Gợi ý dựa trên kinh nghiệm và lịch trống gần nhất của bác sĩ.')).toBeInTheDocument();
         expect(screen.queryByRole('heading', { name: /Bác sĩ của khoa/ })).not.toBeInTheDocument();
         expect(screen.queryByText('Chỉ định thăm khám thường gặp')).not.toBeInTheDocument();
     }, 15000);
+
+    it('names the only doctor without ranking them', async () => {
+        mockApi(async () => response(recommendations.slice(0, 1)));
+        mount();
+        const region = await screen.findByRole('region', { name: 'Bác sĩ của khoa' });
+        expect(within(region).getByText('12 năm kinh nghiệm')).toBeInTheDocument();
+        expect(within(region).queryByText('Phù hợp nhất')).toBeNull();
+    });
 
     it('shows the no-slot message and omits date for a doctor without availability', async () => {
         mount();
@@ -96,9 +104,11 @@ describe('Specialty doctor recommendations', () => {
         expect(screen.getByRole('heading', { name: 'Bác sĩ của khoa (1)' })).toBeInTheDocument();
         expect(screen.getByRole('heading', { name: 'BS. Nguyễn Văn An' })).toBeInTheDocument();
         fireEvent.click(within(region).getByRole('button', { name: 'Thử lại' }));
-        await within(region).findByText('82%');
+        await within(region).findByText('12 năm kinh nghiệm');
+        expect(within(region).queryByText(/Điểm phù hợp|%/)).toBeNull();
         expect(mocks.get.mock.calls.map(call => call[0]).filter(url => url !== '/locations' && url !== '/health-packages')).toEqual([
-            '/specialties/2', '/specialties/2/doctors?page=1&pageSize=20', recommendationsUrl, recommendationsUrl,
+            '/specialties/2', '/specialties/2/doctors?page=1&pageSize=20', recommendationsUrl,
+            expect.stringMatching(/^\/doctors\/7\/available-slots\?/), recommendationsUrl,
         ]);
     }, 15000);
 

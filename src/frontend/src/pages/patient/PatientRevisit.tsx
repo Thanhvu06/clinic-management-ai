@@ -4,8 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import axiosClient from '../../api/axiosClient';
 import type { ApiResponse } from '../../types';
 import { useDialog } from '../../contexts/DialogContext';
-import { Breadcrumb } from '../../components/Breadcrumb';
-import { PageHeader } from '../../components/common/PageHeader';
+import { PatientPageShell } from '../../components/public/PatientPageShell';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { EmptyState } from '../../components/common/EmptyState';
 import { LoadingState } from '../../components/common/LoadingState';
@@ -79,11 +78,9 @@ export const PatientRevisit: React.FC = () => {
     const history = requests.filter(r => r.status !== 'PendingPatientResponse');
     const badge = (status: string) => <StatusBadge {...(statuses[status] || { status: 'Unknown', label: 'Không xác định' })} />;
     const busy = actionLoading !== null;
-    return <div className={styles.page}>
-        <Breadcrumb items={[{ label: 'Trang chủ', path: '/patient' }, { label: 'Tái khám' }]} />
-        <PageHeader title="Lời mời tái khám" />
+    return <PatientPageShell crumb="Tái khám" title="Lời mời tái khám">
         {loading ? <LoadingState message="Đang tải lời mời tái khám..." /> : error ? <InlineError message={error} onRetry={fetchRequests} /> : <>
-            {pending.length === 0 ? <EmptyState title="Không có lời mời mới" description="Khi bác sĩ đề xuất tái khám, lời mời sẽ hiện ở đây." /> : <Row gutter={[16, 16]}>{pending.map(r => <Col key={r.id} xs={24} md={12}><Card title="Bác sĩ yêu cầu tái khám" extra={badge(r.status)}>
+            {pending.length === 0 ? <EmptyState photo={{ src: '/images/trang-thai/tai-kham.webp', alt: 'Người bệnh đi trong hành lang phòng khám' }} title="Không có lời mời mới" description="Khi bác sĩ đề xuất tái khám, lời mời sẽ hiện ở đây." /> : <Row gutter={[16, 16]}>{pending.map(r => <Col key={r.id} xs={24} md={12}><Card title="Bác sĩ yêu cầu tái khám" extra={badge(r.status)}>
                 <div className={styles.content}><Descriptions column={1} items={[{ key: 'date', label: 'Ngày gợi ý', children: formatDateOnly(r.suggestedDate) }, { key: 'doctor', label: 'Bác sĩ phụ trách', children: r.doctorName || '...' }]} />
                     {r.note && <Alert type="info" title="Lời nhắn từ bác sĩ" description={`"${r.note}"`} />}
                     <div className={styles.actions}><Button danger onClick={() => setRejectModal({ isOpen: true, id: r.id, reason: '', error: '' })} disabled={busy}>Từ chối</Button><Button type="primary" onClick={() => handleAccept(r)} disabled={busy}>Đặt lịch ngay</Button></div>
@@ -96,5 +93,5 @@ export const PatientRevisit: React.FC = () => {
             <Form layout="vertical"><Form.Item label="Lý do từ chối" htmlFor="revisit-reason" required><Input.TextArea id="revisit-reason" rows={3} placeholder="Vui lòng nhập lý do (ví dụ: Đã khỏe lại, Bận công tác...)" value={rejectModal.reason} onChange={e => setRejectModal(p => ({ ...p, reason: e.target.value }))} disabled={busy} /></Form.Item></Form>
             {rejectModal.error && <Alert type="error" showIcon title={rejectModal.error} />}
         </Modal>
-    </div>;
+    </PatientPageShell>;
 };

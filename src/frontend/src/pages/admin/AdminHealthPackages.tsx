@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axiosClient from '../../api/axiosClient';
 import type { ApiResponse } from '../../types';
 import { Plus, Edit, Trash2, Search } from 'lucide-react';
-import { Alert, Button, Checkbox, Form, Input, InputNumber, Modal, Select, Tag, Typography } from 'antd';
+import { Alert, Button, Checkbox, Form, Input, InputNumber, Modal, Select, Typography } from 'antd';
 import { PageHeader, FilterBar, DataTable, Pagination, StatusBadge, EmptyState, LoadingState, InlineError } from '../../components/common';
 import styles from './AdminHealthPackages.module.css';
 import { useDialog } from '../../contexts/DialogContext';
@@ -169,10 +169,10 @@ export const AdminHealthPackages: React.FC = () => {
             </FilterBar>
             {loading ? <LoadingState /> : loadError ? <InlineError message={loadError} onRetry={fetchPackages} />
                 : packages.length === 0 ? <EmptyState title="Không tìm thấy gói khám nào phù hợp." /> : <>
-                    <DataTable data={packages} keyExtractor={pkg => pkg.id} columns={[
+                    <DataTable stackOnMobile data={packages} keyExtractor={pkg => pkg.id} columns={[
                         { header: 'Mã gói', accessor: pkg => <Typography.Text strong>{pkg.code}</Typography.Text> },
                         { header: 'Tên gói khám', accessor: pkg => <><Typography.Text strong>{pkg.name}</Typography.Text><div className={styles.packageDescription} title={pkg.description}>{pkg.description}</div></> },
-                        { header: 'Đối tượng phù hợp', accessor: pkg => <Tag>{pkg.targetAudience || 'Mọi đối tượng'}</Tag> },
+                        { header: 'Đối tượng phù hợp', accessor: pkg => <div className={styles.packageAudience}>{pkg.targetAudience || 'Mọi đối tượng'}</div> },
                         { header: 'Giá niêm yết', accessor: pkg => <Typography.Text strong className={styles.packagePrice}>{formatCurrency(pkg.price)}</Typography.Text> },
                         { header: 'Thứ tự', accessor: 'sortOrder' },
                         { header: 'Trạng thái', accessor: pkg => <StatusBadge status={pkg.isActive ? 'Approved' : 'Rejected'} label={pkg.isActive ? 'Đang mở' : 'Đã tắt'} /> },

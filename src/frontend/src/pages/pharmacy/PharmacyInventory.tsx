@@ -123,7 +123,7 @@ export const PharmacyInventory: React.FC = () => {
         switch (type) {
             case 'Initial': return <StatusBadge status="completed" label="Tồn đầu kỳ" />;
             case 'StockIn': return <StatusBadge status="completed" label="Nhập kho" />;
-            case 'Dispense': return <StatusBadge status="cancelled" label="Xuất đơn" />;
+            case 'Dispense': return <StatusBadge status="default" label="Xuất đơn" />;
             case 'Adjustment': return <StatusBadge status="pending" label="Kiểm kê" />;
             default: return <StatusBadge status="default" label={getStockTransactionLabel(type)} />;
         }
@@ -145,7 +145,7 @@ export const PharmacyInventory: React.FC = () => {
                 {medicinesLoading ? <LoadingState message="Đang tải danh sách thuốc..." /> : medicinesError ? <InlineError message={medicinesError} onRetry={fetchMedicines} /> : filteredMedicines.length === 0 ? <EmptyState title="Chưa có thuốc phù hợp" description="Bạn thử tìm với tên hoặc mã thuốc khác nhé." /> : <div className={styles.medicineGrid}>{filteredMedicines.map(medicine => <MedicineCard key={medicine.id} medicine={medicine} to={`/medicines/${medicine.id}`} showImagePlaceholder={false} />)}</div>}
             </section>
             <div hidden={view !== 'Bảng'}>
-                {loading ? <LoadingState message="Đang tải lịch sử giao dịch kho..." /> : filteredTransactions.length === 0 ? <EmptyState title="Chưa có giao dịch biến động tồn kho nào." /> : <div className={styles.tableScroll}><DataTable data={filteredTransactions} keyExtractor={t => t.id} columns={[
+                {loading ? <LoadingState message="Đang tải lịch sử giao dịch kho..." /> : filteredTransactions.length === 0 ? <EmptyState title="Chưa có giao dịch biến động tồn kho nào." /> : <div className={styles.tableScroll}><DataTable stackOnMobile data={filteredTransactions} keyExtractor={t => t.id} columns={[
                     {header:'Thời gian',className:styles.transactionTime,accessor:t => <div className={styles.inlineContent}><Clock size={14} /><span>{formatDateTime(t.createdAt)}</span></div>},
                     {header:'Mặt hàng thuốc',accessor:t => <><strong>{t.medicineName}</strong><div className={styles.secondary}>{t.medicineCode}</div></>},
                     {header:'Loại giao dịch',accessor:t => getTypeBadge(t.type)},

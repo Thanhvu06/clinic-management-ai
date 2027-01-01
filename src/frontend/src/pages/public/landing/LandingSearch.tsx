@@ -35,7 +35,7 @@ export function LandingSearch({ specialties, doctors, healthPackages }: {
                 value={searchQuery} onChange={event => setSearchQuery(event.target.value)}
                 onKeyDown={event => { if (event.key === 'Escape') setSearchQuery(''); }}
                 aria-label="Tìm bác sĩ, chuyên khoa, gói khám" className={styles.searchInput} />
-            <Button type="primary" size="large" htmlType="submit">Tìm kiếm</Button>
+            <Button size="large" htmlType="submit">Tìm kiếm</Button>
         </form>
         {showSuggestions && <div className={styles.suggestions} role="region" aria-label="Gợi ý tìm kiếm">
             {!hasSuggestions ? <p className={styles.suggestionEmpty}>Không có gợi ý nhanh. Bấm Tìm kiếm để xem tất cả kết quả.</p> : <>

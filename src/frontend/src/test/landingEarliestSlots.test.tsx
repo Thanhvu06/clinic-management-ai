@@ -36,7 +36,8 @@ describe('Earliest real available slots', () => {
         expect(items).toHaveLength(2);
         expect(items[0]).toHaveTextContent('Trần Thị Bình');
         expect(items[1]).toHaveTextContent('08:00 · Thứ Hai, 26/10');
-        expect(within(items[1]).getByRole('link', { name: 'Đặt giờ này' })).toHaveAttribute('href', '/patient/book?doctorId=1&date=2026-10-26&specialtyId=2');
+        expect(within(items[0]).getByRole('link', { name: 'Đặt giờ này' })).toHaveAttribute('href', expect.stringContaining('&slotId=21'));
+        expect(within(items[1]).getByRole('link', { name: 'Đặt giờ này' })).toHaveAttribute('href', '/patient/book?doctorId=1&date=2026-10-26&specialtyId=2&slotId=12');
         expect(mocks.get).toHaveBeenCalledWith('/doctors/1/available-slots', { params: { fromDate: '2026-10-24', toDate: '2026-10-31' } });
     });
     it('shows the required empty message and booking link for empty responses', async () => {

@@ -1,0 +1,7 @@
+.header { display: flex; flex-direction: column; gap: var(--cc-space-sm); margin-bottom: var(--cc-space-lg); }
+.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--cc-space-sm) var(--cc-space-lg); }
+.copy { min-width: 0; }
+.copy h1 { margin: 0; font-size: var(--cc-font-title); font-weight: 700; letter-spacing: -.02em; line-height: 1.25; color: var(--cc-color-text-dark); overflow-wrap: anywhere; }
+.copy p { margin: var(--cc-space-xs) 0 0; max-width: 68ch; font-size: var(--cc-text-body); color: var(--cc-color-text-secondary); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--cc-space-xs); }
+@media (max-width: 600px) { .header { margin-bottom: var(--cc-space-md); } }

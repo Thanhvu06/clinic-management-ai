@@ -83,7 +83,7 @@
 
 .input:disabled {
     background-color: var(--cc-color-border-light);
-    color: var(--cc-color-text-muted);
+    color: var(--cc-color-text-dark);
     cursor: not-allowed;
     border-color: var(--cc-color-border);
 }
@@ -318,22 +318,33 @@
 /* Auth Shell: form đăng nhập/đăng ký nằm giữa trang, không ảnh minh họa. */
 .authContainer {
     width: 100%;
-    min-height: calc(100vh - 240px);
-    display: flex;
-    justify-content: center;
-    padding: 48px 16px;
+    min-height: min(760px, calc(100vh - 64px));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+/* Ảnh nền thay cho thẻ img: ảnh chỉ để trang trí, trình đọc màn hình không cần đọc. */
+.authScene {
+    background: var(--cc-color-border-light) url('/images/tai-khoan/dang-nhap.webp') 30% center / cover no-repeat;
+}
+
+.authSceneRegister {
+    background-image: url('/images/tai-khoan/dang-ky.webp');
+    background-position: center;
 }
 
 .authBox {
     width: 100%;
     max-width: 420px;
+    margin: auto;
+    padding: calc(var(--cc-space-xl) * 1.5) var(--cc-space-md);
     display: flex;
     flex-direction: column;
     gap: var(--cc-space-md);
 }
 
 .authLogo {
-    align-self: center;
+    align-self: flex-start;
     display: inline-flex;
     align-items: center;
     gap: var(--cc-space-xs);
@@ -351,16 +362,14 @@
 }
 
 .authCard {
-    background-color: var(--cc-color-public-surface);
-    border: 1px solid var(--cc-color-border);
-    border-radius: var(--cc-radius-md);
-    padding: 32px;
+    padding: 0;
 }
 
 .authTitle {
     margin: 0 0 var(--cc-space-lg);
-    font-size: 1.4rem;
-    font-weight: 600;
+    font-size: var(--cc-font-title);
+    letter-spacing: -0.02em;
+    font-weight: 700;
     color: var(--cc-color-text-dark);
 }
 
@@ -375,17 +384,22 @@
 }
 
 .authFooter {
-    text-align: center;
-    font-size: 0.9rem;
+    font-size: 0.95rem;
     color: var(--cc-color-text-secondary);
 }
 
-@media (max-width: 480px) {
+@media (max-width: 860px) {
     .authContainer {
-        padding: 24px 16px;
+        min-height: 0;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: 150px auto;
     }
 
-    .authCard {
-        padding: 24px 20px;
+    .authSceneRegister {
+        background-position: center 38%;
+    }
+
+    .authBox {
+        padding-block: var(--cc-space-lg) var(--cc-space-xl);
     }
 }

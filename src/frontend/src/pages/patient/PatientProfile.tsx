@@ -5,8 +5,7 @@ import { Mail, MapPin, Phone, Save, User } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import type { ApiResponse } from '../../types';
 import { useDialog } from '../../contexts/DialogContext';
-import { Breadcrumb } from '../../components/Breadcrumb';
-import { PageHeader } from '../../components/common/PageHeader';
+import { PatientPageShell } from '../../components/public/PatientPageShell';
 import { EmptyState } from '../../components/common/EmptyState';
 import { InlineError } from '../../components/common/InlineError';
 import { LoadingState } from '../../components/common/LoadingState';
@@ -61,9 +60,7 @@ export const PatientProfile: React.FC = () => {
             setSaving(false);
         }
     };
-    return <div className={styles.page}>
-        <Breadcrumb items={[{ label: 'Trang chủ', path: '/patient' }, { label: 'Hồ sơ cá nhân' }]} />
-        <PageHeader title="Hồ sơ cá nhân" />
+    return <PatientPageShell crumb="Hồ sơ cá nhân" title="Hồ sơ cá nhân">
         {loading ? <LoadingState message="Đang tải thông tin..." /> : error ? <InlineError message={error} onRetry={fetchProfile} /> : !profile ? <EmptyState title="Không tìm thấy thông tin hồ sơ." /> :
             <Card><Form layout="vertical" onFinish={handleSubmit}>
                 <Row gutter={[16, 0]}>
@@ -76,5 +73,5 @@ export const PatientProfile: React.FC = () => {
                 </Row>
                 <div className={styles.actions}><Button type="primary" htmlType="submit" disabled={saving} icon={<Save size={18} />}>{saving ? 'Đang lưu...' : 'Lưu thay đổi'}</Button></div>
             </Form></Card>}
-    </div>;
+    </PatientPageShell>;
 };

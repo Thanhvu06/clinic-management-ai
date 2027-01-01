@@ -13,13 +13,24 @@
 - Entity / bảng chính: ApplicationUser / AspNetUsers; Patient / Patients.
 - Test chính: [AuthTests.cs](../src/backend/ClinicManagement.IntegrationTests/AuthTests.cs), [PasswordManagementTests.cs](../src/backend/ClinicManagement.IntegrationTests/PasswordManagementTests.cs).
 
+## Trang công khai và khung trang bệnh nhân
+
+- Vai trò: Khách, Patient.
+- Trang chủ: [PublicLanding.tsx](../src/frontend/src/pages/public/PublicLanding.tsx), các khối ở [landing](../src/frontend/src/pages/public/landing).
+- Chuyên khoa: [SpecialtiesList.tsx](../src/frontend/src/pages/public/SpecialtiesList.tsx), [SpecialtyDetail.tsx](../src/frontend/src/pages/public/SpecialtyDetail.tsx); 3 giờ trống sớm nhất: [SpecialtySlots.tsx](../src/frontend/src/pages/public/specialty/SpecialtySlots.tsx).
+- Danh sách, tìm kiếm: [DoctorsList.tsx](../src/frontend/src/pages/public/DoctorsList.tsx), [LocationsList.tsx](../src/frontend/src/pages/public/LocationsList.tsx), [SearchResults.tsx](../src/frontend/src/pages/public/SearchResults.tsx).
+- Phần dùng chung (đầu trang, thanh lọc, thẻ, trạng thái rỗng, khung trang bệnh nhân): [components/public](../src/frontend/src/components/public), [Breadcrumb.tsx](../src/frontend/src/components/Breadcrumb.tsx).
+- Menu và chân trang: [PublicLayout.tsx](../src/frontend/src/layouts/PublicLayout.tsx), [PublicClinicFooter.tsx](../src/frontend/src/layouts/PublicClinicFooter.tsx).
+- Test: [publicLayoutRefresh.test.tsx](../src/frontend/src/test/publicLayoutRefresh.test.tsx), [publicLandingRefresh.test.tsx](../src/frontend/src/test/publicLandingRefresh.test.tsx), [phase5PublicPages.test.tsx](../src/frontend/src/test/phase5PublicPages.test.tsx).
+
 ## Đặt lịch và kiểm tra lịch trống
 
 - Vai trò: Patient; khách xem lịch trống.
 - Trang frontend: [BookAppointment.tsx](../src/frontend/src/pages/patient/BookAppointment.tsx), [DoctorDetail.tsx](../src/frontend/src/pages/public/DoctorDetail.tsx).
-- API frontend: [axiosClient.ts](../src/frontend/src/api/axiosClient.ts).
-- Controller: [AppointmentController.cs](../src/backend/ClinicManagement.Api/Controllers/AppointmentController.cs), [DoctorController.cs](../src/backend/ClinicManagement.Api/Controllers/DoctorController.cs).
-- Endpoint chính: `POST /api/v1/appointments`; `GET /api/v1/doctors/{doctorId}/available-slots`; `GET /api/v1/doctors/{doctorId}/availability`.
+- Form một khung dùng chung cho trang và trợ lý: [booking](../src/frontend/src/components/booking) ([useBookingForm.ts](../src/frontend/src/components/booking/useBookingForm.ts) giữ lựa chọn, [useBookingSubmission.ts](../src/frontend/src/components/booking/useBookingSubmission.ts) gửi lịch và đối soát lần gửi chưa rõ kết quả, [bookingTextPrefill.ts](../src/frontend/src/components/booking/bookingTextPrefill.ts) đọc ngày, buổi từ câu chat).
+- API frontend: [axiosClient.ts](../src/frontend/src/api/axiosClient.ts), [bookingApi.ts](../src/frontend/src/api/bookingApi.ts).
+- Controller: [AppointmentController.cs](../src/backend/ClinicManagement.Api/Controllers/AppointmentController.cs), [DoctorController.cs](../src/backend/ClinicManagement.Api/Controllers/DoctorController.cs), [BookingReasonCheckController.cs](../src/backend/ClinicManagement.Api/Controllers/BookingReasonCheckController.cs) (kiểm tra an toàn lý do khám trước khi gửi).
+- Endpoint chính: `POST /api/v1/appointments`; `POST /api/v1/appointments/reason-check`; `GET /api/v1/doctors/{doctorId}/available-slots`; `GET /api/v1/doctors/{doctorId}/availability`.
 - Service/policy: [AppointmentService.cs](../src/backend/ClinicManagement.Infrastructure/Appointments/AppointmentService.cs), [AppointmentAvailabilityPolicy.cs](../src/backend/ClinicManagement.Infrastructure/Appointments/AppointmentAvailabilityPolicy.cs).
 - Entity / bảng chính: Appointment / Appointments; AppointmentSlot / AppointmentSlots; DoctorWorkSchedule / DoctorWorkSchedules.
 - Test chính: [SlotPolicyTests.cs](../src/backend/ClinicManagement.IntegrationTests/SlotPolicyTests.cs), [SlotContractTests.cs](../src/backend/ClinicManagement.IntegrationTests/SlotContractTests.cs), [AppointmentConcurrencyTests.cs](../src/backend/ClinicManagement.IntegrationTests/AppointmentConcurrencyTests.cs).
@@ -231,6 +242,7 @@
 
 **Vùng cấm, cần mở khóa.**
 
+- Trang `/tro-ly`: [AssistantPage.tsx](../src/frontend/src/pages/assistant/AssistantPage.tsx); đoạn chat dùng chung cho trang và bong bóng: [assistant](../src/frontend/src/components/assistant). Khung "Thông tin của bạn được dùng thế nào" đọc `GET /api/v1/assistant/data-use` ([AssistantDataUseController.cs](../src/backend/ClinicManagement.Api/Controllers/AssistantDataUseController.cs)).
 - [ChatConsultationRedirect.tsx](../src/frontend/src/components/chat/ChatConsultationRedirect.tsx) — URL tư vấn cũ mở bong bóng chat rồi chuyển về trang trước hoặc trang chủ.
 - [MedicalChatWidget.tsx](../src/frontend/src/components/MedicalChatWidget.tsx)
 - [ChatContext.tsx](../src/frontend/src/contexts/ChatContext.tsx)

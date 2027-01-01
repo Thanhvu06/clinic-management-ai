@@ -85,6 +85,7 @@ export const MainLayout: React.FC = () => {
     const location = useLocation();
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
+    const [copilotSlot, setCopilotSlot] = useState<HTMLElement | null>(null);
 
     const handleLogout = () => {
         logout();
@@ -120,6 +121,7 @@ export const MainLayout: React.FC = () => {
     }).format(new Date());
 
     const navEntries = (user?.role && NAV_BY_ROLE[user.role]) || [];
+    const hasCopilot = Boolean(user?.role && Object.hasOwn(COPILOT_ROLE_CONFIG, user.role));
     const menuItems: MenuProps['items'] = navEntries.map(({ to, icon: Icon, label }) => ({
         key: to,
         icon: <Icon size={18} />,
@@ -223,15 +225,16 @@ export const MainLayout: React.FC = () => {
                 {/* Desktop Topbar Header */}
                 <Layout.Header className={styles.header}>
                     <div className={styles.headerRight}>
+                        {hasCopilot && <div ref={setCopilotSlot} className={styles.copilotSlot} />}
                         <NotificationBell />
-                        <div className={styles.currentDateBadge}>
+                        <div className={`${styles.currentDateBadge} ${styles.desktopOnly}`}>
                             <Calendar size={14} className={styles.currentDateIcon} />
                             <span>{todayFormatted}</span>
                         </div>
-                        <div className={styles.headerRoleBadge}>
+                        <div className={`${styles.headerRoleBadge} ${styles.desktopOnly}`}>
                             {getRoleName(user?.role)}
                         </div>
-                        <div className={`${styles.userAvatar} ${styles.userAvatarSmall}`}>
+                        <div className={`${styles.userAvatar} ${styles.userAvatarSmall} ${styles.desktopOnly}`}>
                             {getInitials(user?.fullName)}
                         </div>
                     </div>
@@ -242,7 +245,7 @@ export const MainLayout: React.FC = () => {
                     <Layout.Content className={styles.content}>
                         <Outlet />
                     </Layout.Content>
-                    {user?.role && Object.hasOwn(COPILOT_ROLE_CONFIG, user.role) && <RoleCopilotPanel />}
+                    {hasCopilot && <RoleCopilotPanel launcherSlot={copilotSlot} />}
                 </CopilotResourceProvider>
                 {isChangePasswordOpen && <ChangePasswordModal open onClose={() => setIsChangePasswordOpen(false)} />}
             </Layout>

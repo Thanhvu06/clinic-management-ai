@@ -8,6 +8,8 @@ import type { DoctorAvailabilityDto, DoctorDayAvailabilityDto } from '../../type
 import { InlineError } from '../../components/common/InlineError';
 import { LoadingState } from '../../components/common/LoadingState';
 import { LinkButton } from '../../components/common/LinkButton';
+import { Breadcrumb } from '../../components/Breadcrumb';
+import { PublicEmpty } from '../../components/public/PublicEmpty';
 import shared from './PublicPages.module.css';
 import styles from './DoctorDetail.module.css';
 import { formatDoctorName } from '../../utils/doctorNameHelper';
@@ -97,11 +99,7 @@ export const DoctorDetail: React.FC = () => {
     if (notFound || !doctor) {
         return (
             <div className={shared.pageContainer}>
-                <div className={shared.emptyState}>
-                    <div className={shared.emptyStateTitle}>Không tìm thấy bác sĩ</div>
-                    <p className={shared.paragraph1}>Bác sĩ có thể đã ngừng nhận lịch khám.</p>
-                    <Link to="/doctors" className={shared.cardActionLink}>Quay lại danh sách bác sĩ</Link>
-                </div>
+                <PublicEmpty title="Không tìm thấy bác sĩ" description="Bác sĩ có thể đã ngừng nhận lịch khám." action={<Link to="/doctors" className={shared.cardActionLink}>Quay lại danh sách bác sĩ</Link>} />
             </div>
         );
     }
@@ -120,13 +118,7 @@ export const DoctorDetail: React.FC = () => {
 
     return (
         <div className={shared.pageContainer}>
-            <nav className={shared.breadcrumb} aria-label="Đường dẫn trang">
-                <Link to="/">Trang chủ</Link>
-                <span>/</span>
-                <Link to="/doctors">Bác sĩ</Link>
-                <span>/</span>
-                <span aria-current="page">{doctorName}</span>
-            </nav>
+            <div className={shared.crumbs}><Breadcrumb items={[{ label: 'Trang chủ', path: '/' }, { label: 'Bác sĩ', path: '/doctors' }, { label: doctorName }]} /></div>
 
             <div className={styles.layout}>
                 <div className={styles.main}>

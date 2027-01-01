@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import * as formatters from '../utils/formatters';
@@ -7,6 +7,7 @@ import { PatientAppointments } from '../pages/patient/PatientAppointments';
 import { PatientRevisit } from '../pages/patient/PatientRevisit';
 import { BookAppointment } from '../pages/patient/BookAppointment';
 import { ChatProvider } from '../contexts/ChatContext';
+import { chooseSpecialty } from './bookingFormInput';
 import { isCalendarDayDisabled, openCalendar } from './dateFieldInput';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), schedule: vi.fn(), dialog: { showAlert: vi.fn(), showConfirm: vi.fn(), showToast: vi.fn() } }));
@@ -38,18 +39,11 @@ it('D1 schedule requests Monday to Sunday of the local week', async () => {
     await act(async () => mount(<DoctorSchedule />));
     expect(mocks.schedule).toHaveBeenCalledWith('2026-10-05', '2026-10-11');
 });
-it('D1 booking date minimum is the local day', async () => {
+it('D1 booking asks for days starting on the local day', async () => {
     await act(async () => mount(<BookAppointment />));
-    fireEvent.click(screen.getByText('Nội khoa'));
-    await act(async () => {});
-    fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Chọn bác sĩ/ }));
-    await act(async () => {});
-    fireEvent.click(screen.getByText('Lan'));
-    fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Chọn giờ khám/ }));
-    await act(async () => {});
-    const bookingCalendar = await openCalendar(screen.getByLabelText('Chọn ngày khám'));
-    expect(isCalendarDayDisabled(bookingCalendar, '2026-10-04')).toBe(true);
-    expect(isCalendarDayDisabled(bookingCalendar, '2026-10-05')).toBe(false);
+    await chooseSpecialty('Nội khoa');
+    await waitFor(() => expect(mocks.get.mock.calls.map(([url]) => String(url)).filter(url => url.includes('available-slots')))
+        .toEqual(['/doctors/2/available-slots?fromDate=2026-10-05&toDate=2026-11-05&specialtyId=1']));
 });
 it('D1 reschedule minimum is the next local day', async () => {
     await act(async () => mount(<PatientAppointments />));

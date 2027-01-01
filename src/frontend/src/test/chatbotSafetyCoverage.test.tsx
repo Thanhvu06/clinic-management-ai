@@ -4,6 +4,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { MedicalChatWidget } from '../components/MedicalChatWidget';
 import { ChatProvider } from '../contexts/ChatContext';
+import { answerInSteps } from './bookingFormInput';
 import { useAiBookingFlow } from '../hooks/useAiBookingFlow';
 import type { AiAction, AiBookingWizardResponse } from '../types/ai';
 
@@ -116,6 +117,7 @@ it('asks chat for the doctor’s day and starts the prefilled wizard on click', 
     expect(await screen.findByText('08:00–08:30')).toBeVisible();
     expect(mocks.post).toHaveBeenCalledExactlyOnceWith('/ai/chat', expect.objectContaining({ message }), expect.anything());
     fireEvent.click(screen.getByRole('button', { name: 'Đặt lịch với bác sĩ này' }));
+    await answerInSteps();
     expect(await screen.findByText('Chọn ngày khám')).toBeVisible();
     expect(mocks.post.mock.calls[1][1]).toMatchObject({ step: 'start', doctorId: 12, specialtyId: 9 });
 });

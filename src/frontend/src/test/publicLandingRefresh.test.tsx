@@ -51,14 +51,15 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('Public landing refresh L1–L7', () => {
-    it('L1 keeps four hero shortcut links and one lookup button with their destinations', async () => {
+    it('L1 shows two hero actions, three shortcut links and one lookup button with their destinations', async () => {
         const { container } = await mount();
         const hero = container.querySelector('main > section')!;
         const actions = within(hero as HTMLElement).getByRole('navigation', { name: 'Lối tắt' });
-        expect(within(actions).getAllByRole('link')).toHaveLength(4);
+        expect(within(actions).getAllByRole('link')).toHaveLength(3);
+        expect(within(actions).getByRole('link', { name: 'Tìm bác sĩ' })).toHaveAttribute('href', '/doctors');
         expect(within(actions).getByRole('link', { name: 'Gói khám' })).toHaveAttribute('href', '/health-packages');
-        expect(within(actions).getByRole('link', { name: 'Đặt lịch khám' })).toHaveAttribute('href', '/patient/book');
-        expect(within(actions).getByRole('link', { name: 'Hỏi trợ lý AI' })).toHaveAttribute('href', '/patient/ai-consultation');
+        expect(within(hero as HTMLElement).getAllByRole('link', { name: 'Đặt lịch khám' })[0]).toHaveAttribute('href', '/patient/book');
+        expect(within(hero as HTMLElement).getByRole('link', { name: 'Hỏi trợ lý AI' })).toHaveAttribute('href', '/patient/ai-consultation');
         expect(within(actions).getByRole('link', { name: 'Bảng giá thuốc' })).toHaveAttribute('href', '/medicines');
         fireEvent.click(within(actions).getByRole('button', { name: 'Tra cứu lịch hẹn' }));
         expect(screen.getByPlaceholderText(/LH0001/)).toBeInTheDocument();
@@ -84,10 +85,10 @@ describe('Public landing refresh L1–L7', () => {
         for (const eyebrow of ['CHUYÊN KHOA', 'GÓI KHÁM', 'ĐỘI NGŨ BÁC SĨ', 'ĐIỂM KHÁM', 'QUY TRÌNH', 'HỎI ĐÁP']) expect(screen.queryByText(eyebrow)).not.toBeInTheDocument();
     });
 
-    it.each(['Đau tức ngực, hồi hộp', 'Đau đầu, chóng mặt kéo dài', 'Ho sốt, đau rát họng', 'Đau nhức khớp gối, thắt lưng'])('L3 drops the symptom button %s and opens AI consultation from the quick link', async symptom => {
+    it.each(['Đau tức ngực, hồi hộp', 'Đau đầu, chóng mặt kéo dài', 'Ho sốt, đau rát họng', 'Đau nhức khớp gối, thắt lưng'])('L3 drops the symptom button %s and opens AI consultation from the hero', async symptom => {
         await mount();
         expect(screen.queryByRole('button', { name: symptom })).not.toBeInTheDocument();
-        fireEvent.click(within(screen.getByRole('navigation', { name: 'Lối tắt' })).getByRole('link', { name: 'Hỏi trợ lý AI' }));
+        fireEvent.click(within(screen.getByRole('region', { name: 'Đặt lịch khám tại ClinicCare AI' })).getByRole('link', { name: 'Hỏi trợ lý AI' }));
         expect(screen.getByRole('dialog', { name: 'Trợ lý ClinicCare AI' })).toBeInTheDocument();
         expect(screen.queryByRole('link', { name: 'Đặt lịch khám ngay' })).not.toBeInTheDocument();
     });
@@ -126,12 +127,17 @@ describe('Public landing refresh L1–L7', () => {
         }
     });
 
-    it('L7 ends with FAQ and no final call to action', async () => {
+    it('L7 ends with FAQ and one strip to book or look up an appointment', async () => {
         await mount();
         expect(screen.queryByRole('region', { name: 'Sẵn sàng đặt lịch khám?' })).not.toBeInTheDocument();
         expect(screen.queryByText('Chọn bác sĩ và giờ khám trực tuyến, nhận mã lịch hẹn ngay.')).not.toBeInTheDocument();
         const faq = screen.getByRole('region', { name: 'Câu hỏi thường gặp' });
-        expect(faq.nextElementSibling).toBeNull();
+        const strip = screen.getByRole('region', { name: 'Đặt lịch hoặc xem lại lịch đã đặt' });
+        expect(faq.nextElementSibling).toBe(strip);
+        expect(strip.nextElementSibling).toBeNull();
+        expect(within(strip).getByRole('link', { name: 'Đặt lịch khám' })).toHaveAttribute('href', '/patient/book');
+        fireEvent.click(within(strip).getByRole('button', { name: 'Tra cứu lịch hẹn' }));
+        expect(screen.getByPlaceholderText(/LH0001/)).toBeInTheDocument();
         expect(screen.queryByRole('link', { name: 'Trò chuyện với Trợ lý AI' })).not.toBeInTheDocument();
     });
 });
@@ -141,8 +147,7 @@ describe('Public landing SPA links', () => {
         const { container } = await mount();
         const hero = container.querySelector('main > section')!;
         const routeProbe = screen.getByLabelText('Đường dẫn hiện tại');
-        const shortcuts = within(hero as HTMLElement).getByRole('navigation', { name: 'Lối tắt' });
-        fireEvent.click(within(shortcuts).getByRole('link', { name: 'Đặt lịch khám' }));
+        fireEvent.click(within(hero as HTMLElement).getAllByRole('link', { name: 'Đặt lịch khám' })[0]);
         expect(routeProbe).toHaveTextContent('/patient/book');
         expect(screen.getByLabelText('Đường dẫn hiện tại')).toBe(routeProbe);
         expect(mocks.get.mock.calls.filter(([url]) => !url.includes('/available-slots'))).toHaveLength(5);

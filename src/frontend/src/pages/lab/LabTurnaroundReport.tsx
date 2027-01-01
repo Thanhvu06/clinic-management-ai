@@ -153,7 +153,7 @@ export const LabTurnaroundReport = ({ readOnly = false }: { readOnly?: boolean }
                 <section className={styles.section} aria-labelledby="lab-tat-segments">
                     <Typography.Title level={2} id="lab-tat-segments" className={styles.sectionTitle}>Theo giai đoạn</Typography.Title>
                     <div className={styles.table}>
-                        <DataTable<DiagnosticTurnaroundSegmentDto> ariaLabel="Theo giai đoạn" data={segments} keyExtractor={segment => segment.key} columns={[
+                        <DataTable<DiagnosticTurnaroundSegmentDto> stackOnMobile ariaLabel="Theo giai đoạn" data={segments} keyExtractor={segment => segment.key} columns={[
                             { header: 'Giai đoạn', accessor: segment => SEGMENT_LABELS[segment.key] },
                             { header: 'Số phiếu có dữ liệu', accessor: 'count', align: 'right' },
                             { header: 'Trung vị', accessor: segment => formatMinutes(segment.medianMinutes), align: 'right' },
@@ -165,7 +165,7 @@ export const LabTurnaroundReport = ({ readOnly = false }: { readOnly?: boolean }
                 <section className={styles.section} aria-labelledby="lab-tat-services">
                     <Typography.Title level={2} id="lab-tat-services" className={styles.sectionTitle}>Theo dịch vụ</Typography.Title>
                     <div className={styles.table}>
-                        <DataTable ariaLabel="Theo dịch vụ" data={report.byService} keyExtractor={service => service.serviceCode} columns={[
+                        <DataTable stackOnMobile ariaLabel="Theo dịch vụ" data={report.byService} keyExtractor={service => service.serviceCode} columns={[
                             { header: 'Mã DV', accessor: 'serviceCode' },
                             { header: 'Dịch vụ', accessor: 'serviceName' },
                             { header: 'Loại', accessor: service => diagnosticCategoryLabels[service.category] ?? service.category },
@@ -186,7 +186,7 @@ export const LabTurnaroundReport = ({ readOnly = false }: { readOnly?: boolean }
                 <section className={styles.section} aria-labelledby="lab-tat-slowest">
                     <Typography.Title level={2} id="lab-tat-slowest" className={styles.sectionTitle}>Phiếu vượt chỉ tiêu</Typography.Title>
                     <div className={styles.table}>
-                        <DataTable ariaLabel="Phiếu vượt chỉ tiêu" data={report.slowestOrders} keyExtractor={order => order.orderId}
+                        <DataTable stackOnMobile ariaLabel="Phiếu vượt chỉ tiêu" data={report.slowestOrders} keyExtractor={order => order.orderId}
                             emptyText="Không có phiếu vượt chỉ tiêu." columns={[
                                 { header: 'Mã phiếu', accessor: order => readOnly ? order.orderCode : <Link className={styles.link} to={`/lab/orders/${order.orderId}`}>{order.orderCode}</Link> },
                                 { header: 'Bệnh nhân', accessor: 'patientName' },

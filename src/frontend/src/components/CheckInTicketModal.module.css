@@ -64,7 +64,6 @@
 .text1.text1 {
     font-size: 1.1rem;
     font-weight: 700;
-    text-transform: uppercase;
     color: var(--cc-color-secondary-hover);
 }
 
@@ -204,7 +203,6 @@
         width: 100%;
         display: block;
         background: none;
-        backdrop-filter: none;
         padding: 0;
         overflow: visible;
     }

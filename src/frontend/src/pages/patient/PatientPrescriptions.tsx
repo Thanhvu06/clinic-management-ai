@@ -7,8 +7,7 @@ import { Alert, Button, Card, Descriptions, Input, Tag } from 'antd';
 import { Lightbulb, Printer, Search } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import type { ApiResponse } from '../../types';
-import { Breadcrumb } from '../../components/Breadcrumb';
-import { PageHeader } from '../../components/common/PageHeader';
+import { PatientPageShell } from '../../components/public/PatientPageShell';
 import { DataTable } from '../../components/common/DataTable';
 import { EmptyState } from '../../components/common/EmptyState';
 import { LoadingState } from '../../components/common/LoadingState';
@@ -53,17 +52,15 @@ export const PatientPrescriptions: React.FC = () => {
     const term = searchTerm.trim().toLowerCase();
     const filtered = prescriptions.filter(p => [p.code, p.doctorName, p.specialtyName, p.diagnosis, ...p.items.map(i => i.name)].some(value => value.toLowerCase().includes(term)));
     const price = (value?: number | null) => value == null ? '—' : formatVndCurrency(value);
-    return <div className={styles.page}>
-        <Breadcrumb items={[{ label: 'Trang chủ', path: '/patient' }, { label: 'Đơn thuốc của tôi' }]} />
-        <PageHeader title="Đơn thuốc của tôi" />
-        <Input allowClear prefix={<Search size={18} />} placeholder="Tìm theo mã đơn, bác sĩ, tên thuốc..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
-        {loading ? <LoadingState message="Đang tải đơn thuốc..." /> : error ? <InlineError message={error} onRetry={fetchPrescriptions} /> : filtered.length === 0 ? <EmptyState title="Chưa có đơn thuốc nào" description={term ? 'Không tìm thấy đơn thuốc khớp với từ khóa tìm kiếm.' : 'Các đơn thuốc do bác sĩ kê sau khi hoàn tất ca khám sẽ hiển thị tại đây.'} /> : filtered.map(p =>
-            <Card key={p.id} data-prescription-id={p.id} className={printingId === p.id ? styles.printingPrescription : undefined} title={<div className={styles.heading}><span>Mã đơn: {formatPrescriptionCode(p)}</span><Tag color={p.status === 'Dispensed' ? 'success' : 'warning'}>{getPrescriptionStatusLabel(p.status)}</Tag></div>} extra={<Button className={styles.printButton} title="In đơn thuốc" icon={<Printer size={18} />} onClick={() => handlePrint(p.id)}>In đơn thuốc</Button>}>
+    return <PatientPageShell crumb="Đơn thuốc của tôi" title="Đơn thuốc của tôi">
+        <Input size="large" allowClear aria-label="Tìm đơn thuốc" prefix={<Search size={18} />} placeholder="Tìm theo mã đơn, bác sĩ, tên thuốc..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
+        {loading ? <LoadingState message="Đang tải đơn thuốc..." /> : error ? <InlineError message={error} onRetry={fetchPrescriptions} /> : filtered.length === 0 ? <EmptyState photo={{ src: '/images/trang-thai/don-thuoc.webp', alt: 'Bác sĩ ghi đơn thuốc tại bàn khám' }} title="Chưa có đơn thuốc nào" description={term ? 'Không tìm thấy đơn thuốc khớp với từ khóa tìm kiếm.' : 'Các đơn thuốc do bác sĩ kê sau khi hoàn tất ca khám sẽ hiển thị tại đây.'} /> : filtered.map(p =>
+            <Card key={p.id} data-prescription-id={p.id} className={printingId === p.id ? `${styles.prescription} ${styles.printingPrescription}` : styles.prescription} title={<div className={styles.heading}><span>Mã đơn: {formatPrescriptionCode(p)}</span><Tag color={p.status === 'Dispensed' ? 'success' : 'warning'}>{getPrescriptionStatusLabel(p.status)}</Tag></div>} extra={<Button color="primary" variant="outlined" className={styles.printButton} title="In đơn thuốc" icon={<Printer size={18} />} onClick={() => handlePrint(p.id)}>In đơn thuốc</Button>}>
                 <div className={styles.content}>
                     <div className={styles.appointment}><span>Ngày kê: {formatDateOnly(p.appointmentDate)}</span>{p.appointmentCode && <span>Lịch hẹn: <strong>{p.appointmentCode}</strong></span>}</div>
                     <Descriptions column={{ xs: 1, md: 2 }} items={[{ key: 'doctor', label: 'Bác sĩ chỉ định', children: `${p.doctorName} (${p.specialtyName})` }, { key: 'diagnosis', label: 'Chẩn đoán / Tóm tắt ca khám', children: p.diagnosis }]} />
                     <h4>Danh sách thuốc chỉ định ({p.items.length})</h4>
-                    <DataTable data={p.items} keyExtractor={item => `${item.medicineId}-${p.items.indexOf(item)}`} columns={[
+                    <DataTable stackOnMobile data={p.items} keyExtractor={item => `${item.medicineId}-${p.items.indexOf(item)}`} columns={[
                         { header: 'STT', width: 40, accessor: item => p.items.indexOf(item) + 1 },
                         { header: 'Tên thuốc', accessor: item => <div><MedicineLink to={`/medicines/${item.medicineId}`} state={{ prescribed: { dosage: item.dosage, frequency: item.frequency, durationDays: item.durationDays, instructions: item.instructions, quantity: item.quantity } }}><strong>{item.name}</strong></MedicineLink>{item.instructions && <div className={styles.instructions}><Lightbulb size={14} />{item.instructions}</div>}</div> },
                         { header: 'Liều dùng', accessor: 'dosage' }, { header: 'Tần suất', accessor: 'frequency' },
@@ -77,5 +74,5 @@ export const PatientPrescriptions: React.FC = () => {
                     {p.notes && <Alert type="warning" showIcon title="Lời dặn của bác sĩ điều trị" description={p.notes} />}
                 </div>
             </Card>)}
-    </div>;
+    </PatientPageShell>;
 };

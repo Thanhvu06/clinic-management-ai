@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { MedicalChatWidget } from '../components/MedicalChatWidget';
 import { ChatProvider } from '../contexts/ChatContext';
+import { answerInSteps } from './bookingFormInput';
 import { useAiBookingFlow } from '../hooks/useAiBookingFlow';
 import type { AiBookingWizardResponse } from '../types/ai';
 
@@ -129,6 +130,7 @@ it.each(['bác sĩ Lý Kim Dung khám khoa gì, lịch trống khi nào', 'bac s
         send(message);
         expect(screen.queryByText('Chọn chuyên khoa')).not.toBeInTheDocument();
         fireEvent.click(await screen.findByRole('button', { name: 'Đặt lịch với bác sĩ này' }));
+        await answerInSteps();
         expect(await screen.findByText('Chọn ngày khám')).toBeVisible();
         expect(post.mock.calls[0][0]).toBe('/ai/chat');
         expect(post.mock.calls[1][1]).toMatchObject({ step: 'start', specialtyId: 9, doctorId: 12 });

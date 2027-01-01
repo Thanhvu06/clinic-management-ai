@@ -1,17 +1,27 @@
-.panel { min-width: 0; background: var(--cc-color-public-surface); border: 1px solid var(--cc-color-border); border-radius: var(--cc-radius-md); overflow: hidden; }
-.heading { padding: var(--cc-space-md) var(--cc-space-lg); border-bottom: 1px solid var(--cc-color-border); }
-.heading h2 { margin: 0; color: var(--cc-color-text-dark); font-size: 1.1rem; font-weight: 600; }
-.heading p { margin: var(--cc-space-xxs) 0 0; font-size: .85rem; color: var(--cc-color-text-secondary); }
-.slots { list-style: none; margin: 0; padding: 0 var(--cc-space-lg); }
-.slot { display: flex; align-items: center; justify-content: space-between; gap: var(--cc-space-sm); padding: var(--cc-space-sm) 0; }
-.slot + .slot { border-top: 1px solid var(--cc-color-border-light); }
+.panel { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--cc-space-xs) var(--cc-space-xl); min-width: 0; padding: var(--cc-space-lg) 0; }
+.heading { grid-column: 1; }
+.heading h2 { margin: 0; color: var(--cc-color-text-dark); font-size: var(--cc-font-subheading); font-weight: 600; line-height: 1.35; }
+.heading p { margin: var(--cc-space-xxs) 0 0; font-size: .9rem; color: var(--cc-color-text-secondary); }
+.slots { grid-column: 2; grid-row: 1 / span 2; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.slot { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: var(--cc-space-sm); min-width: 0; padding: 0 var(--cc-space-md); border-left: 1px solid var(--cc-color-border); }
 .slot > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.slot strong { font-size: .9rem; font-weight: 600; color: var(--cc-color-text-dark); }
-.slot span { color: var(--cc-color-text-secondary); font-size: .8rem; }
-.slot time { font-size: .85rem; font-variant-numeric: tabular-nums; color: var(--cc-color-public-accent); }
-.slot a { flex-shrink: 0; border: 1px solid var(--cc-color-border); border-radius: var(--cc-radius-sm); padding: var(--cc-space-xs); font-size: .8rem; font-weight: 600; }
-.slot a:hover { border-color: var(--cc-color-public-accent); }
-.more { display: block; padding: var(--cc-space-sm) var(--cc-space-lg); border-top: 1px solid var(--cc-color-border-light); font-size: .85rem; font-weight: 600; }
-.empty, .skeleton { padding: var(--cc-space-lg); }
-.empty p { margin: 0 0 var(--cc-space-md); color: var(--cc-color-text-secondary); }
-@media (max-width: 600px) { .heading { padding: var(--cc-space-md); } .slots { padding: 0 var(--cc-space-md); } .more { padding-inline: var(--cc-space-md); } }
+.slot time { order: -1; margin-bottom: var(--cc-space-xxs); font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cc-color-public-accent); }
+.slot strong { font-size: .95rem; font-weight: 600; color: var(--cc-color-text-dark); }
+.slot span { color: var(--cc-color-text-secondary); font-size: .875rem; }
+.slot a { flex-shrink: 0; border: 1px solid var(--cc-color-public-accent); border-radius: var(--cc-radius-md); padding: var(--cc-space-sm); font-size: .875rem; font-weight: 600; }
+.slot a:hover { background: var(--cc-color-public-accent); color: var(--cc-color-text-on-dark); }
+.more { grid-column: 1; align-self: end; font-size: .9rem; font-weight: 600; }
+.more:hover { text-decoration: underline; text-underline-offset: 3px; }
+.empty, .skeleton { grid-column: 2; min-height: 132px; }
+.empty p { margin: 0 0 var(--cc-space-sm); color: var(--cc-color-text-secondary); }
+@media (max-width: 1000px) {
+    .panel { display: flex; flex-direction: column; gap: var(--cc-space-sm); }
+    .more { align-self: flex-start; }
+    .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--cc-space-md) 0; }
+}
+@media (max-width: 600px) {
+    .panel { padding: var(--cc-space-md) 0; }
+    .slots { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .slot:nth-child(4) { display: none; }
+    .slot { flex-direction: row; align-items: center; padding: var(--cc-space-xs) 0; border-left: 0; border-top: 1px solid var(--cc-color-border); }
+}

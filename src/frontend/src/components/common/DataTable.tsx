@@ -21,6 +21,8 @@ interface DataTableProps<T> {
     emptyText?: string;
     onRowClick?: (item: T) => void;
     ariaLabel?: string;
+    /** Trên màn hẹp hiển thị mỗi dòng thành khối nhãn–giá trị thay vì cuộn ngang. */
+    stackOnMobile?: boolean;
 }
 
 /**
@@ -32,7 +34,8 @@ function DataTableComponent<T>({
     keyExtractor,
     emptyText = 'Không có dữ liệu hiển thị.',
     onRowClick,
-    ariaLabel
+    ariaLabel,
+    stackOnMobile
 }: DataTableProps<T>) {
     const accessibleTable = useMemo(() => ariaLabel
         ? (props: React.HTMLAttributes<HTMLTableElement>) => <table {...props} aria-label={ariaLabel} />
@@ -44,14 +47,20 @@ function DataTableComponent<T>({
         align: col.align,
         width: col.width,
         onHeaderCell: col.style ? () => ({ style: col.style }) : undefined,
-        onCell: col.style ? () => ({ style: col.style }) : undefined,
-        render: (_: unknown, item: T) =>
-            typeof col.accessor === 'function'
+        onCell: col.style || stackOnMobile
+            ? () => ({ style: col.style, ...(stackOnMobile ? { 'data-label': col.header } : {}) })
+            : undefined,
+        render: (_: unknown, item: T) => {
+            const content = typeof col.accessor === 'function'
                 ? col.accessor(item)
                 : col.accessor
                 ? (item[col.accessor] as unknown as React.ReactNode)
-                : null,
-    })), [columns]);
+                : null;
+            // Fragment và chữ trần cần một khung bao để dòng xếp dọc vẫn chỉ có một nhãn và một giá trị.
+            const isSingleElement = React.isValidElement(content) && content.type !== React.Fragment;
+            return stackOnMobile && !isSingleElement ? <div>{content}</div> : content;
+        },
+    })), [columns, stackOnMobile]);
     const dataSource = useMemo(() => data ?? [], [data]);
     const locale = useMemo(() => ({ emptyText }), [emptyText]);
     const components = useMemo(() => accessibleTable ? { table: accessibleTable } : undefined, [accessibleTable]);
@@ -61,7 +70,7 @@ function DataTableComponent<T>({
 
     return (
         <Table<T>
-            className={styles.dataTable}
+            className={stackOnMobile ? `${styles.dataTable} ${styles.stackedTable}` : styles.dataTable}
             components={components}
             columns={tableColumns}
             dataSource={dataSource}

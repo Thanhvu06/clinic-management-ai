@@ -1,0 +1,56 @@
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import { MessageCircle, X } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
+import { useLauncherPlacement } from './useLauncherPlacement';
+import styles from '../MedicalChatWidget.module.css';
+
+const GREETED_KEY = 'cliniccare_assistant_greeted';
+const GREETING_MS = 8000;
+const QUIET_ROUTES = ['/login', '/register', '/patient/book'];
+
+const greeted = () => { try { return sessionStorage.getItem(GREETED_KEY) === '1'; } catch { return true; } };
+
+interface Props {
+    launcherRef: RefObject<HTMLButtonElement | null>;
+    label: string;
+    onOpen: () => void;
+    greeting?: { onBook: () => void; onAskSpecialty: () => void; onContact: () => void };
+}
+
+export function AssistantLauncher({ launcherRef, label, onOpen, greeting }: Props) {
+    const { pathname } = useLocation();
+    const [greets, setGreets] = useState(() => Boolean(greeting) && !QUIET_ROUTES.includes(pathname) && !greeted() &&
+        Boolean(window.matchMedia?.('(min-width: 1025px)').matches));
+    // The greeting stays invisible until a spot that covers nothing is found, and is skipped when there is none.
+    const [placed, setPlaced] = useState(false);
+    const scrollStart = useRef(0);
+    const floating = useRef<HTMLDivElement>(null);
+    useLauncherPlacement(floating, pathname, clear => { setPlaced(clear); if (!clear && placed) setGreets(false); });
+
+    useEffect(() => {
+        if (!greets || !placed) return;
+        try { sessionStorage.setItem(GREETED_KEY, '1'); } catch { /* Without storage the greeting simply may return on reload. */ }
+        scrollStart.current = window.scrollY;
+        const close = () => setGreets(false);
+        const onScroll = () => { if (Math.abs(window.scrollY - scrollStart.current) > 40) close(); };
+        const timer = window.setTimeout(close, GREETING_MS);
+        window.addEventListener('scroll', onScroll, { passive: true });
+        return () => { window.clearTimeout(timer); window.removeEventListener('scroll', onScroll); };
+    }, [greets, placed]);
+
+    const choose = (run?: () => void) => () => { setGreets(false); run?.(); };
+    const placement = pathname === '/patient/book' ? styles.bookingPage
+        : pathname === '/patient/prescriptions' ? `${styles.prescriptions} ${placed ? '' : styles.obstructed}` : '';
+    return <div ref={floating} className={`${styles.floating} ${placement}`}>
+        {greets && greeting && <section className={`${styles.greeting} ${placed ? 'cc-enter' : styles.unplaced}`} aria-label="Lời chào của trợ lý">
+            <button type="button" className={styles.greetingClose} aria-label="Đóng lời chào" onClick={choose()}><X size={16} /></button>
+            <p>Bạn cần đặt lịch hay hỏi gì không?</p>
+            <div>
+                <button type="button" className={styles.greetingPrimary} onClick={choose(greeting.onBook)}>Đặt lịch khám</button>
+                <button type="button" onClick={choose(greeting.onAskSpecialty)}>Nên khám khoa nào</button>
+                <button type="button" onClick={choose(greeting.onContact)}>Liên hệ</button>
+            </div>
+        </section>}
+        <button ref={launcherRef} type="button" className={styles.launcher} onClick={() => { setGreets(false); onOpen(); }} aria-label={label}><MessageCircle size={26} /></button>
+    </div>;
+}

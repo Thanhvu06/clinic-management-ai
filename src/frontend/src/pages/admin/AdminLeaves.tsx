@@ -243,7 +243,7 @@ export const AdminLeaves: React.FC = () => {
             {loading ? <LoadingState /> : loadError ? <InlineError message={loadError} onRetry={fetchRequests} />
                 : requests.length === 0 ? <EmptyState title="Không tìm thấy yêu cầu nào." /> : <>
                     <div className={styles.leaveTable}>
-                        <DataTable data={requests} keyExtractor={request => request.id} columns={[
+                        <DataTable stackOnMobile data={requests} keyExtractor={request => request.id} columns={[
                             { header: 'Bác sĩ', accessor: request => <div className={styles.leaveDoctor}><User size={16} />{request.doctorName}</div> },
                             { header: 'Thời gian nghỉ', accessor: request => <><div>Từ: {formatLeaveTime(request.startDateTime)}</div><div>Đến: {formatLeaveTime(request.endDateTime)}</div></> },
                             { header: 'Trạng thái', accessor: request => getStatusBadge(request.status) },
@@ -275,7 +275,7 @@ export const AdminLeaves: React.FC = () => {
                                     title={`Có ${preview.appointments.length} lịch hẹn bị ảnh hưởng. Cần giải quyết lịch hẹn trước khi duyệt.`}
                                     action={<Button size="small" onClick={refreshPreview}>Làm mới</Button>} />
                                 <div className={styles.leaveTable}>
-                                    <DataTable ariaLabel="Lịch hẹn bị ảnh hưởng" data={preview.appointments} keyExtractor={appointment => appointment.id} columns={[
+                                    <DataTable stackOnMobile ariaLabel="Lịch hẹn bị ảnh hưởng" data={preview.appointments} keyExtractor={appointment => appointment.id} columns={[
                                         { header: 'Mã lịch', accessor: appointment => appointment.appointmentCode },
                                         { header: 'Bệnh nhân', accessor: appointment => appointment.patientName },
                                         { header: 'Giờ khám', accessor: appointment => `${formatDateOnly(appointment.date)} ${appointment.startTime.slice(0, 5)}–${appointment.endTime.slice(0, 5)}` },

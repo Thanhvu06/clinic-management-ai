@@ -5,7 +5,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { BookAppointment } from '../pages/patient/BookAppointment';
 import { PatientAppointments } from '../pages/patient/PatientAppointments';
 import { ChatProvider } from '../contexts/ChatContext';
-import { enterDate, toDisplayDate } from './dateFieldInput';
+import { dayButton } from './bookingFormInput';
+import { enterDate } from './dateFieldInput';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), showAlert: vi.fn() }));
 vi.mock('../api/axiosClient', () => ({ default: { get: mocks.get, post: mocks.post } }));
@@ -29,11 +30,8 @@ afterEach(cleanup);
 
 it('keeps a Sunday URL and shows the late slot returned by the operating policy', async () => {
     mount(<BookAppointment />, `/?specialtyId=1&doctorId=2&date=${sunday}`);
-    fireEvent.click(await screen.findByRole('button', { name: /Tiếp tục: Chọn bác sĩ/ }));
-    fireEvent.click(await screen.findByRole('button', { name: /Nguyễn Minh/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Chọn giờ khám/ }));
     expect(await screen.findByRole('button', { name: '23:00' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Chọn ngày khám')).toHaveValue(toDisplayDate(sunday));
+    expect(await dayButton(sunday)).toHaveAttribute('aria-pressed', 'true');
     expect(mocks.showAlert).not.toHaveBeenCalled();
 });
 

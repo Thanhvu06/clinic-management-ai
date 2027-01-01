@@ -139,7 +139,7 @@ export const AdminBilling: React.FC = () => {
                 <StatCard title="Hóa đơn đã hủy" value={revenueReport.statusBreakdown.cancelledCount + ' HĐ'} subtitle={'(' + formatCurrency(revenueReport.statusBreakdown.cancelledAmount) + ')'} icon={<XCircle size={24} />} color="danger" />
             </div>
             <Card title="Bảng chi tiết doanh thu theo từng ngày">
-                {revenueReport.dailyBreakdown.filter(row => row.succeededPaymentsCount > 0 || row.paidInvoicesCount > 0).length === 0 ? <EmptyState title="Không có giao dịch nào phát sinh trong khoảng thời gian đã chọn." /> : <DataTable data={revenueReport.dailyBreakdown.filter(row => row.succeededPaymentsCount > 0 || row.paidInvoicesCount > 0)} keyExtractor={row => row.date} columns={[
+                {revenueReport.dailyBreakdown.filter(row => row.succeededPaymentsCount > 0 || row.paidInvoicesCount > 0).length === 0 ? <EmptyState title="Không có giao dịch nào phát sinh trong khoảng thời gian đã chọn." /> : <DataTable stackOnMobile data={revenueReport.dailyBreakdown.filter(row => row.succeededPaymentsCount > 0 || row.paidInvoicesCount > 0)} keyExtractor={row => row.date} columns={[
                     { header: 'Ngày giao dịch', accessor: row => formatDateOnly(row.date) },
                     { header: 'Số GD thành công', accessor: 'succeededPaymentsCount', align: 'center' },
                     { header: 'Số HĐ đã thu', accessor: 'paidInvoicesCount', align: 'center' },
@@ -150,7 +150,7 @@ export const AdminBilling: React.FC = () => {
     </div>;
     const feesContent = <Card>
         <div className={styles.sectionHeading}><div><h3>Danh mục biểu phí khám chuyên khoa</h3><Typography.Text type="secondary">Mức phí này sẽ được tự động snapshot vào hóa đơn khi lượt khám hoàn thành.</Typography.Text></div><Button icon={<RefreshCw size={14} />} loading={feesLoading} onClick={() => { void fetchSpecialtyFees(); }}>Làm mới</Button></div>
-        {feesLoading ? <LoadingState message="Đang tải biểu phí chuyên khoa..." /> : feesError ? <InlineError message={feesError} onRetry={fetchSpecialtyFees} /> : specialtyFees.length === 0 ? <EmptyState title="Chưa có chuyên khoa nào." /> : <DataTable data={specialtyFees} keyExtractor={spec => spec.id} columns={[
+        {feesLoading ? <LoadingState message="Đang tải biểu phí chuyên khoa..." /> : feesError ? <InlineError message={feesError} onRetry={fetchSpecialtyFees} /> : specialtyFees.length === 0 ? <EmptyState title="Chưa có chuyên khoa nào." /> : <DataTable stackOnMobile data={specialtyFees} keyExtractor={spec => spec.id} columns={[
             { header: 'Mã chuyên khoa', accessor: 'specialtyCode' }, { header: 'Tên chuyên khoa', accessor: 'name' },
             { header: 'Phí khám hiện tại', align: 'right', accessor: spec => formatCurrency(spec.consultationFee) },
             { header: 'Trạng thái', align: 'center', accessor: spec => <StatusBadge status={spec.isActive ? 'Approved' : 'Pending'} label={spec.isActive ? 'Đang hoạt động' : 'Tạm ngưng'} /> },
@@ -159,7 +159,7 @@ export const AdminBilling: React.FC = () => {
     </Card>;
     const diagnosticsContent = <Card>
         <div className={styles.sectionHeading}><div><h3>Bảng giá dịch vụ cận lâm sàng ({diagnosticServices.length} dịch vụ)</h3><Typography.Text type="secondary">Bảng giá áp dụng khi bác sĩ chỉ định và tính hóa đơn viện phí thực tế</Typography.Text></div><Button icon={<RefreshCw size={14} />} loading={diagLoading} onClick={() => { void fetchDiagnosticServices(); }}>Làm mới</Button></div>
-        {diagLoading ? <LoadingState message="Đang tải bảng giá cận lâm sàng..." /> : diagError ? <InlineError message={diagError} onRetry={fetchDiagnosticServices} /> : diagnosticServices.length === 0 ? <EmptyState title="Chưa có dịch vụ cận lâm sàng nào trong hệ thống." /> : <DataTable data={diagnosticServices} keyExtractor={svc => svc.id} columns={[
+        {diagLoading ? <LoadingState message="Đang tải bảng giá cận lâm sàng..." /> : diagError ? <InlineError message={diagError} onRetry={fetchDiagnosticServices} /> : diagnosticServices.length === 0 ? <EmptyState title="Chưa có dịch vụ cận lâm sàng nào trong hệ thống." /> : <DataTable stackOnMobile data={diagnosticServices} keyExtractor={svc => svc.id} columns={[
             { header: 'Mã dịch vụ', accessor: svc => <Tag>{svc.code}</Tag> }, { header: 'Tên kỹ thuật / dịch vụ', accessor: 'name' },
             { header: 'Loại dịch vụ', accessor: svc => <Tag color="processing">{svc.category === 'Laboratory' ? 'Xét nghiệm' : svc.category === 'Ultrasound' ? 'Siêu âm' : svc.category === 'Imaging' ? 'Chẩn đoán hình ảnh' : 'Khác'}</Tag> },
             { header: 'Mô tả quy trình', accessor: svc => svc.preparationInstructions || '-' },

@@ -8,7 +8,7 @@ const priority = (medicine: PublicMedicineDto) => Number(Boolean(medicine.imageU
 
 export function MedicineSection({ medicines }: { medicines: PublicMedicineDto[] }) {
     if (!medicines.length) return null;
-    const featured = [...medicines].sort((a, b) => priority(b) - priority(a)).slice(0, 10);
+    const featured = [...medicines].sort((a, b) => priority(b) - priority(a)).slice(0, 5);
     return <section className={shared.section} aria-labelledby="landing-medicines-title">
         <div className={shared.container}>
             <div className={shared.sectionHeader}>

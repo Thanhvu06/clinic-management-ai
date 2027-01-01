@@ -1,4 +1,4 @@
-import { mainBooking, openSlotSelection, showSlots } from '../booking.mjs';
+import { dayButton, mainBooking, openSlotSelection, showAllDays, showSlots } from '../booking.mjs';
 import { ensurePayment, revenue, revenueRoute } from '../billing.mjs';
 import { acknowledge, button, confirm, date, displayDate, doctor, expect, heading, login, row, signInAs, test, withPage } from '../fixture.mjs';
 
@@ -46,12 +46,11 @@ test('J8 duyệt nghỉ phép và gỡ giờ trống của ngày nghỉ', async 
         await acknowledge(page, 'Đã duyệt yêu cầu nghỉ.');
         await expect(leave).toContainText('Đã duyệt');
     });
-    await test.step('Trang đặt lịch báo ngày nghỉ không có giờ trống', async () => {
+    await test.step('Trang đặt lịch không còn ngày nghỉ để chọn', async () => {
         await signInAs(browser, 'patient', '/patient/book', async patient => {
             await openSlotSelection(patient);
-            await showSlots(patient, day);
-            await expect(patient.getByText(new RegExp('chưa có lịch trống ngày ' + displayDate(day)))).toBeVisible();
-            await expect(patient.getByRole('button', { name: /^\d{2}:\d{2}$/ })).toHaveCount(0);
+            await showAllDays(patient);
+            await expect(dayButton(patient, day)).toHaveCount(0);
         });
     });
 });

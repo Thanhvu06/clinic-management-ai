@@ -1,4 +1,6 @@
-.faqContainer { max-width: 860px; }
-.faqQuestion.faqQuestion { height: auto; min-height: 0; padding: 0; white-space: normal; text-align: left; font-weight: 500; color: var(--cc-color-text-dark); }
-.faqAnswer { margin: 0; color: var(--cc-color-text); line-height: 1.6; }
-.credit { margin: var(--cc-space-xl) 0 0; font-size: .75rem; color: var(--cc-color-text-secondary); }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: var(--cc-space-xl); align-items: start; }
+.faqContainer { min-width: 0; }
+.faqQuestion.faqQuestion { height: auto; min-height: 0; padding: 0; white-space: normal; text-align: left; font-size: 1rem; font-weight: 600; color: var(--cc-color-text-dark); }
+.faqAnswer { margin: 0; max-width: 68ch; color: var(--cc-color-text); font-size: 1rem; line-height: 1.65; }
+.credit { grid-column: 1 / -1; margin: var(--cc-space-xl) 0 0; font-size: .85rem; color: var(--cc-color-text-secondary); }
+@media (max-width: 800px) { .layout { grid-template-columns: minmax(0, 1fr); } .credit { margin-top: var(--cc-space-md); } }

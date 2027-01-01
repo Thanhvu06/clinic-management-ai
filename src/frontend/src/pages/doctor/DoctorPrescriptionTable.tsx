@@ -1,10 +1,11 @@
 import { memo, useCallback, useMemo } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
-import { Button, Input, Tag } from 'antd';
+import { Button, ConfigProvider, Input, Tag } from 'antd';
 import { Trash2 } from 'lucide-react';
 import { DataTable, type DataTableColumn } from '../../components/common/DataTable';
 import { prescriptionQuantityFeedback, updatePrescriptionItem, type PrescriptionEditorItem } from './prescriptionQuantity';
 import { PrescriptionQuantityFeedback } from './PrescriptionQuantityFeedback';
+import { lockedPlaceholder } from '../../utils/lockedPlaceholder';
 import tabStyles from './DoctorExaminationWorkspace.module.css';
 
 const medicineKey = (item: PrescriptionEditorItem) => item.medicineId;
@@ -13,6 +14,7 @@ export const DoctorPrescriptionTable = memo(function DoctorPrescriptionTable({ p
     dangerMedicineIds: Set<number>;
     setPrescriptionItems: Dispatch<SetStateAction<PrescriptionEditorItem[]>>;
 }) {
+    const { componentDisabled: locked } = ConfigProvider.useConfig();
     const handleRemoveMedicine = useCallback((index: number) => {
         setPrescriptionItems(prev => prev.filter((_, idx) => idx !== index));
     }, [setPrescriptionItems]);
@@ -59,7 +61,7 @@ export const DoctorPrescriptionTable = memo(function DoctorPrescriptionTable({ p
                         type="text"
                         value={item.dosage}
                         onChange={(e) => handleItemChange(idx, 'dosage', e.target.value)}
-                        placeholder="1 viên"
+                        placeholder={lockedPlaceholder(locked, '1 viên')}
                         className={[tabStyles.formControl].join(' ')}
                     />
                 </>;
@@ -72,7 +74,7 @@ export const DoctorPrescriptionTable = memo(function DoctorPrescriptionTable({ p
                         type="text"
                         value={item.frequency}
                         onChange={(e) => handleItemChange(idx, 'frequency', e.target.value)}
-                        placeholder="Ngày 2 lần"
+                        placeholder={lockedPlaceholder(locked, 'Ngày 2 lần')}
                         className={[tabStyles.formControl].join(' ')}
                     />
                 </>;
@@ -99,7 +101,7 @@ export const DoctorPrescriptionTable = memo(function DoctorPrescriptionTable({ p
                         type="text"
                         value={item.instructions}
                         onChange={(e) => handleItemChange(idx, 'instructions', e.target.value)}
-                        placeholder="Uống sau khi ăn 30 phút..."
+                        placeholder={lockedPlaceholder(locked, 'Uống sau khi ăn 30 phút...')}
                         className={[tabStyles.formControl].join(' ')}
                     />
                 </>;
@@ -119,6 +121,6 @@ export const DoctorPrescriptionTable = memo(function DoctorPrescriptionTable({ p
                 </>;
             }
         }
-    ], [dangerMedicineIds, handleItemChange, handleRemoveMedicine, prescriptionItems]);
+    ], [dangerMedicineIds, handleItemChange, handleRemoveMedicine, locked, prescriptionItems]);
     return <DataTable data={prescriptionItems} keyExtractor={medicineKey} columns={columns} />;
 });

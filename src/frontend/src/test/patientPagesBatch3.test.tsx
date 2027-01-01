@@ -1,14 +1,14 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { ConfigProvider } from 'antd';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BookAppointment } from '../pages/patient/BookAppointment';
 import { ChatProvider } from '../contexts/ChatContext';
-import dayjs from 'dayjs';
-import { enterDate } from './dateFieldInput';
+import { chooseDoctor, chooseSpecialty, chooseTime, confirmBooking, confirmButton, dayButton, reasonBox, typeReason } from './bookingFormInput';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), showAlert: vi.fn(), send: vi.fn(), clear: vi.fn(), flow: {} as Record<string, unknown>, menu: [] }));
 vi.mock('../api/axiosClient', () => ({ default: { get: mocks.get, post: mocks.post } }));
+vi.mock('../api/bookingApi', () => ({ checkBookingReason: async () => ({ allowed: true }) }));
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ user: { userId: 'batch3-patient', role: 'Patient' }, identityVersion: 1, isAuthenticated: true }) }));
 vi.mock('../contexts/DialogContext', () => ({ useDialog: () => ({ showAlert: mocks.showAlert }) }));
 vi.mock('../components/copilot/useSuggestionMenu', async importOriginal => ({ ...await importOriginal<typeof import('../components/copilot/useSuggestionMenu')>(), useSuggestionMenu: () => mocks.menu }));
@@ -22,22 +22,13 @@ const defaultGet = async (url: string) => url === '/specialties' ? ok([specialty
 const mount = (node: React.ReactNode = <BookAppointment />, route = '/patient/book') => render(<ConfigProvider theme={{ token: { motion: false } }}><MemoryRouter initialEntries={[route]}><ChatProvider><Routes>
     <Route path="/patient/book" element={node} /><Route path="/patient/ai-consultation" element={node} /><Route path="/patient/appointments" element={<p>Danh sách lịch hẹn</p>} />
 </Routes></ChatProvider></MemoryRouter></ConfigProvider>);
-const selectSpecialty = async () => {
-    fireEvent.click(await screen.findByRole('button', { name: /^Nội khoa/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Chọn bác sĩ/ }));
+const fill = async () => {
+    await chooseSpecialty('Nội khoa');
+    await chooseDoctor('Nguyễn Minh');
+    await chooseTime('08:00');
+    typeReason('Khám sức khỏe định kỳ');
 };
-const selectDoctor = async () => {
-    await selectSpecialty();
-    fireEvent.click(await screen.findByRole('button', { name: /Nguyễn Minh/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Chọn giờ khám/ }));
-};
-const review = async () => {
-    await selectDoctor();
-    enterDate(screen.getByLabelText('Chọn ngày khám'), slot.slotDate);
-    fireEvent.click(await screen.findByRole('button', { name: '08:00' }));
-    fireEvent.change(screen.getByLabelText(/Triệu chứng hoặc lý do thăm khám/), { target: { value: 'Khám sức khỏe định kỳ' } });
-    fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Xác nhận/ }));
-};
+const slotCalls = () => mocks.get.mock.calls.filter(([url]) => String(url).includes('/available-slots')).length;
 beforeEach(() => {
     vi.clearAllMocks(); mocks.get.mockReset(); mocks.post.mockReset(); localStorage.clear(); sessionStorage.clear();
     mocks.get.mockImplementation(defaultGet);
@@ -48,14 +39,13 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('BookAppointment batch 3', () => {
-    it.each(['reject', 'success=false'])('B1 specialties %s replaces content with an alert and retry reloads the API', async mode => {
+    it.each(['reject', 'success=false'])('B1 specialties %s shows an alert and retry reloads the API', async mode => {
         mocks.get.mockImplementationOnce(() => mode === 'reject' ? Promise.reject(new Error('network')) : Promise.resolve({ success: false }));
         mount();
         expect(await screen.findByRole('alert')).toHaveTextContent('Không tải được danh sách chuyên khoa.');
         expect(screen.queryByText('Chưa có chuyên khoa để đặt lịch.')).not.toBeInTheDocument();
-        expect(screen.getByText('Bước 1: Chọn chuyên khoa khám')).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
-        expect(await screen.findByRole('button', { name: /^Nội khoa/ })).toBeInTheDocument();
+        await chooseSpecialty('Nội khoa');
         expect(mocks.get.mock.calls.filter(([url]) => url === '/specialties')).toHaveLength(2);
     });
     it('B1 empty specialties have a separate empty state without an error alert', async () => {
@@ -63,7 +53,7 @@ describe('BookAppointment batch 3', () => {
         expect(await screen.findByText('Chưa có chuyên khoa để đặt lịch.')).toBeInTheDocument();
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
-    it('F2 a step 3 AI draft keeps the date, reason and slots when specialties fail', async () => {
+    it('F2 an AI draft keeps the date, reason and slots when specialties fail', async () => {
         sessionStorage.setItem('cliniccare_booking_draft_batch3-patient', JSON.stringify({
             draftId: 'batch3-draft', specialtyId: 1, specialtyName: specialty.specialtyName,
             doctorId: doctor.id, doctorName: doctor.fullName, slotId: slot.slotId, slotDate: slot.slotDate,
@@ -75,158 +65,154 @@ describe('BookAppointment batch 3', () => {
         expect(alert).toHaveTextContent('Không tải được danh sách chuyên khoa.');
         expect(alert).toHaveClass('ant-alert-warning');
         expect(within(alert).getByRole('button', { name: 'Thử lại' })).toBeInTheDocument();
-        expect(screen.getByLabelText(/Triệu chứng hoặc lý do/)).toHaveValue('Khám sức khỏe định kỳ');
-        expect(screen.getByLabelText('Chọn ngày khám')).toHaveAttribute('id', 'slotDate');
-        expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '3');
+        expect(reasonBox()).toHaveValue('Khám sức khỏe định kỳ');
+        expect(await dayButton(slot.slotDate)).toHaveAttribute('aria-pressed', 'true');
         expect(await screen.findByRole('button', { name: '08:00' })).toHaveAttribute('aria-pressed', 'true');
+        expect(confirmButton()).toBeEnabled();
     });
     it.each(['reject', 'success=false'])('B2 doctors %s shows retry instead of the empty state', async mode => {
         mocks.get.mockImplementation((url: string) => url.includes('/specialties/1/doctors') ? mode === 'reject' ? Promise.reject(new Error('network')) : Promise.resolve({ success: false }) : defaultGet(url));
-        mount(); await selectSpecialty();
+        mount(); await chooseSpecialty('Nội khoa');
         expect(await screen.findByRole('alert')).toHaveTextContent('Không tải được danh sách bác sĩ.');
-        expect(screen.queryByText('Chưa có bác sĩ thuộc chuyên khoa này')).not.toBeInTheDocument();
+        expect(screen.queryByText(/Chưa có bác sĩ thuộc chuyên khoa này/)).not.toBeInTheDocument();
         const calls = mocks.get.mock.calls.length; mocks.get.mockImplementation(defaultGet);
         fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
-        expect(await screen.findByRole('button', { name: /Nguyễn Minh/ })).toBeInTheDocument();
+        await chooseDoctor('Nguyễn Minh');
         expect(mocks.get.mock.calls.slice(calls).some(([url]) => url === '/specialties/1/doctors')).toBe(true);
     });
-    it('B2/B9 empty doctors use Empty and can return to specialties', async () => {
+    it('B2/B9 empty doctors explain themselves and leave the specialty selectable', async () => {
         mocks.get.mockImplementation((url: string) => url.includes('/doctors') ? Promise.resolve(ok([])) : defaultGet(url));
-        mount(); await selectSpecialty();
-        expect(await screen.findByText('Chưa có bác sĩ thuộc chuyên khoa này')).toBeInTheDocument();
+        mount(); await chooseSpecialty('Nội khoa');
+        expect(await screen.findByText(/Chưa có bác sĩ thuộc chuyên khoa này/)).toBeInTheDocument();
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: /Chọn lại chuyên khoa/ }));
-        expect(screen.getByRole('heading', { name: 'Bước 1: Chọn chuyên khoa khám' })).toBeInTheDocument();
+        expect(screen.getByRole('combobox', { name: 'Khoa' })).toBeEnabled();
+        expect(confirmButton()).toBeDisabled();
     });
     it.each(['reject', 'success=false'])('B3 slots %s shows retry instead of no availability', async mode => {
         mocks.get.mockImplementation((url: string) => url.includes('/available-slots') ? mode === 'reject' ? Promise.reject(new Error('network')) : Promise.resolve({ success: false }) : defaultGet(url));
-        mount(); await selectDoctor();
+        mount(); await chooseSpecialty('Nội khoa');
         expect(await screen.findByRole('alert')).toHaveTextContent('Không tải được khung giờ khám.');
-        expect(screen.queryByText(/Bác sĩ chưa có lịch trống/)).not.toBeInTheDocument();
-        const calls = mocks.get.mock.calls.length; mocks.get.mockImplementation(defaultGet);
+        expect(screen.queryByText(/chưa có lịch trống/)).not.toBeInTheDocument();
+        const calls = slotCalls(); mocks.get.mockImplementation(defaultGet);
         fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
         expect(await screen.findByRole('button', { name: '08:00' })).toBeInTheDocument();
-        expect(mocks.get.mock.calls.slice(calls).some(([url]) => url.includes('/available-slots'))).toBe(true);
+        expect(slotCalls()).toBeGreaterThan(calls);
     });
     it('B3 empty slots differ from errors', async () => {
         mocks.get.mockImplementation((url: string) => url.includes('/available-slots') ? Promise.resolve(ok([])) : defaultGet(url));
-        mount(); await selectDoctor();
+        mount(); await chooseSpecialty('Nội khoa'); await chooseDoctor('Nguyễn Minh');
         expect(await screen.findByText(/Bác sĩ chưa có lịch trống/)).toBeInTheDocument();
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Thử lại' })).not.toBeInTheDocument();
     });
-    it('B4 submitting changes the button text, disables both controls and has no loading class', async () => {
-        mocks.post.mockImplementation(() => new Promise(() => {})); mount(); await review();
-        fireEvent.click(screen.getByRole('button', { name: 'Xác nhận & đặt lịch' }));
+    it('B4 submitting changes the button text, disables it and has no loading class', async () => {
+        mocks.post.mockImplementation(() => new Promise(() => {})); mount(); await fill(); await confirmBooking();
         const submit = await screen.findByRole('button', { name: 'Đang đặt lịch...' });
         expect(submit).toBeDisabled(); expect(submit).not.toHaveClass('ant-btn-loading');
-        expect(screen.getByRole('button', { name: /Quay lại/ })).toBeDisabled();
+        await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(1));
         fireEvent.click(submit); expect(mocks.post).toHaveBeenCalledTimes(1);
     });
-    it('B5 success shows all five saved fields, the notice and reset action', async () => {
-        mount(); await review(); fireEvent.click(screen.getByRole('button', { name: 'Xác nhận & đặt lịch' }));
+    it('B5 success shows all five saved fields, the arrival note and the reset action', async () => {
+        mount(); await fill(); await confirmBooking();
         await screen.findByText('Đặt lịch khám thành công!');
-        for (const label of ['Mã lịch hẹn:', 'Chuyên khoa:', 'Bác sĩ khám:', 'Thời gian hẹn:', 'Lý do khám:']) expect(screen.getByText(label)).toBeInTheDocument();
-        expect(screen.getAllByText('APT-B3')).toHaveLength(2);
+        for (const label of ['Mã lịch hẹn', 'Chuyên khoa', 'Bác sĩ khám', 'Thời gian hẹn', 'Lý do khám']) expect(screen.getByText(label)).toBeInTheDocument();
+        expect(screen.getByText('APT-B3')).toBeInTheDocument();
         expect(screen.getByText('08:00 - 08:30 (02/01/2030)')).toBeInTheDocument();
-        expect(screen.getByText('"Khám sức khỏe định kỳ"')).toBeInTheDocument();
-        expect(screen.getByRole('alert')).toHaveTextContent('trước giờ hẹn 10–15 phút');
-        fireEvent.click(screen.getByRole('button', { name: 'Đặt thêm lịch hẹn khác' }));
-        expect(await screen.findByRole('heading', { name: 'Bước 1: Chọn chuyên khoa khám' })).toBeInTheDocument();
-        expect(screen.getAllByText('Chưa chọn')).toHaveLength(3);
+        expect(screen.getByText('Khám sức khỏe định kỳ')).toBeInTheDocument();
+        expect(screen.getByText(/trước giờ hẹn 10–15 phút và đọc mã lịch hẹn APT-B3/)).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'Đặt thêm lịch khác' }));
+        expect(await screen.findByRole('combobox', { name: 'Khoa' })).toBeInTheDocument();
+        expect(reasonBox()).toHaveValue('');
+        expect(confirmButton()).toBeDisabled();
     });
-    it('shows the pending deadline, clinic and specialty fee on review and receipt', async () => {
+    it('shows the clinic and specialty fee before confirming and the pending deadline on the receipt', async () => {
         mocks.get.mockImplementation((url: string) => url === '/specialties' ? ok([{...specialty, consultationFee: 180000}])
             : url.includes('/available-slots') ? ok([{...slot, facilityName: 'Cơ sở A', facilityAddress: '12 Đường Y Tế'}]) : ok([doctor]));
-        mount();
-        await review();
-        expect(screen.getByText('Cơ sở A · 12 Đường Y Tế')).toBeVisible();
-        expect(screen.getByText(/180\.000\s*₫/)).toBeVisible();
-        fireEvent.click(screen.getByRole('button', {name: 'Xác nhận & đặt lịch'}));
-        expect(await screen.findByText('Chờ lễ tân xác nhận')).toBeVisible();
+        mount(); await fill();
+        const summary = within(screen.getByRole('region', { name: 'Tóm tắt lịch khám' }));
+        expect(summary.getByText('Cơ sở A · 12 Đường Y Tế')).toBeVisible();
+        expect(summary.getByText(/^180\.000\s*₫$/)).toBeVisible();
+        await confirmBooking();
+        expect(await screen.findByText('Chờ xác nhận')).toBeVisible();
         expect(screen.getByText('Lịch sẽ tự hủy lúc 08:00 02/01 nếu chưa được xác nhận.')).toBeVisible();
         expect(screen.getByText('Bạn sẽ nhận được thông báo khi lễ tân xác nhận lịch.')).toBeVisible();
         expect(screen.getByText('Cơ sở A · 12 Đường Y Tế')).toBeVisible();
         expect(screen.getByText(/180\.000\s*₫/)).toBeVisible();
     });
-
     it('B5 success navigates to my appointments', async () => {
-        mount(); await review(); fireEvent.click(screen.getByRole('button', { name: 'Xác nhận & đặt lịch' }));
-        fireEvent.click(await screen.findByRole('button', { name: 'Xem lịch hẹn của tôi' }));
+        mount(); await fill(); await confirmBooking();
+        fireEvent.click(await screen.findByRole('button', { name: 'Xem lịch của tôi' }));
         expect(screen.getByText('Danh sách lịch hẹn')).toBeInTheDocument();
     });
-    it('B6 loading replaces all step content with a Card and Spin', () => {
-        mocks.get.mockImplementation(() => new Promise(() => {})); const { container } = mount();
-        expect(screen.getByText('Đang tải dữ liệu phòng khám...').closest('.ant-card')).not.toBeNull();
-        expect(container.querySelector('.ant-spin')).not.toBeNull();
-        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    it('B6 loading keeps every field in place, locked, without an empty or error state', async () => {
+        mocks.get.mockImplementation((url: string) => url === '/specialties' ? new Promise(() => {}) : defaultGet(url)); mount();
+        expect(await screen.findByRole('combobox', { name: 'Khoa' })).toBeDisabled();
+        expect(screen.getByRole('combobox', { name: 'Bác sĩ' })).toBeDisabled();
+        expect(confirmButton()).toBeDisabled();
         expect(screen.queryByText('Chưa có chuyên khoa để đặt lịch.')).not.toBeInTheDocument();
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
-    it('B7 revisit remains a status banner and Sunday has a warning instead of slots', async () => {
+    it('B7 revisit remains a status banner and accepts through the revisit endpoint', async () => {
         mount(<BookAppointment />, '/patient/book?revisitRequestId=7');
         expect(await screen.findByRole('status')).toHaveTextContent('đề xuất tái khám');
-        await selectDoctor(); const calls = mocks.get.mock.calls.length;
-        enterDate(screen.getByLabelText('Chọn ngày khám'), '2030-01-06');
-        expect(screen.queryByText('Phòng khám không mở lịch bác sĩ vào Chủ nhật.')).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: '08:00' })).not.toBeInTheDocument();
-        await act(async () => {});
-        expect(mocks.get.mock.calls.slice(calls).some(([url]) => url.includes('/available-slots'))).toBe(true);
+        await fill(); await confirmBooking();
+        await waitFor(() => expect(mocks.post).toHaveBeenCalledWith('/revisit-requests/7/accept', { targetSlotId: 10, reason: 'Khám sức khỏe định kỳ' },
+            { headers: { 'Idempotency-Key': expect.any(String) } }));
+        expect(mocks.post).toHaveBeenCalledTimes(1);
     });
     it('B7 uncertain attempt preserves status/actions and hides the technical term', async () => {
-        mocks.post.mockRejectedValue(new Error('Gián đoạn kết nối')); mount(); await review();
-        fireEvent.click(screen.getByRole('button', { name: 'Xác nhận & đặt lịch' }));
+        mocks.post.mockRejectedValue(new Error('Gián đoạn kết nối')); mount(); await fill(); await confirmBooking();
         const banner = await screen.findByRole('status');
         expect(banner).toHaveTextContent('Lượt đặt lịch trước đó đang chưa rõ kết quả');
         expect(banner).not.toHaveTextContent('Idempotency-Key');
         expect(within(banner).getByRole('button', { name: 'Đối soát lịch hẹn đã tạo' })).toBeInTheDocument();
         fireEvent.click(within(banner).getByRole('button', { name: 'Hủy & bắt đầu lượt đặt lịch mới' }));
-        expect(screen.getByRole('heading', { name: 'Bước 1: Chọn chuyên khoa khám' })).toBeInTheDocument();
+        await waitFor(() => expect(reasonBox()).toHaveValue(''));
+        expect(screen.queryByText(/chưa rõ kết quả/)).not.toBeInTheDocument();
     });
-    it('B8 progressbar tracks each of the four Steps and keeps its bounds', async () => {
-        const { container } = mount(); await screen.findByRole('button', { name: /^Nội khoa/ });
-        expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
-        expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuemin', '1'); expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuemax', '4');
-        expect(container.querySelector('.ant-steps')).not.toBeNull();
-        await selectSpecialty(); expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2');
-        fireEvent.click(await screen.findByRole('button', { name: /Nguyễn Minh/ })); fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Chọn giờ khám/ }));
-        expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '3');
-        fireEvent.click(await screen.findByRole('button', { name: '08:00' })); fireEvent.change(screen.getByLabelText(/Triệu chứng hoặc lý do/), { target: { value: 'Khám tổng quát' } });
-        fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Xác nhận/ })); expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '4');
+    it('B8 one panel names what is still missing instead of four steps', async () => {
+        const { container } = mount(); await screen.findByRole('combobox', { name: 'Khoa' });
+        expect(container.querySelector('.ant-steps')).toBeNull();
+        expect(screen.getByText('Còn thiếu: khoa, ngày khám, giờ khám, lý do khám')).toBeInTheDocument();
+        await chooseSpecialty('Nội khoa');
+        expect(await screen.findByText('Còn thiếu: giờ khám, lý do khám')).toBeInTheDocument();
+        await chooseTime('08:00'); typeReason('Khám tổng quát');
+        expect(screen.queryByText(/Còn thiếu/)).not.toBeInTheDocument();
+        expect(confirmButton()).toBeEnabled();
     });
-    it('B9 specialty and doctor Cards retain keyboard selection, pressed state, Tag and Avatar', async () => {
-        mount(); const spec = await screen.findByRole('button', { name: /^Nội khoa/ }); expect(spec).toHaveAttribute('tabindex', '0'); expect(spec).toHaveAttribute('aria-pressed', 'false');
-        expect(within(spec).getByText('Hỗ trợ AI').closest('.ant-tag')).not.toBeNull();
-        fireEvent.keyDown(spec, { key: 'Enter' }); expect(spec).toHaveAttribute('aria-pressed', 'true');
-        fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Chọn bác sĩ/ }));
-        const doc = await screen.findByRole('button', { name: /Nguyễn Minh/ }); expect(doc.querySelector('.ant-avatar')).not.toBeNull();
-        fireEvent.keyDown(doc, { key: ' ' }); expect(doc).toHaveAttribute('aria-pressed', 'true');
+    it('B9 specialty and doctor fields are searchable, labelled controls with an any-doctor choice', async () => {
+        mount(); await chooseSpecialty('Nội khoa');
+        for (const name of ['Khoa', 'Bác sĩ']) expect(screen.getByRole('combobox', { name })).toHaveAttribute('aria-autocomplete', 'list');
+        expect(await screen.findByText('Bác sĩ nào cũng được', { selector: '.ant-select-content *, .ant-select-content' })).toBeInTheDocument();
+        await chooseDoctor('Nguyễn Minh');
+        await chooseDoctor('Bác sĩ nào cũng được');
+        expect(await screen.findByRole('button', { name: '08:00' })).toBeInTheDocument();
     });
     it('B10 slots are antd Buttons in the grid and expose selection', async () => {
-        mount(); await selectDoctor(); const button = await screen.findByRole('button', { name: '08:00' });
+        mount(); await chooseSpecialty('Nội khoa'); const button = await screen.findByRole('button', { name: '08:00' });
         expect(button).toHaveClass('ant-btn'); expect(button.parentElement?.className).toMatch(/slotGrid/);
         expect(button).toHaveAttribute('aria-pressed', 'false'); fireEvent.click(button);
         expect(button).toHaveAttribute('aria-pressed', 'true'); expect(button).toHaveClass('ant-btn-primary');
     });
-    it('B11 native date/reason IDs, min, character help and 10/500 validation stay intact', async () => {
-        mount(); await selectDoctor(); const date = screen.getByLabelText('Chọn ngày khám'); const reason = screen.getByLabelText(/Triệu chứng hoặc lý do/);
-        expect(date).toHaveAttribute('id', 'slotDate'); expect(date).toHaveAttribute('placeholder', 'dd/MM/yyyy'); expect(reason).toHaveAttribute('id', 'reason');
-        enterDate(date, dayjs().subtract(1, 'day').format('YYYY-MM-DD')); expect(date).toHaveAttribute('aria-invalid', 'true');
-        fireEvent.change(reason, { target: { value: 'Đau' } }); expect(await screen.findByText('Lý do khám phải có tối thiểu 10 ký tự.')).toBeInTheDocument();
-        expect(screen.getByText('Tối thiểu 10 ký tự, tối đa 500 ký tự. (3/500 ký tự)')).toBeInTheDocument();
-        fireEvent.change(reason, { target: { value: 'a'.repeat(501) } }); expect(await screen.findByText('Lý do khám vượt quá 500 ký tự.')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: /Tiếp tục: Xác nhận/ })).toBeDisabled();
+    it('B11 reason ID, character help and 10/500 validation stay intact', async () => {
+        mount(); await chooseSpecialty('Nội khoa'); await chooseTime('08:00');
+        expect(reasonBox()).toHaveAttribute('id', 'reason');
+        typeReason('Đau'); expect(screen.getByText('Lý do khám phải có tối thiểu 10 ký tự.')).toBeInTheDocument();
+        expect(screen.getByText('3/500 ký tự')).toBeInTheDocument(); expect(confirmButton()).toBeDisabled();
+        typeReason('a'.repeat(501)); expect(screen.getByText('Lý do khám vượt quá 500 ký tự.')).toBeInTheDocument();
+        expect(confirmButton()).toBeDisabled();
     });
-    it('B12 review has five bordered description rows and no promise Alert', async () => {
-        const { container } = mount(); await review(); const panel = container.querySelector('[class*="reviewPanel"]') as HTMLElement;
-        expect(panel).toHaveClass('ant-descriptions-bordered');
-        for (const label of ['Chuyên khoa', 'Bác sĩ phụ trách', 'Thời gian khám', 'Ngày', 'Triệu chứng/Ghi chú']) expect(within(panel).getByText(label)).toBeInTheDocument();
-        expect(within(panel).getByText('02/01/2030')).toBeInTheDocument(); expect(within(panel).getByText('"Khám sức khỏe định kỳ"')).toBeInTheDocument();
+    it('B12 summary repeats every choice before confirming and makes no promise', async () => {
+        mount(); await fill();
+        const summary = within(screen.getByRole('region', { name: 'Tóm tắt lịch khám' }));
+        for (const label of ['Khoa', 'Bác sĩ', 'Ngày', 'Giờ', 'Phí khám']) expect(summary.getByText(label)).toBeInTheDocument();
+        expect(summary.getByText('02/01/2030')).toBeInTheDocument(); expect(summary.getByText('08:00 - 08:30')).toBeInTheDocument();
         expect(screen.queryByRole('alert')).not.toBeInTheDocument(); expect(screen.queryByText(/cam kết/)).not.toBeInTheDocument();
     });
-    it('B13 summary stays in a Card with unchanged empty copy and AI link', async () => {
-        const { container } = mount(); await screen.findByRole('button', { name: /^Nội khoa/ });
-        const summary = container.querySelector('aside .ant-card') as HTMLElement;
-        expect(within(summary).getByText('Tóm tắt lịch khám')).toBeInTheDocument(); expect(within(summary).getAllByText('Chưa chọn')).toHaveLength(3);
+    it('B13 empty summary says what is not chosen and the AI link stays', async () => {
+        mount(); await screen.findByRole('combobox', { name: 'Khoa' });
+        const summary = within(screen.getByRole('region', { name: 'Tóm tắt lịch khám' }));
+        expect(summary.getByRole('heading', { name: 'Tóm tắt lịch khám' })).toBeInTheDocument(); expect(summary.getAllByText('Chưa chọn')).toHaveLength(6);
         expect(screen.getByRole('link', { name: 'Hỏi trợ lý AI' })).toHaveAttribute('href', '/patient/ai-consultation');
     });
 });

@@ -9,8 +9,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Flex, Segmented } from 'antd';
 import {
-    Users, RefreshCw, Clock,
-    CheckCircle2, PlayCircle, Eye, UserX, Stethoscope
+    Users, RefreshCw, CheckCircle2, PlayCircle, Eye, UserX, Stethoscope
 } from 'lucide-react';
 import { doctorApi } from '../../api/doctorApi';
 import type { DoctorQueueItemDto } from '../../types';
@@ -183,20 +182,18 @@ export const DoctorQueue: React.FC = () => {
     ];
 
     const columns: DataTableColumn<DoctorQueueItemDto>[] = [
-        { header: 'STT', align: 'center', width: 60, accessor: (item) => item.queueOrder || filteredQueue.indexOf(item) + 1 },
+        { header: 'STT', align: 'center', width: 52, accessor: (item) => item.queueOrder || filteredQueue.indexOf(item) + 1 },
         {
             header: 'Khung giờ',
-            width: 130,
+            width: 116,
             accessor: (item) => (
-                <Flex align="center" gap={6} className={styles.text1}>
-                    <Clock size={14} className={styles.icon1} />
-                    <span>{item.startTime.substring(0, 5)} - {item.endTime.substring(0, 5)}</span>
-                </Flex>
+                <span className={styles.text1}>{item.startTime.substring(0, 5)} - {item.endTime.substring(0, 5)}</span>
             )
         },
-        { header: 'Mã khám / lịch', width: 130, accessor: (item) => <span className={styles.text2}>{item.visitCode || item.appointmentCode}</span> },
+        { header: 'Mã khám / lịch', width: 116, accessor: (item) => <span className={styles.text2}>{item.visitCode || item.appointmentCode}</span> },
         {
             header: 'Bệnh nhân',
+            className: styles.patientCell,
             accessor: (item) => (
                 <div>
                     <div className={styles.text1}>{item.patientName}</div>
@@ -214,7 +211,7 @@ export const DoctorQueue: React.FC = () => {
         },
         {
             header: 'Sinh hiệu',
-            width: 180,
+            width: 170,
             accessor: (item) => item.isVitalsRecorded ? (
                 <div>
                     <span className={styles.vitalsOk}><CheckCircle2 size={13} /><span>Đã ghi nhận</span></span>
@@ -228,7 +225,7 @@ export const DoctorQueue: React.FC = () => {
         {
             header: 'Thao tác',
             align: 'right',
-            width: 220,
+            width: 160,
             accessor: (item) => (
                 <Flex gap={6} justify="flex-end" wrap>
                     {item.status === 'Confirmed' && (
@@ -339,11 +336,11 @@ export const DoctorQueue: React.FC = () => {
                         : "Chưa có lịch khám cho ngày đã chọn."}
                 />
             ) : (
-                <DataTable
+                <div className={styles.queueTable}><DataTable stackOnMobile
                     columns={columns}
                     data={filteredQueue}
                     keyExtractor={(item) => item.appointmentId ? `apt-${item.appointmentId}` : `visit-${item.patientVisitId}`}
-                />
+                /></div>
             )}
         </div>
     );

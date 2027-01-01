@@ -7,6 +7,7 @@ import { MedicalChatWidget } from '../components/MedicalChatWidget';
 import { BookAppointment } from '../pages/patient/BookAppointment';
 import axiosClient from '../api/axiosClient';
 import type { AiBookingDraft } from '../types/ai';
+import { chooseDoctor, chooseSpecialty, chooseTime, dayButton, typeReason } from './bookingFormInput';
 
 const mockUser = {
     id: 41,
@@ -202,14 +203,16 @@ describe('P0-1 earliest-slot booking context', () => {
 
         expect(await screen.findByText(/Máy chủ ClinicCare đang gặp sự cố tạm thời/i, { selector: ':not([data-chat-announcement])' })).toBeInTheDocument();
         expect(screen.getByTestId('draft-json')).toHaveTextContent('"specialtyId":1');
-        expect(screen.getByText('Mở trang Đặt lịch khám')).toBeInTheDocument();
+        expect(screen.queryByText('Mở trang Đặt lịch khám')).toBeNull();
+        expect(screen.getByRole('button', { name: 'Thử lại' })).toBeEnabled();
     });
 
     it('syncs page specialty into chat and sends structured intent with current context', async () => {
         vi.mocked(axiosClient.post).mockResolvedValueOnce(finderResponse);
         renderBookingPage();
 
-        fireEvent.click(await screen.findByText('Tim mạch', { selector: 'h4' }));
+        await chooseSpecialty('Tim mạch');
+        await dayButton('2026-09-15');
         fireEvent.click(screen.getByLabelText('Mở Trợ lý ClinicCare AI'));
         fireEvent.click(screen.getByText('Tìm lịch khám sớm nhất.'));
 
@@ -254,15 +257,13 @@ describe('P0-1 earliest-slot booking context', () => {
             }));
 
         renderBookingPage();
-        fireEvent.click(await screen.findByText('Tim mạch', { selector: 'h4' }));
+        await chooseSpecialty('Tim mạch');
+        await dayButton('2026-09-15');
         fireEvent.click(screen.getByLabelText('Mở Trợ lý ClinicCare AI'));
         fireEvent.click(screen.getByText('Tìm lịch khám sớm nhất.'));
         fireEvent.click(await screen.findByText('08:00 - 15/09 · BS Nguyễn An'));
 
-        expect(await screen.findByText('Bước 3: Chọn ngày & giờ khám')).toBeInTheDocument();
-        await waitFor(() => {
-            expect(screen.getByText('08:00').closest('button')?.className).toContain('slotBtnActive');
-        });
+        await waitFor(() => expect(screen.getByRole('button', { name: '08:00' })).toHaveAttribute('aria-pressed', 'true'));
         const chatRequests = vi.mocked(axiosClient.post).mock.calls.filter(call => call[0] === '/ai/chat');
         expect(chatRequests[1]?.[1]).toEqual(expect.objectContaining({
             pendingSpecialtyId: 1,
@@ -276,17 +277,11 @@ describe('P0-1 earliest-slot booking context', () => {
 
     it('clears dependent doctor and slot when specialty changes but preserves the reason', async () => {
         renderBookingPage();
-        fireEvent.click(await screen.findByText('Tim mạch', { selector: 'h4' }));
-        fireEvent.click(screen.getByText(/Tiếp tục: Chọn bác sĩ/i));
-        fireEvent.click(await screen.findByText('BS. Nguyễn An'));
-        fireEvent.click(screen.getByText(/Tiếp tục: Chọn giờ khám/i));
-        fireEvent.change(await screen.findByLabelText(/Triệu chứng hoặc lý do thăm khám/i), {
-            target: { value: 'Đau ngực khi vận động kéo dài' }
-        });
-        fireEvent.click(await screen.findByText('08:00'));
-        fireEvent.click(screen.getByText('Quay lại'));
-        fireEvent.click(screen.getByText('Quay lại'));
-        fireEvent.click(screen.getByText('Thần kinh', { selector: 'h4' }));
+        await chooseSpecialty('Tim mạch');
+        await chooseDoctor('BS. Nguyễn An');
+        typeReason('Đau ngực khi vận động kéo dài');
+        await chooseTime('08:00');
+        await chooseSpecialty('Thần kinh');
 
         await waitFor(() => {
             const draft = JSON.parse(screen.getByTestId('draft-json').textContent || '{}') as AiBookingDraft;

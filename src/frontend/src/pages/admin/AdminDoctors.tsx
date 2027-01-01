@@ -264,7 +264,7 @@ export const AdminDoctors: React.FC = () => {
             </FilterBar>
             {loading ? <LoadingState /> : loadError ? <InlineError message={loadError} onRetry={fetchDoctors} />
                 : doctors.length === 0 ? <EmptyState title="Không tìm thấy dữ liệu." /> : <>
-                    <DataTable data={doctors} keyExtractor={doctor => doctor.id} columns={[
+                    <DataTable stackOnMobile data={doctors} keyExtractor={doctor => doctor.id} columns={[
                         { header: 'Bác sĩ', accessor: doctor => <div>
                             <Typography.Text strong>{formatDoctorName(doctor.academicTitle, doctor.fullName)}</Typography.Text><div className={styles.doctorEmail}>{doctor.email}</div>
                         </div> },

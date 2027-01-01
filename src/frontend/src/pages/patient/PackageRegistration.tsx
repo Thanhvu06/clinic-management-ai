@@ -10,6 +10,7 @@ import { StatusBadge } from '../../components/common/StatusBadge';
 import { LoadingState } from '../../components/common/LoadingState';
 import { InlineError } from '../../components/common/InlineError';
 import { DateField } from '../../components/common/DateField';
+import { packageImage } from '../public/landing/landingImages';
 import styles from './PackageRegistration.module.css';
 
 interface HealthPackage {
@@ -133,6 +134,7 @@ export const PackageRegistration: React.FC = () => {
         </ol>
         {submitError && <Alert className={styles.submitError} type="error" showIcon title={submitError} />}
         {step === 1 && <Card>
+            <img className={styles.photo} src={packageImage(pkg.name) ?? '/images/landing/goi-tong-quat.webp'} alt={`Minh họa ${pkg.name}`} width={800} height={600} />
             <div className={styles.packageHeader}>
                 <div><span className={styles.packageCode}>{pkg.code}</span><h2 className={styles.packageName}>{pkg.name}</h2><span>Đối tượng phù hợp: {pkg.targetAudience}</span></div>
                 <div className={styles.packagePrice}><span>Chi phí trọn gói</span><strong>{formatVndCurrency(pkg.price)}</strong></div>

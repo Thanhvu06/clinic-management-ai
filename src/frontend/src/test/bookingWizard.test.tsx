@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChatProvider } from '../contexts/ChatContext';
 import { MedicalChatWidget } from '../components/MedicalChatWidget';
+import { answerInSteps } from './bookingFormInput';
 import type { AiBookingWizardRequest, AiBookingWizardResponse, ReviewBookingAction } from '../types/ai';
 
 const post = vi.fn<(url: string, body: unknown, config?: unknown) => Promise<unknown>>();
@@ -48,6 +49,7 @@ describe('patient button booking wizard', () => {
         mount();
         fireEvent.click(screen.getByRole('button', { name: /Mở.*trợ lý/i }));
         fireEvent.click(await screen.findByRole('button', { name: 'Gợi ý: Đặt lịch khám' }));
+        await answerInSteps();
         for (const label of ['Khoa tổng hợp', 'Bác sĩ kiểm thử', '02/10/2026', '08:00 – 08:30']) await choose(label);
         const reason = await screen.findByRole('textbox', { name: 'Lý do khám từ 10 đến 500 ký tự' });
         fireEvent.change(reason, { target: { value: 'Khám tổng quát' } });
@@ -77,6 +79,7 @@ describe('patient button booking wizard', () => {
         mount();
         fireEvent.click(screen.getByRole('button', { name: /Mở.*trợ lý/i }));
         fireEvent.click(await screen.findByRole('button', { name: 'Gợi ý: Đặt lịch khám' }));
+        await answerInSteps();
         for (const label of ['Khoa tổng hợp', 'Bác sĩ kiểm thử', '02/10/2026', '08:00 – 08:30', 'Cơ sở B']) await choose(label);
         fireEvent.change(await screen.findByRole('textbox', { name: 'Lý do khám từ 10 đến 500 ký tự' }), { target: { value: 'Khám tổng quát' } });
         fireEvent.click(within(wizard()).getByRole('button', { name: 'Xem lại thông tin khám' }));
@@ -91,10 +94,11 @@ describe('patient button booking wizard', () => {
         post.mockReturnValueOnce(new Promise(done => { resolve = done; }));
         mount();
         fireEvent.click(screen.getByRole('button', { name: /Mở.*trợ lý/i }));
-        const start = await screen.findByRole('button', { name: 'Gợi ý: Đặt lịch khám' });
-        fireEvent.click(start); fireEvent.click(start);
+        fireEvent.click(await screen.findByRole('button', { name: 'Gợi ý: Đặt lịch khám' }));
+        expect(post).not.toHaveBeenCalled();
+        const start = await answerInSteps();
+        fireEvent.click(start);
         expect(post).toHaveBeenCalledTimes(1);
-        expect(start).toBeDisabled();
         await act(async () => resolve?.({ success: true, data: flow[0] }));
         expect(within(wizard()).getByRole('button', { name: 'Khoa tổng hợp' })).toBeEnabled();
     });
@@ -105,6 +109,7 @@ describe('patient button booking wizard', () => {
         mount();
         fireEvent.click(screen.getByRole('button', { name: /Mở.*trợ lý/i }));
         fireEvent.click(await screen.findByRole('button', { name: 'Gợi ý: Đặt lịch khám' }));
+        await answerInSteps();
         await choose('Khoa tổng hợp');
         await choose('Quay lại bước trước');
         await choose('Bắt đầu lại đặt lịch');
@@ -120,6 +125,7 @@ describe('patient button booking wizard', () => {
         mount();
         fireEvent.click(screen.getByRole('button', { name: /Mở.*trợ lý/i }));
         fireEvent.click(await screen.findByRole('button', { name: 'Gợi ý: Đặt lịch khám' }));
+        await answerInSteps();
         const input = await screen.findByRole('textbox', { name: 'Lý do khám từ 10 đến 500 ký tự' });
         await user.click(input); await user.type(input, 'Khám');
         const button = within(wizard()).getByRole('button', { name: 'Xem lại thông tin khám' });
@@ -135,6 +141,7 @@ describe('patient button booking wizard', () => {
         mount();
         fireEvent.click(screen.getByRole('button', { name: /Mở.*trợ lý/i }));
         fireEvent.click(await screen.findByRole('button', { name: 'Gợi ý: Đặt lịch khám' }));
+        await answerInSteps();
         await within(screen.getByRole('dialog', { name: 'ClinicCare AI' })).findByText(/Bạn đã gửi quá nhiều yêu cầu/);
         expect(await screen.findByRole('button', { name: 'Gợi ý: Đặt lịch khám' })).toBeEnabled();
     });
@@ -144,6 +151,7 @@ describe('patient button booking wizard', () => {
         mount();
         fireEvent.click(screen.getByRole('button', { name: /Mở.*trợ lý/i }));
         fireEvent.click(await screen.findByRole('button', { name: 'Gợi ý: Đặt lịch khám' }));
+        await answerInSteps();
         expect(await screen.findByRole('link', { name: 'Gọi cấp cứu 115' })).toHaveAttribute('href', 'tel:115');
         expect(post.mock.calls[0][1]).toMatchObject({ step: 'start' });
     });

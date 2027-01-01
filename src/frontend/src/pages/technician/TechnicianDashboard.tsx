@@ -106,7 +106,7 @@ export const TechnicianDashboard: React.FC = () => {
         (!categoryFilter || order.items.some(item => item.category === categoryFilter))
         && (!verificationFilter || order.verificationStatus === verificationFilter));
     const waitTime = (order: DiagnosticOrderDto) => {
-        if (order.status === 'Completed' || order.status === 'Cancelled') return diagnosticNotificationTime(order.orderedAtUtc);
+        if (order.status === 'Completed' || order.status === 'Cancelled') return <><div className={styles.secondary}>Chỉ định lúc</div><div>{diagnosticNotificationTime(order.orderedAtUtc)}</div></>;
         const orderedAt = new Date(order.orderedAtUtc).getTime();
         const minutes = Math.max(0, Math.floor(((lastUpdated?.getTime() ?? orderedAt) - orderedAt) / 60000));
         const text = minutes >= 60 ? `Chờ ${Math.floor(minutes / 60)} giờ ${minutes % 60} phút` : `Chờ ${minutes} phút`;
@@ -149,7 +149,7 @@ export const TechnicianDashboard: React.FC = () => {
             </Card>
             {loading ? <LoadingState message="Đang tải danh sách chỉ định..." /> : error ? <InlineError message={error} onRetry={() => { void loadData(); }} /> : visibleOrders.length === 0 ? <EmptyState icon={<FileText size={40} />} title="Không tìm thấy phiếu chỉ định nào" description="Thử thay đổi bộ lọc hoặc tìm kiếm lại." /> : (
                 <div className={styles.tableScroll}>
-                    <DataTable data={visibleOrders} keyExtractor={order => order.id} columns={[
+                    <DataTable stackOnMobile data={visibleOrders} keyExtractor={order => order.id} columns={[
                         {header:'Mã phiếu',accessor:order => <><strong className={styles.orderCode}>{order.orderCode}</strong><div className={styles.secondary}>{order.appointmentCode}</div></>},
                         {header:'Bệnh nhân',accessor:order => <><strong>{order.patientName}</strong><div className={styles.secondary}>{order.patientPhone || 'Không có SĐT'} • {order.patientAge ? `${order.patientAge}t` : ''}</div></>},
                         {header:'Bác sĩ & chuyên khoa',accessor:order => <><div>{order.orderingDoctorName}</div><div className={styles.secondary}>{order.specialtyName || '---'}</div></>},

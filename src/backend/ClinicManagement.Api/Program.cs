@@ -191,6 +191,9 @@ ClinicManagement.Infrastructure.AI.Knowledge.KnowledgeRegistration.AddClinicKnow
 builder.Services.AddScoped<ClinicManagement.Infrastructure.AI.AiBookingReviewIssuer>();
 builder.Services.AddScoped<ClinicManagement.Infrastructure.AI.AiBookingWizardTokens>();
 builder.Services.AddScoped<ClinicManagement.Infrastructure.AI.AiBookingWizardService>();
+builder.Services.AddScoped<ClinicManagement.Infrastructure.Appointments.BookingReasonCheckService>();
+if (!builder.Environment.IsEnvironment("Testing"))
+    builder.Services.AddHostedService<ClinicManagement.Infrastructure.Appointments.BookingReasonCheckWarmup>();
 var dataProtectionKeysPath = builder.Configuration["DataProtection:KeysPath"];
 if (string.IsNullOrWhiteSpace(dataProtectionKeysPath))
     dataProtectionKeysPath = Path.Combine(builder.Environment.ContentRootPath, "App_Data", "DataProtection-Keys");

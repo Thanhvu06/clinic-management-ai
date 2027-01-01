@@ -7,6 +7,9 @@ import { parseIncludedServices, formatVndCurrency } from '../../utils/formatters
 import { InlineError } from '../../components/common/InlineError';
 import { LoadingState } from '../../components/common/LoadingState';
 import { LinkButton } from '../../components/common/LinkButton';
+import { packageImage } from './landing/landingImages';
+import { Breadcrumb } from '../../components/Breadcrumb';
+import { PublicEmpty } from '../../components/public/PublicEmpty';
 import shared from './PublicPages.module.css';
 import styles from './HealthPackageDetail.module.css';
 
@@ -56,11 +59,7 @@ export const HealthPackageDetail: React.FC = () => {
     if (notFound || !pkg) {
         return (
             <div className={shared.pageContainer}>
-                <div className={shared.emptyState}>
-                    <div className={shared.emptyStateTitle}>Không tìm thấy gói khám</div>
-                    <p className={shared.paragraph1}>Gói khám có thể đã ngừng áp dụng.</p>
-                    <Link to="/health-packages" className={shared.cardActionLink}>Quay lại danh sách gói khám</Link>
-                </div>
+                <PublicEmpty title="Không tìm thấy gói khám" description="Gói khám có thể đã ngừng áp dụng." action={<Link to="/health-packages" className={shared.cardActionLink}>Quay lại danh sách gói khám</Link>} />
             </div>
         );
     }
@@ -71,16 +70,11 @@ export const HealthPackageDetail: React.FC = () => {
 
     return (
         <div className={shared.pageContainer}>
-            <nav className={shared.breadcrumb} aria-label="Đường dẫn trang">
-                <Link to="/">Trang chủ</Link>
-                <span>/</span>
-                <Link to="/health-packages">Gói khám</Link>
-                <span>/</span>
-                <span aria-current="page">{pkg.name}</span>
-            </nav>
+            <div className={shared.crumbs}><Breadcrumb items={[{ label: 'Trang chủ', path: '/' }, { label: 'Gói khám', path: '/health-packages' }, { label: pkg.name }]} /></div>
 
             <div className={styles.layout}>
                 <div className={styles.main}>
+                    <img className={styles.photo} src={packageImage(pkg.name) ?? '/images/landing/goi-tong-quat.webp'} alt={`Minh họa ${pkg.name}`} width={800} height={600} />
                     <header>
                         <h1 className={styles.title}>{pkg.name}</h1>
                         <div className={styles.meta}>

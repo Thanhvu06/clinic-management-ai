@@ -1,15 +1,16 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { ConfigProvider } from 'antd';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BookAppointment } from '../pages/patient/BookAppointment';
 import { PatientAppointments } from '../pages/patient/PatientAppointments';
 import { LabSupervisorDashboard } from '../pages/lab/LabSupervisorDashboard';
-import { enterDate } from './dateFieldInput';
+import { chooseDoctor, chooseSpecialty, chooseTime, confirmBooking, typeReason } from './bookingFormInput';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), queue: vi.fn(), alert: vi.fn(), removeAttempt: vi.fn(),
-    chat: { pendingSpecialtyId: null, setPendingSpecialtyId: vi.fn(), activeDraft: null, setActiveDraft: vi.fn(), openChat: vi.fn() } }));
+    chat: { bookingForm: null, closeBookingForm: vi.fn(), closeChat: vi.fn(), pendingSpecialtyId: null, setPendingSpecialtyId: vi.fn(), activeDraft: null, setActiveDraft: vi.fn(), openChat: vi.fn() } }));
 vi.mock('../api/axiosClient', () => ({ default: { get: mocks.get, post: mocks.post } }));
+vi.mock('../api/bookingApi', () => ({ checkBookingReason: async () => ({ allowed: true }) }));
 vi.mock('../api/diagnosticApi', () => ({ diagnosticApi: { getSharedVerificationQueue: mocks.queue } }));
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => ({ user: { userId: 'regression-patient', role: 'Patient' }, isAuthenticated: true }) }));
 vi.mock('../contexts/DialogContext', () => ({ useDialog: () => ({ showAlert: mocks.alert, showConfirm: vi.fn() }) }));
@@ -35,15 +36,11 @@ describe('Booking server rejection banner', () => {
                 : ok([{ id: 2, fullName: 'Nguyễn Minh Khải', experienceYears: 12 }]));
         mocks.post.mockRejectedValue({ status, errorCode, message: 'Không có cơ sở khả dụng cho bác sĩ và chuyên khoa đã chọn.' });
         mount(<BookAppointment />);
-        fireEvent.click(await screen.findByRole('button', { name: /^Tim mạch/ }));
-        fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Chọn bác sĩ/ }));
-        fireEvent.click(await screen.findByRole('button', { name: /Nguyễn Minh Khải/ }));
-        fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Chọn giờ khám/ }));
-        enterDate(screen.getByLabelText('Chọn ngày khám'), '2030-01-02');
-        fireEvent.click(await screen.findByRole('button', { name: '14:00' }));
-        fireEvent.change(screen.getByLabelText(/Triệu chứng hoặc lý do thăm khám/), { target: { value: 'Khám tim mạch và kiểm tra huyết áp' } });
-        fireEvent.click(screen.getByRole('button', { name: /Tiếp tục: Xác nhận/ }));
-        fireEvent.click(screen.getByRole('button', { name: 'Xác nhận & đặt lịch' }));
+        await chooseSpecialty('Tim mạch');
+        await chooseDoctor('Nguyễn Minh Khải');
+        await chooseTime('14:00');
+        typeReason('Khám tim mạch và kiểm tra huyết áp');
+        await confirmBooking();
         await waitFor(() => expect(mocks.post).toHaveBeenCalled());
         expect(await screen.findByText('Không có cơ sở khả dụng cho bác sĩ và chuyên khoa đã chọn.')).toBeInTheDocument();
         expect(screen.queryByText(/gián đoạn kết nối/)).not.toBeInTheDocument();

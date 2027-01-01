@@ -216,13 +216,17 @@ describe('GĐ5 mục 7 và 8: trang chủ', () => {
         expect(container.querySelectorAll('h2 span')).toHaveLength(0);
     });
 
-    it('shows search, five shortcuts, specialties, packages, doctors, contact and FAQ in order', async () => {
+    it('shows two actions, search, four shortcuts, specialties, packages, doctors, contact and FAQ in order', async () => {
         mount('/', '/', <PublicLanding />);
         await screen.findByRole('heading', { level: 2, name: 'Chuyên khoa' });
         const hero = screen.getByRole('heading', { level: 1, name: 'Đặt lịch khám tại ClinicCare AI' }).closest('section')!;
         expect(within(hero).getByRole('textbox', { name: 'Tìm bác sĩ, chuyên khoa, gói khám' })).toBeInTheDocument();
         const quick = within(hero).getByRole('navigation', { name: 'Lối tắt' });
-        expect([...quick.children].map(node => node.textContent)).toEqual(['Đặt lịch khám', 'Tra cứu lịch hẹn', 'Gói khám', 'Bảng giá thuốc', 'Hỏi trợ lý AI']);
+        expect([...quick.children].map(node => node.textContent)).toEqual(['Tra cứu lịch hẹn', 'Tìm bác sĩ', 'Gói khám', 'Bảng giá thuốc']);
+        const booking = within(hero).getByRole('link', { name: 'Đặt lịch khám' });
+        expect(booking).toHaveClass('ant-btn-primary');
+        expect(hero.querySelectorAll('.ant-btn-primary')).toHaveLength(1);
+        expect(booking.compareDocumentPosition(within(hero).getByRole('textbox', { name: 'Tìm bác sĩ, chuyên khoa, gói khám' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         const headings = [...document.querySelectorAll('main main h2')].map(node => node.textContent);
         expect(headings.filter(text => ['Chuyên khoa', 'Bác sĩ', 'Gói khám', 'Liên hệ', 'Câu hỏi thường gặp'].includes(text ?? ''))).toEqual(['Chuyên khoa', 'Gói khám', 'Bác sĩ', 'Liên hệ', 'Câu hỏi thường gặp']);
         const locations = screen.getByRole('region', { name: 'Liên hệ' });

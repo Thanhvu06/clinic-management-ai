@@ -95,7 +95,7 @@
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    background: var(--cc-color-teal);
+    background: var(--cc-color-primary);
 }
 
 .historyItem {

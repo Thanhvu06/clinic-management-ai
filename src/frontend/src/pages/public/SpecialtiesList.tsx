@@ -1,8 +1,12 @@
 import { getApiErrorMessage } from '../../utils/apiError';
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { Search } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
+import { PublicPageHeader } from '../../components/public/PublicPageHeader';
+import { PublicToolbar } from '../../components/public/PublicToolbar';
+import { PublicEmpty } from '../../components/public/PublicEmpty';
+import { CardSkeletons, SpecialtyCard } from '../../components/public/PublicCards';
+import cards from '../../components/public/PublicCards.module.css';
+import { InlineError } from '../../components/common/InlineError';
 import styles from './PublicPages.module.css';
 
 interface Specialty {
@@ -18,11 +22,13 @@ export const SpecialtiesList: React.FC = () => {
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [error, setError] = useState<string | null>(null);
+    const [reloadKey, setReloadKey] = useState(0);
 
     useEffect(() => {
         const fetchSpecialties = async () => {
             try {
                 setLoading(true);
+                setError(null);
                 const res = await axiosClient.get<any, any>('/specialties');
                 if (res.success) {
                     setSpecialties(res.data || []);
@@ -37,7 +43,7 @@ export const SpecialtiesList: React.FC = () => {
         };
 
         fetchSpecialties();
-    }, []);
+    }, [reloadKey]);
 
     const filteredSpecialties = specialties.filter(s => 
         s.specialtyName.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -46,65 +52,13 @@ export const SpecialtiesList: React.FC = () => {
 
     return (
         <div className={styles.pageContainer}>
-            <div className={styles.pageHeader}>
-                <nav className={styles.breadcrumb} aria-label="Đường dẫn trang">
-                    <Link to="/">Trang chủ</Link>
-                    <span>/</span>
-                    <span aria-current="page">Chuyên khoa</span>
-                </nav>
-                <h1 className={styles.pageTitle}>Chuyên khoa</h1>
-            </div>
-
-            <div className={styles.toolbar}>
-                <div className={styles.filterGroup}>
-                    <div className={styles.searchBox}>
-                        <Search className={styles.searchBoxIcon} size={18} />
-                        <input
-                            type="text"
-                            placeholder="Tìm chuyên khoa theo tên hoặc mô tả"
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            aria-label="Tìm chuyên khoa"
-                        />
-                    </div>
-                </div>
-                <div className={styles.resultCount}>
-                    Hiển thị {filteredSpecialties.length} chuyên khoa
-                </div>
-            </div>
-
-            {error && (
-                <div className={styles.surface6}>
-                    {error}
-                </div>
-            )}
-
-            {loading ? (
-                <div className={styles.grid3}>
-                    {[1, 2, 3, 4, 5, 6].map(i => (
-                        <div key={i} className={styles.skeletonCard} />
-                    ))}
-                </div>
-            ) : filteredSpecialties.length > 0 ? (
-                <div className={styles.grid3}>
-                    {filteredSpecialties.map(spec => (
-                        <div key={spec.id} className={styles.card}>
-                            <h2 className={styles.cardTitle}>{spec.specialtyName}</h2>
-                            {spec.description && <p className={styles.cardDesc}>{spec.description}</p>}
-                            {spec.aiEnabled && <span className={styles.flexLayout25}>Trợ lý AI có thể gợi ý khoa này</span>}
-                            <div className={styles.cardFooter}>
-                                <Link to={`/specialties/${spec.id}`} className={styles.cardActionLink}>Xem chi tiết</Link>
-                                <Link to={`/patient/book?specialtyId=${spec.id}`} className={styles.cardActionLink}>Đặt lịch</Link>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            ) : (
-                <div className={styles.emptyState}>
-                    <div className={styles.emptyStateTitle}>Không tìm thấy chuyên khoa phù hợp</div>
-                    <p>Thử tìm với từ khóa khác.</p>
-                </div>
-            )}
+            <PublicPageHeader crumbs={[{ label: 'Trang chủ', path: '/' }, { label: 'Chuyên khoa' }]} title="Chuyên khoa" intro="Chọn khoa để xem bác sĩ, phí khám và giờ còn trống." />
+            <PublicToolbar search={{ label: 'Tìm chuyên khoa', placeholder: 'Tìm chuyên khoa theo tên hoặc mô tả', value: searchTerm, onChange: setSearchTerm }}
+                count={`Hiển thị ${filteredSpecialties.length} chuyên khoa`} />
+            {error ? <InlineError message={error} onRetry={() => setReloadKey(key => key + 1)} />
+                : loading ? <CardSkeletons />
+                    : filteredSpecialties.length > 0 ? <div className={cards.grid}>{filteredSpecialties.map(specialty => <SpecialtyCard key={specialty.id} specialty={specialty} />)}</div>
+                        : <PublicEmpty title="Không tìm thấy chuyên khoa phù hợp" description="Thử tìm với từ khóa khác." />}
         </div>
     );
 };

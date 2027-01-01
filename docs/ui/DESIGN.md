@@ -80,3 +80,20 @@ Không lặp lại menu sidebar dưới dạng lưới thẻ trên trang. Hành 
 ## Danh sách
 
 Ưu tiên bảng dày thông tin (`DataTable`, hàng 44px) thay cho lưới thẻ. Khối xem nhanh trên bàn làm việc giới hạn 5–8 dòng và có đường dẫn tới trang đầy đủ.
+
+## Trang công khai và trang bệnh nhân
+
+Quy tắc ở mục này chỉ áp dụng cho trang khách và bệnh nhân. Màn hình nhân viên theo các mục phía trên.
+
+- Nền `--cc-paper`, khối nội dung nền trắng, một màu nhấn `--cc-color-public-accent`. Đỏ chỉ dùng cho cấp cứu và lỗi. Mỗi vùng nhìn chỉ có một nút chính.
+- Chữ nội dung 16px (`--cc-text-body`), chữ phụ 13–14px (`--cc-text-small`), tiêu đề khung 24px (`--cc-text-panel`). Tối đa 4 cỡ chữ mỗi màn. Tiêu đề trang lấy từ `--cc-font-display`, `--cc-font-title`, `--cc-font-heading`; khoảng cách giữa các phần lấy từ `--cc-section-space`.
+- Thẻ bo `--cc-card-radius` (14px), viền mảnh hoặc bóng rất nhẹ `--cc-card-shadow`; khung nổi dùng `--cc-panel-shadow`. Khoảng cách theo bội 4px. Thẻ cùng hàng cao bằng nhau, nút thẳng đáy.
+- Chuyển động `--cc-motion-fast` (150ms) khi rê hoặc bấm, `--cc-motion-enter` (260ms) khi khung, thẻ, tin xuất hiện (lớp `cc-enter`). Chỉ đổi `transform` và `opacity`, tắt khi `prefers-reduced-motion`. Nội dung luôn đọc được trong lúc chờ hiệu ứng; khung chờ giữ đúng kích thước.
+- Nút nổi của trợ lý không che nút hay chữ: `useLauncherPlacement` đẩy nút lên chỗ trống gần nhất. Không thêm phần tử nổi thứ hai ở góc phải.
+- Đặt lịch luôn dùng một form (`components/booking`): khung nổi khi mở từ trợ lý, dạng trang ở `/patient/book`. Không thêm luồng đặt lịch riêng.
+- Đoạn chat (`components/assistant`): tin người dùng là bong bóng màu nhấn, tin trợ lý là chữ trơn, chỉ thẻ dữ liệu có nền. Mỗi câu trả lời tối đa một thẻ và 3 gợi ý. Không hiện mã lỗi hay trạng thái kỹ thuật.
+- Trang danh sách và tìm kiếm dùng chung `components/public`: `PublicPageHeader` (đường dẫn trang và tiêu đề), `PublicToolbar` (ô tìm, bộ lọc, số kết quả), `PublicCards`, `PublicEmpty`. Trang bệnh nhân bọc trong `PatientPageShell`. Đường dẫn trang chỉ dùng `Breadcrumb`, dấu ngăn "/".
+- Mỗi thẻ có một nút chính ở đáy; việc phụ là chữ hoặc nút chữ. Mô tả dài cắt 2 dòng bằng CSS, không ẩn theo độ dài.
+- Trang chủ ở 390px dưới 6500px và nút "Đặt lịch khám" nằm trong màn đầu tiên. Khối nhiều thẻ trên điện thoại thì cuộn ngang trong khung riêng, trang không cuộn ngang.
+- Ảnh nằm ở `src/frontend/public/images`, là ảnh đời thường cùng tông sáng; ảnh lớn dưới 200 KB, ảnh thẻ dưới 60 KB. Mỗi ảnh mới phải có dòng trong [IMAGE_CREDITS.md](IMAGE_CREDITS.md).
+- Không gắn ảnh kho cho bác sĩ có tên; dùng chữ cái đầu tên. Màn hình nhân viên không dùng ảnh trang trí.
