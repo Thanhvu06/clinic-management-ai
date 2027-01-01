@@ -46,8 +46,12 @@ public sealed class ClinicKnowledgeRetriever(MarkdownKnowledgeCatalog catalog, O
     {
         if (!options.Value.IsEnabled || catalog.Chunks.Count == 0) return;
         var content = catalog.Chunks.Select(c => c.Source.Title + " — " + c.Source.Heading + "\n" + c.Text).ToArray();
+        var mode = options.Value.RetrievalMode;
+        if (mode == RetrievalMode.HybridFolded)
+            content = [.. content, .. content.Select(text => KnowledgeText.Normalize(text))];
+        var version = mode == RetrievalMode.Legacy ? "rag-v1" : $"rag-v2-{mode}";
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-            "rag-v1|" + options.Value.EmbeddingModel + "|" + string.Join('\n', content))));
+            version + "|" + options.Value.EmbeddingModel + "|" + string.Join('\n', content))));
         var directory = Path.Combine(environment.ContentRootPath, "App_Data", "rag");
         var path = Path.Combine(directory, hash + ".json");
         try
@@ -85,24 +89,35 @@ public sealed class ClinicKnowledgeRetriever(MarkdownKnowledgeCatalog catalog, O
     {
         var maskedQuestion = KnowledgePrivacyMask.Mask(question);
         if (string.IsNullOrWhiteSpace(maskedQuestion)) return new([]);
+        var mode = options.Value.RetrievalMode;
+        var vectors = Volatile.Read(ref _embeddings);
+        var pending = mode != RetrievalMode.Legacy && options.Value.IsEnabled && vectors is not null
+            ? ollama.EmbedAsync([maskedQuestion], ct) : null;
         var lexical = _bm25.Search(maskedQuestion);
         var min = Math.Clamp(options.Value.MinScore, 0, 1);
         var minCoverage = Math.Clamp(options.Value.MinQueryCoverage, 0, 1);
         var minTermIdf = Math.Max(0, options.Value.MinTermIdf);
         var visitPreparation = KnowledgeQuestionPolicy.IsVisitPreparationQuestion(KnowledgeText.Normalize(maskedQuestion));
+        var called = false;
+        if (pending is not null)
+        {
+            var query = await pending;
+            called = query.WasCalled;
+            if (ValidVectors(query.Value, 1) && query.Value![0].Length == vectors![0].Length)
+                return RankCandidates(maskedQuestion, visitPreparation, lexical, vectors, query.Value[0], mode);
+        }
         var accepted = lexical.Where(h => h.Score >= min && (!visitPreparation || h.Chunk.Source.DocId == "prepare-visit")).ToArray();
-        if (accepted.Length == 0) return new([]);
+        if (accepted.Length == 0) return new([], called);
         var bestLexical = accepted[0].Chunk;
         var passedLexical = _bm25.MeetsCoverage(maskedQuestion, bestLexical, minCoverage, visitPreparation ? 0 : minTermIdf);
         var fallbackCosine = passedLexical ? null : options.Value.LowIdfFallbackCosine;
-        var vectors = Volatile.Read(ref _embeddings);
+        if (!passedLexical && pending is not null) return new([], called);
         if (!passedLexical && (fallbackCosine is null || !options.Value.IsEnabled || vectors is null ||
             !_bm25.MeetsCoverage(maskedQuestion, bestLexical, minCoverage, 0)))
             return new([]);
-        var called = false;
         var hybridUsed = false;
         IReadOnlyList<KnowledgeHit> ranked = accepted;
-        if (options.Value.IsEnabled && vectors is not null)
+        if (pending is null && options.Value.IsEnabled && vectors is not null)
         {
             var query = await ollama.EmbedAsync([maskedQuestion], ct);
             called = query.WasCalled;
@@ -123,6 +138,31 @@ public sealed class ClinicKnowledgeRetriever(MarkdownKnowledgeCatalog catalog, O
         }
         if (fallbackCosine.HasValue && !hybridUsed) return new([], called);
         return new(ranked.Take(Math.Clamp(options.Value.TopK, 1, 10)).ToArray(), called, hybridUsed);
+    }
+
+    private KnowledgeRetrieval RankCandidates(string question, bool visit, IReadOnlyList<KnowledgeHit> lexical,
+        float[][] vectors, float[] query, RetrievalMode mode)
+    {
+        var folded = mode == RetrievalMode.HybridFolded &&
+            KnowledgeText.Normalize(question, false) == KnowledgeText.Normalize(question);
+        bool Eligible(KnowledgeHit hit) => !visit || hit.Chunk.Source.DocId == "prepare-visit";
+        var dense = catalog.Chunks.Select((chunk, i) =>
+        {
+            var cosine = Bm25KnowledgeIndex.Cosine(query, vectors[i]);
+            if (folded)
+                cosine = Math.Max(cosine, Bm25KnowledgeIndex.Cosine(query, vectors[i + catalog.Chunks.Count]));
+            return new KnowledgeHit(chunk, cosine);
+        }).Where(Eligible).OrderByDescending(hit => hit.Score).ThenBy(hit => hit.Chunk.Id, StringComparer.Ordinal).ToArray();
+        if (dense.Length == 0) return new([], true, true);
+        var best = dense[0];
+        var gap = dense.Length > 1 ? best.Score - dense[1].Score : 0;
+        var coverage = _bm25.EvaluateCoverage(question, best.Chunk).Coverage;
+        var evidence = best.Score + 0.5 * gap + 0.2 * coverage;
+        var ranked = mode == RetrievalMode.Dense ? dense :
+            Bm25KnowledgeIndex.Fuse(lexical.Where(Eligible).ToArray(), dense);
+        var hits = evidence >= options.Value.MinEvidence
+            ? ranked.Take(Math.Clamp(options.Value.TopK, 1, 10)).ToArray() : [];
+        return new(hits, true, true) { Evidence = evidence };
     }
 
     private static bool ValidVectors(float[][]? vectors, int count) => vectors is { Length: > 0 } && vectors.Length == count &&

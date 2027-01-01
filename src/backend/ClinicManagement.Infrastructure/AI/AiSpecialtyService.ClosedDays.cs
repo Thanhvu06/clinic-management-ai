@@ -358,13 +358,19 @@ public partial class AiSpecialtyService
         foreach (Match match in regex.Matches(plain))
         {
             var trailing = plain[(match.Index + match.Length)..];
-            if (FollowingUnitRegex.IsMatch(trailing))
+            var relativeYear = Regex.Match(trailing, @"^\s+nam\s+(nay|sau|toi)\b", RegexOptions.CultureInvariant);
+            if ((!relativeYear.Success || match.Groups[3].Success) && FollowingUnitRegex.IsMatch(trailing))
                 continue;
 
             var day = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
             var month = int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture);
             var explicitYear = match.Groups[3].Success;
             var year = explicitYear ? int.Parse(match.Groups[3].Value, CultureInfo.InvariantCulture) : today.Year;
+            if (relativeYear.Success)
+            {
+                explicitYear = true;
+                if (relativeYear.Groups[1].Value != "nay") year++;
+            }
             var built = TryBuildDate(year, month, day);
             if (built.HasValue)
             {
