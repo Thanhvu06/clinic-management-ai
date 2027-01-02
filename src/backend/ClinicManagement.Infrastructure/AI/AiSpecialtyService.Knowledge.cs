@@ -2,12 +2,17 @@ using ClinicManagement.Application.AI;
 using ClinicManagement.Application.AI.DTOs;
 using ClinicManagement.Application.AI.Knowledge;
 using ClinicManagement.Application.AI.Tools;
+using ClinicManagement.Application.AI.Unanswered;
 using ClinicManagement.Infrastructure.AI.Knowledge;
+using Microsoft.EntityFrameworkCore;
 
 namespace ClinicManagement.Infrastructure.AI;
 
 public partial class AiSpecialtyService
 {
+    private const string PreparationUnavailableMessage =
+        "Mình chưa có thông tin chắc chắn về phần chuẩn bị này. Bạn hỏi lễ tân hoặc nhân viên phòng khám trước ngày khám nhé.";
+
     private readonly IClinicKnowledgeAnswerer? _knowledgeAnswerer;
     private readonly Microsoft.Extensions.Options.IOptions<ClinicManagement.Application.Common.Expiry.ExpiryRulesOptions>? _expiryOptions;
     private readonly Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.Identity.IdentityOptions>? _identityOptions;
@@ -17,6 +22,9 @@ public partial class AiSpecialtyService
         string intent, ClinicManagement.Application.AI.Interfaces.IntentClassificationResult classification, int version, CancellationToken ct, bool early = false)
     {
         if (early && await ResolveBookingPolicyAsync(request, message, version, ct) is { } policy) return policy;
+        if (early && string.IsNullOrWhiteSpace(request.Intent) && _knowledgeAnswerer is not null &&
+            VisitPreparationQuestionPolicy.IsVisitPreparationQuestion(message))
+            return await ResolveVisitPreparationAsync(request, message, version, ct);
         var expanded = ClinicQuestionNormalizer.Expand(message);
         var fresh = IsFreshKnowledgeQuestion(request);
         if (ClinicKnowledgeGatePolicy.IsOutsideClinic(expanded) || !early && fresh && IsOwnReadRequest(message)) return null;
@@ -83,6 +91,65 @@ public partial class AiSpecialtyService
         answer.Generated ? AiProviderStatusContract.LocalModelSuccess
         : answer.ProviderWasCalled ? AiProviderStatusContract.LocalModelFailed
         : AiProviderStatusContract.LocalModelNotCalled;
+
+    private async Task<AiChatResponseDto> ResolveVisitPreparationAsync(
+        AiChatRequestDto request, string message, int version, CancellationToken ct)
+    {
+        _knowledgeAttempted = true;
+        var expanded = ClinicQuestionNormalizer.Expand(message);
+        var answer = _knowledgeAnswerer is IClinicSemanticKnowledgeAnswerer semantic &&
+                     ClinicKnowledgeGatePolicy.CanUseSemanticFallback(expanded)
+            ? await semantic.AnswerThroughIntentGateAsync(expanded, ct)
+            : await _knowledgeAnswerer!.AnswerAsync(expanded, ct);
+        if (answer is not null && !VisitPreparationQuestionPolicy.GivesAdultFastingHoursToChild(message, answer))
+            return await KnowledgeResponseAsync(request, message, answer, version, ct);
+
+        return await VisitPreparationUnavailableResponseAsync(request, version, ct);
+    }
+
+    private async Task<AiChatResponseDto> VisitPreparationUnavailableResponseAsync(
+        AiChatRequestDto request, int version, CancellationToken ct)
+    {
+        var phone = await _dbContext.Facilities.AsNoTracking()
+            .Where(f => f.IsActive && f.Phone != null && f.Phone != "")
+            .OrderBy(f => f.Id)
+            .Select(f => f.Phone)
+            .FirstOrDefaultAsync(ct);
+        if (string.IsNullOrWhiteSpace(phone))
+        {
+            phone = await _dbContext.ClinicLocations.AsNoTracking()
+                .Where(l => l.IsActive && l.Phone != null && l.Phone != "")
+                .OrderBy(l => l.Id)
+                .Select(l => l.Phone)
+                .FirstOrDefaultAsync(ct);
+        }
+
+        var trimmedPhone = string.IsNullOrWhiteSpace(phone) ? null : phone.Trim();
+        var text = trimmedPhone is not null
+            ? $"{PreparationUnavailableMessage} Số điện thoại phòng khám: {trimmedPhone}."
+            : PreparationUnavailableMessage;
+
+        var response = new AiChatResponseDto
+        {
+            Message = text,
+            Reply = text,
+            DialogueOutcome = "UnclearInput",
+            UnansweredReason = AiUnansweredReasons.MissingInfo,
+            PrimaryIntent = AiChatIntentTypes.UnclearOrOutOfScope,
+            Urgency = "ROUTINE",
+            Sources = [],
+            ProviderWasCalled = false,
+            ProviderAttemptCount = 0,
+            ProviderStatus = ExternalProviderStatusWhenNotCalled(),
+            LocalModelStatus = AiProviderStatusContract.LocalModelNotCalled,
+            ProviderState = AiProviderStatusContract.NotCalled,
+            ExecutionMode = AiProviderStatusContract.ExecutionDeterministicFallback,
+            FallbackActive = true
+        };
+        response.Actions.Add(await CreateContactReceptionActionAsync(ct));
+        await PreserveExistingDraftAsync(request, response, ct);
+        return WithDraftVersionSync(response, version);
+    }
 
     private static bool IsFreshKnowledgeQuestion(AiChatRequestDto request) =>
         string.IsNullOrWhiteSpace(request.Intent) && string.IsNullOrWhiteSpace(request.ContextSnapshotId) &&

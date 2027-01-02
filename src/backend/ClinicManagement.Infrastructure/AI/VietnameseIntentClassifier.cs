@@ -253,7 +253,7 @@ public class VietnameseIntentClassifier : IVietnameseIntentClassifier
         }
 
         var mentionsPackage = Knowledge.PatientChatPricing.MentionsHealthPackage(normalized);
-        if (mentionsPackage && !hasNewBookingCue && !Knowledge.PatientChatPricing.HasReportedSymptoms(trimmed, normalized))
+        if (mentionsPackage && !hasNewBookingCue && !Knowledge.PatientChatPricing.HasReportedSymptoms(trimmed, normalized) && !Knowledge.VisitPreparationQuestionPolicy.IsVisitPreparationQuestion(trimmed))
         {
             result.Intent = AiChatIntentTypes.PricingInquiry;
             return result;
