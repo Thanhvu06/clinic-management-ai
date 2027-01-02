@@ -13,10 +13,12 @@ import SafeMarkdown from '../SafeMarkdown';
 import { copilotCardEmptyMessage, renderCopilotCardData } from '../copilot/copilotDataRenderers';
 import { patientActionPreviewLabel } from '../copilot/patientActionConfirmation';
 import { isAdditionalCopy } from '../copilot/patientPresentation';
+import { AssistantAvatar } from './AssistantAvatar';
 import type { ChatFlow } from './chatFlow';
 import { EmergencyCall, EmergencyCard } from './EmergencyCard';
 import { GroundedToolData, hasGroundedRows } from './GroundedToolData';
 import { pageForCard, presentableReason, presentableReply, type PageLink } from './replyText';
+import { SpecialtyQuickSlots } from './SpecialtyQuickSlots';
 import styles from '../MedicalChatWidget.module.css';
 
 export const NOT_UNDERSTOOD_MESSAGE = 'ClinicCare chưa hiểu câu này. Bạn thử diễn đạt lại hoặc chọn một gợi ý bên dưới.';
@@ -35,6 +37,7 @@ interface Props {
     latest: boolean;
     safety: boolean;
     arrived: boolean;
+    grouped?: boolean;
     review?: boolean;
     reviewing?: boolean;
     flow: ChatFlow;
@@ -47,7 +50,7 @@ interface Props {
     emergencyRef?: Ref<HTMLDivElement>;
 }
 
-export function AssistantMessage({ message: msg, latest, safety, arrived, review = false, reviewing = false, flow, executingActionId, runToolAction, onAction, isStale, onNavigate, retry, emergencyRef }: Props) {
+export function AssistantMessage({ message: msg, latest, safety, arrived, grouped = false, review = false, reviewing = false, flow, executingActionId, runToolAction, onAction, isStale, onNavigate, retry, emergencyRef }: Props) {
     const { loading, submittingBooking, handleSendMessage, formatVietnameseDate } = flow;
     const busy = loading || submittingBooking || executingActionId !== null;
     const notUnderstood = isNotUnderstood(msg);
@@ -62,10 +65,17 @@ export function AssistantMessage({ message: msg, latest, safety, arrived, review
     const listed = card && cardIsEmpty === null ? undefined : msg.toolResults?.find(result => !patientActionPreviewLabel(result) && hasGroundedRows(result));
     const page: PageLink | undefined = emergency || cardIsEmpty !== null && !listed ? undefined : pageForCard(listed?.resultType ?? card?.type, msg);
     const safetyNotice = msg.safetyNotice || EMERGENCY_NOTICE;
+    const isSafetyMsg = emergency || support || isPatientSafetyReply(msg);
+    const showAvatarSlot = msg.role === 'model' && !isSafetyMsg;
 
     return <div className={`${styles.messageRow} ${msg.role === 'user' ? styles.rowUser : styles.rowModel} ${arrived ? 'cc-enter' : ''}`}
         data-review={reviewing && msg.bookingDraft?.isComplete || undefined}>
-        <div data-chat-bubble className={`${styles.bubble} ${msg.role === 'user' ? styles.bubbleUser : styles.bubbleModel}`}>
+        {showAvatarSlot && (
+            <span className={styles.msgAvatar} aria-hidden="true">
+                {!grouped && <AssistantAvatar size={32} />}
+            </span>
+        )}
+        <div data-chat-bubble className={`${styles.bubble} ${msg.role === 'user' ? styles.bubbleUser : isSafetyMsg ? styles.bubbleSafety : styles.bubbleModel}`}>
             {notUnderstood ? <p>{NOT_UNDERSTOOD_MESSAGE}</p> : !msg.bookingResult && <SafeMarkdown content={review ? '' : msg.role === 'model' ? presentableReply(msg) : msg.content} />}
             {msg.role === 'model' && <MedicalChatWidgetSources message={msg} />}
             {emergency && (!safety || latest) && <div className={styles.cardContainer}><EmergencyCard cardRef={emergencyRef}>{isAdditionalCopy(safetyNotice, msg.content) && safetyNotice}</EmergencyCard></div>}
@@ -85,11 +95,20 @@ export function AssistantMessage({ message: msg, latest, safety, arrived, review
             {!hideBooking && page && <Link className={styles.pageLink} to={page.to} onClick={onNavigate}>{page.label}<ArrowRight size={16} aria-hidden="true" /></Link>}
 
             {msg.suggestions && msg.suggestions.length > 0 && !hideBooking && <div className={styles.cardContainer}>
-                {msg.suggestions.map(item => <button type="button" key={item.specialtyId} className={styles.specialtyChoice}
-                    aria-label={`Xem lịch khám khoa ${item.specialtyName}`} disabled={loading || submittingBooking}
-                    onClick={() => void handleSendMessage(`Tìm lịch khám khoa ${item.specialtyName}`, { specialtyId: item.specialtyId })}>
-                    <span><strong>{item.specialtyName}</strong><small>{presentableReason(item.reason)}</small></span><ArrowRight size={18} aria-hidden="true" />
-                </button>)}
+                {msg.suggestions.length === 1 ? (
+                    <SpecialtyQuickSlots
+                        suggestion={msg.suggestions[0]}
+                        enabled={!emergency && !safety && !isSafetyMsg}
+                        disabled={loading || submittingBooking}
+                        onInspectSpecialty={() => void handleSendMessage(`Tìm lịch khám khoa ${msg.suggestions![0].specialtyName}`, { specialtyId: msg.suggestions![0].specialtyId })}
+                    />
+                ) : (
+                    msg.suggestions.map(item => <button type="button" key={item.specialtyId} className={styles.specialtyChoice}
+                        aria-label={`Xem lịch khám khoa ${item.specialtyName}`} disabled={loading || submittingBooking}
+                        onClick={() => void handleSendMessage(`Tìm lịch khám khoa ${item.specialtyName}`, { specialtyId: item.specialtyId })}>
+                        <span><strong>{item.specialtyName}</strong><small>{presentableReason(item.reason)}</small></span><ArrowRight size={18} aria-hidden="true" />
+                    </button>)
+                )}
                 <p className={styles.secondaryText}>Chạm vào một khoa để xem lịch khám.</p>
             </div>}
             {!safety && msg.bookingResult && <BookingSuccessCard result={msg.bookingResult} onAction={onAction} busy={submittingBooking} />}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { MessageCircle, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
+import { AssistantAvatar } from './AssistantAvatar';
 import { useLauncherPlacement } from './useLauncherPlacement';
 import styles from '../MedicalChatWidget.module.css';
 
@@ -51,6 +52,6 @@ export function AssistantLauncher({ launcherRef, label, onOpen, greeting }: Prop
                 <button type="button" onClick={choose(greeting.onContact)}>Liên hệ</button>
             </div>
         </section>}
-        <button ref={launcherRef} type="button" className={styles.launcher} onClick={() => { setGreets(false); onOpen(); }} aria-label={label}><MessageCircle size={26} /></button>
+        <button ref={launcherRef} type="button" className={styles.launcher} onClick={() => { setGreets(false); onOpen(); }} aria-label={label}><AssistantAvatar size={48} className={styles.launcherAvatar} /></button>
     </div>;
 }

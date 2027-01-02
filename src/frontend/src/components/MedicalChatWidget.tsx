@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Stethoscope, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { ChatProvider, useOptionalChatContext } from '../contexts/ChatContext';
 import { getRoleDashboardPath } from '../utils/roleRoutes';
+import { AssistantAvatar } from './assistant/AssistantAvatar';
 import { AssistantChat } from './assistant/AssistantChat';
 import { AssistantInvite } from './assistant/AssistantInvite';
 import { AssistantLauncher } from './assistant/AssistantLauncher';
@@ -77,7 +78,7 @@ const NoticeWindow = ({ label, launcherLabel, closeLabel, greeting, children }: 
         {!isOpen && <AssistantLauncher launcherRef={launcherRef} label={launcherLabel} onOpen={openChat} greeting={greeting} />}
         {isOpen && <div className={`${styles.chatWindow} cc-enter`} role="dialog" aria-modal="true" aria-label={label}>
             <div className={styles.header}>
-                <span className={styles.avatar} aria-hidden="true"><Stethoscope size={20} /></span>
+                <AssistantAvatar size={32} />
                 <div className={styles.headerTitle}><strong>ClinicCare AI</strong><span>Trợ lý đặt lịch và tra cứu</span></div>
                 <div className={styles.headerActions}><button type="button" className={styles.iconBtn} onClick={closeChat} aria-label={closeLabel}><X size={20} /></button></div>
             </div>
@@ -100,7 +101,7 @@ const StaffMedicalChatNoticeWidget = ({ user }: { user: { fullName?: string; rol
     const navigate = useNavigate();
     return <NoticeWindow label="Thông tin Trợ lý ClinicCare AI" launcherLabel="Mở thông tin Trợ lý ClinicCare AI" closeLabel="Đóng cửa sổ">
         <div className={styles.noticeCard}>
-            <span className={styles.avatar} aria-hidden="true"><Stethoscope size={24} /></span>
+            <AssistantAvatar size={72} />
             <h3 className={styles.noticeTitle}>Trợ lý AI dành riêng cho Bệnh nhân</h3>
             <p className={styles.noticeText}>Bạn đang đăng nhập bằng tài khoản nhân viên y tế: <strong>{user.fullName || user.role}</strong> (Vai trò: {user.role}).</p>
             <p className={styles.noticeText}>Khu vực tư vấn và đặt lịch khám AI trực tuyến phục vụ người bệnh. Nhân viên y tế vui lòng thao tác trên Không gian làm việc chuyên môn.</p>
