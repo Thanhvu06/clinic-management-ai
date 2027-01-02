@@ -70,6 +70,19 @@ Hai test tương thích cũng yêu cầu giữ kết quả tìm bác sĩ có tê
 
 Bảng năm tập và các cặp nguyên văn dùng lượt đo gốc trước và sau tại f42a25b. Bảng đo lại dùng cùng lệnh và đầu vào. Thay đổi tương thích cuối về câu hỏi đi khám sau khi đã uống một lượng thuốc được kiểm tra bằng test riêng, không có mẫu đó trong check hoặc v4.
 
+### Tất cả lượt đo check khi bật Ollama
+
+| Lượt đo | Phiên bản | a/b/c |
+|---|---|---:|
+| Trước khi sửa định tuyến | 1bfb8a8 kèm lệnh đo | 23/4/3 |
+| Sau sửa lần đầu | f42a25b | 29/5/0 |
+| Sau hai sửa đổi bổ sung, trước sửa tương thích cuối | Bản đo lại ở bảng trên | 29/5/0 |
+| Kiểm tra trên commit cuối của phần code | c535dee | 27/4/0 |
+| Đối chứng cùng máy, lượt trước | f42a25b | 30/5/0 |
+| Đối chứng cùng máy, lượt sau | c535dee | 28/4/0 |
+
+Trong cặp đối chứng, a giảm 2 câu và b giảm 1 câu, còn c giữ ở 0. Theo kết quả chạy lại do chủ dự án cung cấp, khi tắt Ollama, đường xử lý, Urgency và phản hồi giống nhau ở 622/622 câu giữa f42a25b và c535dee. Khác biệt giữa các lượt sinh câu trả lời của Qwen là một nguyên nhân có thể giải thích dao động khi bật Ollama. Phép đối chứng này chưa đủ để khẳng định nguyên nhân.
+
 ## 20 cặp trả lời nguyên văn
 
 Chín câu đầu dùng chế độ tắt Ollama. Mười một câu tiếp theo dùng chế độ bật. Chọn theo các tình huống đã nêu trước khi sửa, kể cả khi phản hồi không đổi.
