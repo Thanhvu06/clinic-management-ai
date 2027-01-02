@@ -5,7 +5,7 @@ import { CheckCheck, ChevronRight, RotateCcw, Check } from 'lucide-react';
 import { notificationApi } from '../../api/notificationApi';
 import type { NotificationDto } from '../../types/notification';
 import { NotificationType } from '../../types/notification';
-import { notificationTypeIcon, notificationTypeLabel, notificationTypeTone } from '../../utils/notificationLabels';
+import { formatNotificationMessage, notificationTypeIcon, notificationTypeLabel, notificationTypeTone } from '../../utils/notificationLabels';
 import { DialogProvider, useDialog } from '../../contexts/DialogContext';
 import { EmptyState, InlineError, LoadingState, PageHeader } from '../../components/common';
 import styles from './NotificationsPage.module.css';
@@ -175,6 +175,7 @@ const NotificationsContent: React.FC = () => {
                     <div className={styles.notificationsList}>
                         {notifications.map(n => {
                             const TypeIcon = notificationTypeIcon(n.type);
+                            const displayMessage = formatNotificationMessage(n.title, n.message);
                             return (
                                 <div key={n.id} className={`${styles.card} ${!n.isRead ? styles.unread : ''}`}
                                     role="button" tabIndex={0} aria-label={n.title}
@@ -195,7 +196,7 @@ const NotificationsContent: React.FC = () => {
                                             </div>
                                             <span className={styles.time}>{formatDateTime(n.createdAtUtc)}</span>
                                         </div>
-                                        <p className={styles.message}>{n.message}</p>
+                                        {displayMessage && <p className={styles.message}>{displayMessage}</p>}
                                         <div className={styles.cardActions}>
                                             {n.route ? <span className={styles.routeHint}>Xem chi tiết liên quan <ChevronRight size={14} /></span> : <span />}
                                             {!n.isRead && (

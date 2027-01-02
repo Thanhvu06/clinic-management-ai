@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Button } from 'antd';
 import axiosClient from '../../api/axiosClient';
+import { closedDaysApi, type PublicClinicClosedDay } from '../../api/closedDaysApi';
 import type { DoctorAvailabilityDto, DoctorDayAvailabilityDto } from '../../types';
 import { InlineError } from '../../components/common/InlineError';
 import { LoadingState } from '../../components/common/LoadingState';
@@ -13,7 +14,7 @@ import { PublicEmpty } from '../../components/public/PublicEmpty';
 import shared from './PublicPages.module.css';
 import styles from './DoctorDetail.module.css';
 import { formatDoctorName } from '../../utils/doctorNameHelper';
-import { formatFreeSlotCount, formatScheduleDayShort, formatScheduleWeekday, formatTimeRange } from './doctorScheduleLabels';
+import { formatScheduleDayShort, formatScheduleWeekday, formatTimeRange, getDoctorDayStatus } from './doctorScheduleLabels';
 
 interface DoctorDetail {
     id: number;
@@ -44,6 +45,8 @@ export const DoctorDetail: React.FC = () => {
     const [doctor, setDoctor] = useState<DoctorDetail | null>(null);
     const [specialties, setSpecialties] = useState<Specialty[]>([]);
     const [availability, setAvailability] = useState<DoctorAvailabilityDto | null>(null);
+    const [closedDays, setClosedDays] = useState<Map<string, string>>(() => new Map());
+    const [sundayClosed, setSundayClosed] = useState(false);
     const [selectedDate, setSelectedDate] = useState<string>('');
     const [loading, setLoading] = useState(true);
     const [notFound, setNotFound] = useState(false);
@@ -54,10 +57,12 @@ export const DoctorDetail: React.FC = () => {
         const fetchDoctorData = async () => {
             if (!id) return;
             try {
-                const [docRes, specRes, availRes] = await Promise.all([
+                const [docRes, specRes, availRes, closedRes, locationsRes] = await Promise.all([
                     axiosClient.get<any, any>(`/doctors/${id}`),
                     axiosClient.get<any, any>(`/doctors/${id}/specialties`).catch(() => ({ success: false, data: [] })),
-                    axiosClient.get<any, any>(`/doctors/${id}/availability`).catch(() => ({ success: false, data: null }))
+                    axiosClient.get<any, any>(`/doctors/${id}/availability`).catch(() => ({ success: false, data: null })),
+                    closedDaysApi.getPublicClosedDays().catch(() => ({ success: false, data: [] as PublicClinicClosedDay[] })),
+                    axiosClient.get<any, any>('/locations').catch(() => ({ success: false, data: [] }))
                 ]);
 
                 setError(null);
@@ -65,6 +70,24 @@ export const DoctorDetail: React.FC = () => {
                 if (docRes.success && docRes.data) setDoctor(docRes.data);
 
                 setSpecialties(docRes.data?.specialties ?? (specRes.success ? specRes.data ?? [] : []));
+
+                const closedMap = new Map<string, string>();
+                if (closedRes?.success && Array.isArray(closedRes.data)) {
+                    for (const item of closedRes.data) {
+                        if (item?.closedDate) closedMap.set(item.closedDate.slice(0, 10), item.reason || '');
+                    }
+                }
+                const locationList = locationsRes?.success && Array.isArray(locationsRes.data) ? locationsRes.data : [];
+                for (const loc of locationList) {
+                    if (Array.isArray(loc?.upcomingClosedDays)) {
+                        for (const item of loc.upcomingClosedDays) {
+                            const key = item?.closedDate?.slice(0, 10);
+                            if (key && !closedMap.has(key)) closedMap.set(key, item.reason || '');
+                        }
+                    }
+                }
+                setClosedDays(closedMap);
+                setSundayClosed(locationList.some((loc: any) => /chủ nhật nghỉ/i.test(loc?.openingHours || '')));
 
                 if (availRes.success && availRes.data) {
                     setAvailability(availRes.data);
@@ -144,7 +167,7 @@ export const DoctorDetail: React.FC = () => {
                             <>
                                 <div className={styles.dateStrip} role="group" aria-label="Chọn ngày khám">
                                     {days.map(d => {
-                                        const count = d.availableSlots?.length ?? 0;
+                                        const dayStatus = getDoctorDayStatus(d, { closedDays, sundayClosed });
                                         return (
                                             <button
                                                 key={d.date}
@@ -154,17 +177,26 @@ export const DoctorDetail: React.FC = () => {
                                                 className={styles.dayButton}
                                             >
                                                 <span className={styles.dayLabel}>{formatScheduleDayShort(d.date)}</span>
-                                                <span className={count > 0 ? styles.dayCount : styles.dayFull}>{formatFreeSlotCount(count)}</span>
+                                                <span className={dayStatus.status === 'available' ? styles.dayCount : styles.dayFull}>{dayStatus.label}</span>
                                             </button>
                                         );
                                     })}
                                 </div>
 
-                                {selectedDay && (
+                                {selectedDay && (() => {
+                                    const selectedStatus = getDoctorDayStatus(selectedDay, { closedDays, sundayClosed });
+                                    const emptyDayMessage = selectedStatus.status === 'closed'
+                                        ? (selectedStatus.closedReason && selectedStatus.closedReason !== 'Chủ nhật'
+                                            ? `Phòng khám nghỉ ngày ${formatDateOnly(selectedDay.date)} (${selectedStatus.closedReason}). Bạn chọn ngày khác nhé.`
+                                            : 'Phòng khám nghỉ ngày này. Bạn chọn ngày khác nhé.')
+                                        : selectedStatus.status === 'no-shift'
+                                            ? 'Bác sĩ không có ca khám trong ngày này. Bạn chọn ngày khác nhé.'
+                                            : 'Ngày này đã hết giờ trống. Bạn chọn ngày khác nhé.';
+                                    return (
                                     <div className={styles.dayDetail}>
                                         <div className={styles.dayHeading}>
                                             <strong>{formatScheduleWeekday(selectedDay.date)}, {formatDateOnly(selectedDay.date)}</strong>
-                                            {selectedDay.scheduleBlocks?.length > 0 && (
+                                            {selectedDay.scheduleBlocks?.length > 0 && selectedStatus.status !== 'closed' && (
                                                 <span className={styles.shift}>
                                                     Ca trực {selectedDay.scheduleBlocks.map(b => formatTimeRange(b.startTime, b.endTime)).join(' · ')}
                                                 </span>
@@ -179,10 +211,11 @@ export const DoctorDetail: React.FC = () => {
                                                 ))}
                                             </div>
                                         ) : (
-                                            <p className={styles.muted}>Ngày này đã hết giờ trống. Bạn chọn ngày khác nhé.</p>
+                                            <p className={styles.muted}>{emptyDayMessage}</p>
                                         )}
                                     </div>
-                                )}
+                                    );
+                                })()}
                             </>
                         ) : (
                             <p className={styles.muted}>Bác sĩ chưa có lịch khám trong 14 ngày tới.</p>

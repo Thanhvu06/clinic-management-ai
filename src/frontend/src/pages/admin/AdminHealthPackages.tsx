@@ -20,7 +20,6 @@ interface HealthPackage {
     includedServices: string[] | string;
     imageUrl?: string;
     isActive: boolean;
-    sortOrder: number;
 }
 
 export const AdminHealthPackages: React.FC = () => {
@@ -104,8 +103,7 @@ export const AdminHealthPackages: React.FC = () => {
                     price: modal.data.price,
                     includedServices: toServiceList(modal.data.includedServices),
                     imageUrl: modal.data.imageUrl || '',
-                    isActive: modal.data.isActive ?? true,
-                    sortOrder: Number(modal.data.sortOrder) || 0
+                    isActive: modal.data.isActive ?? true
                 });
                 if (res.success) {
                     showAlert('Cập nhật gói khám thành công.', 'Thành công', 'success');
@@ -121,8 +119,7 @@ export const AdminHealthPackages: React.FC = () => {
                     price: modal.data.price,
                     includedServices: toServiceList(modal.data.includedServices),
                     imageUrl: modal.data.imageUrl || '',
-                    isActive: modal.data.isActive ?? true,
-                    sortOrder: Number(modal.data.sortOrder) || 0
+                    isActive: modal.data.isActive ?? true
                 });
                 if (res.success) {
                     showAlert('Thêm gói khám mới thành công.', 'Thành công', 'success');
@@ -160,7 +157,7 @@ export const AdminHealthPackages: React.FC = () => {
 
     return (
         <div className={styles.packagesPage}>
-            <PageHeader title="Gói khám sức khỏe" actions={<Button type="primary" icon={<Plus size={18} />} onClick={() => openModal({ isActive: true, sortOrder: 0, price: 1000000 }, false)}>Thêm gói khám mới</Button>} />
+            <PageHeader title="Gói khám sức khỏe" actions={<Button type="primary" icon={<Plus size={18} />} onClick={() => openModal({ isActive: true, price: 1000000 }, false)}>Thêm gói khám mới</Button>} />
             <FilterBar>
                 <Input.Search className={styles.packageSearch} prefix={<Search size={16} aria-hidden="true" />} placeholder="Tìm theo tên hoặc mã gói..." enterButton="Tìm" value={search} onChange={e => setSearch(e.target.value)} onSearch={handleSearchSubmit} />
                 <Select className={styles.packageStatusFilter} aria-label="Trạng thái" value={statusFilter} onChange={value => { setStatusFilter(value); setPage(1); }} options={[
@@ -174,7 +171,6 @@ export const AdminHealthPackages: React.FC = () => {
                         { header: 'Tên gói khám', accessor: pkg => <><Typography.Text strong>{pkg.name}</Typography.Text><div className={styles.packageDescription} title={pkg.description}>{pkg.description}</div></> },
                         { header: 'Đối tượng phù hợp', accessor: pkg => <div className={styles.packageAudience}>{pkg.targetAudience || 'Mọi đối tượng'}</div> },
                         { header: 'Giá niêm yết', accessor: pkg => <Typography.Text strong className={styles.packagePrice}>{formatCurrency(pkg.price)}</Typography.Text> },
-                        { header: 'Thứ tự', accessor: 'sortOrder' },
                         { header: 'Trạng thái', accessor: pkg => <StatusBadge status={pkg.isActive ? 'Approved' : 'Rejected'} label={pkg.isActive ? 'Đang mở' : 'Đã tắt'} /> },
                         { header: 'Thao tác', align: 'right', accessor: pkg => <div className={styles.packageRowActions}>
                             <Button size="small" title="Chỉnh sửa" icon={<Edit size={14} />} onClick={() => openModal({ ...pkg, includedServices: parseIncludedServices(pkg.includedServices).join('\n') }, true)}>Sửa</Button>
@@ -196,7 +192,6 @@ export const AdminHealthPackages: React.FC = () => {
                     </div>
                     <Form.Item label="Mô tả ngắn (*)" htmlFor="packageDescription"><Input.TextArea id="packageDescription" required rows={2} value={modal.data.description || ''} onChange={e => setModal({ ...modal, data: { ...modal.data, description: e.target.value } })} placeholder="Mô tả lợi ích của gói khám..." /></Form.Item>
                     <Form.Item label="Danh mục dịch vụ bao gồm (*) (mỗi dịch vụ một dòng)" htmlFor="packageServices"><Input.TextArea id="packageServices" rows={3} value={typeof modal.data.includedServices === 'string' ? modal.data.includedServices : parseIncludedServices(modal.data.includedServices).join('\n')} onChange={e => setModal({ ...modal, data: { ...modal.data, includedServices: e.target.value } })} placeholder={'Khám tổng quát\nXét nghiệm máu 18 chỉ số\nSiêu âm bụng'} /></Form.Item>
-                    <Form.Item label="Thứ tự ưu tiên hiển thị" htmlFor="packageSortOrder"><InputNumber className={styles.packageNumber} id="packageSortOrder" value={modal.data.sortOrder ?? 0} onChange={value => setModal({ ...modal, data: { ...modal.data, sortOrder: value ?? 0 } })} /></Form.Item>
                     <Form.Item><Checkbox checked={modal.data.isActive ?? true} onChange={e => setModal({ ...modal, data: { ...modal.data, isActive: e.target.checked } })}>Kích hoạt mở bán gói này</Checkbox></Form.Item>
                     <div className={styles.packageFormActions}><Button disabled={formLoading} onClick={closeModal}>Hủy</Button><Button type="primary" htmlType="submit" disabled={formLoading}>{formLoading ? 'Đang lưu...' : (modal.isEdit ? 'Lưu thay đổi' : 'Tạo gói khám')}</Button></div>
                 </Form>

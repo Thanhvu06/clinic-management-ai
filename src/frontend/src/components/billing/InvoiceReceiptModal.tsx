@@ -143,14 +143,16 @@ export const InvoiceReceiptModal: React.FC<InvoiceReceiptModalProps> = ({
                                         {invoice.items && invoice.items.length > 0 ? (
                                             invoice.items.map((item, idx) => (
                                                 <tr key={item.id || idx}>
-                                                    <td>{idx + 1}</td>
-                                                    <td>
-                                                        <div className={styles.text1}>{item.description}</div>
-                                                        <div className={styles.text2}>Mã: {item.itemCode}</div>
+                                                    <td data-label="STT">{idx + 1}</td>
+                                                    <td data-label="Mô tả khoản mục">
+                                                        <div className={styles.itemDescription}>
+                                                            <div className={styles.text1}>{item.description}</div>
+                                                            <div className={styles.text2}>Mã: {item.itemCode}</div>
+                                                        </div>
                                                     </td>
-                                                    <td className={styles.tableCell1}>{item.quantity}</td>
-                                                    <td className={styles.tableCell2}>{formatCurrency(item.unitPrice)}</td>
-                                                    <td className={styles.tableCell3}>{formatCurrency(item.lineTotal)}</td>
+                                                    <td data-label="SL" className={styles.tableCell1}>{item.quantity}</td>
+                                                    <td data-label="Đơn giá" className={styles.tableCell2}>{formatCurrency(item.unitPrice)}</td>
+                                                    <td data-label="Thành tiền" className={styles.tableCell3}>{formatCurrency(item.lineTotal)}</td>
                                                 </tr>
                                             ))
                                         ) : (

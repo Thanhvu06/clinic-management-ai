@@ -150,7 +150,7 @@ export const Register: React.FC = () => {
                     label="Mật khẩu" 
                     required 
                     error={fieldErrors.password}
-                    helpText="Tối thiểu 8 ký tự, nên có chữ hoa, chữ thường, số và ký tự đặc biệt."
+                    helpText="Tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt."
                 >
                     <PasswordInput
                         id="password"
