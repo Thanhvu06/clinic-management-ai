@@ -17,7 +17,7 @@ interface Props {
 
 export function AssistantAvatar({ size = 40, className }: Props) {
     return (
-        <span className={`${styles.wrap} ${sizeClass[size]} ${className ?? ''}`.trim()} aria-hidden="true">
+        <span className={`${styles.wrap} ${sizeClass[size]} ${className ?? ''}`.trim()} data-assistant-avatar aria-hidden="true">
             <svg viewBox="0 0 96 96" className={styles.svg} aria-hidden="true" focusable="false">
                 <circle cx="48" cy="48" r="46" className={styles.backdrop} />
                 <path d="M 22 86 C 26 74, 36 70, 48 70 C 60 70, 70 74, 74 86 A 46 46 0 0 1 22 86 Z" className={styles.collar} />

@@ -119,9 +119,10 @@
 .composer :global(button[data-suggestion-code]) { font-size: var(--cc-text-small); }
 .composer :global([class*='grid']) :global(button[data-suggestion-code='patient.start_booking']) { justify-content: center; grid-column: 1 / -1; min-height: 48px; border-color: var(--cc-color-public-accent); background: var(--cc-color-public-accent); color: var(--cc-color-bg-container); font-size: var(--cc-text-body); }
 .composer :global([class*='gridButtons']) :global(button:last-child:nth-child(odd)) { grid-column: 1 / -1; }
-.inputArea { display: flex; align-items: center; gap: var(--cc-space-xs); min-width: 0; min-height: 52px; padding: 5px 6px 5px var(--cc-space-md); border: 1px solid var(--cc-color-assistant-border); border-radius: 26px; background: var(--cc-color-bg-container); box-shadow: var(--cc-shadow-sm); }
+.inputArea { display: flex; align-items: flex-end; gap: var(--cc-space-xs); min-width: 0; min-height: 52px; padding: 5px 6px 5px var(--cc-space-md); border: 1px solid var(--cc-color-assistant-border); border-radius: 26px; background: var(--cc-color-bg-container); box-shadow: var(--cc-shadow-sm); }
 .inputArea:focus-within { border-color: var(--cc-color-public-accent); box-shadow: 0 0 0 2px var(--cc-color-public-accent-soft); }
-.textarea { flex: 1; width: 100%; min-width: 0; min-height: 24px; max-height: 120px; border: 0; border-radius: var(--cc-radius-lg); background: transparent; padding: var(--cc-space-xxs) 0; color: var(--cc-color-text-dark); font-family: inherit; font-size: var(--cc-text-body); line-height: 1.45; resize: none; overflow: hidden; field-sizing: content; }
+.textarea { flex: 1; width: 100%; min-width: 0; min-height: 40px; max-height: 120px; border: 0; border-radius: var(--cc-radius-lg); background: transparent; padding: 8px 0; color: var(--cc-color-text-dark); font-family: inherit; font-size: var(--cc-text-body); line-height: 1.45; resize: none; overflow: hidden; field-sizing: content; }
+.textarea[data-scrollable='true'] { overflow-y: auto; overscroll-behavior: contain; }
 .inputArea .textarea { outline: none; }
 .textarea::placeholder { color: var(--cc-color-text-secondary); opacity: 1; }
 .sendBtn.sendBtn { flex-shrink: 0; width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: var(--cc-radius-full); background: var(--cc-color-public-accent); color: var(--cc-color-bg-container); }

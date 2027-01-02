@@ -11,6 +11,11 @@ export interface UpcomingAppointmentItem {
     status?: string;
 }
 
+export interface UpcomingAppointmentNotice {
+    text: string;
+    isClosedDayConflict: boolean;
+}
+
 const UPCOMING_STATUSES = new Set(['Pending', 'Confirmed', 'PendingReschedule', 'PendingCancellation']);
 
 export function getGivenName(fullName?: string | null): string {
@@ -37,9 +42,13 @@ export function getVietnamGreeting(fullName?: string | null, now = new Date()): 
     return `Chào ${getGivenName(fullName)}, buổi ${getVietnamDayPart(now)} vui vẻ`;
 }
 
-export function formatNextUpcomingAppointment(items: UpcomingAppointmentItem[], now = new Date()): string | null {
+export function getCalmGreeting(fullName?: string | null): string {
+    return `Chào ${getGivenName(fullName)}`;
+}
+
+function findNextUpcoming(items: UpcomingAppointmentItem[], now = new Date()) {
     const nowMs = now.getTime();
-    const upcoming = items
+    return items
         .map(item => {
             const rawDate = item.appointmentDate ?? item.slotDate ?? '';
             const slotDate = rawDate.slice(0, 10);
@@ -47,12 +56,40 @@ export function formatNextUpcomingAppointment(items: UpcomingAppointmentItem[], 
             if (!slotDate || !startTime || !item.status || !UPCOMING_STATUSES.has(item.status)) return null;
             const time = slotTimestamp({ slotId: 0, slotDate, startTime, endTime: startTime });
             if (!Number.isFinite(time) || time <= nowMs) return null;
-            return { slotDate, startTime, time };
+            return { slotDate, startTime, time, status: item.status };
         })
-        .filter((entry): entry is { slotDate: string; startTime: string; time: number } => entry !== null)
-        .sort((a, b) => a.time - b.time);
+        .filter((entry): entry is { slotDate: string; startTime: string; time: number; status: string } => entry !== null)
+        .sort((a, b) => a.time - b.time)[0] ?? null;
+}
 
-    const next = upcoming[0];
+export function formatNextUpcomingAppointment(items: UpcomingAppointmentItem[], now = new Date()): string | null {
+    const next = findNextUpcoming(items, now);
     if (!next) return null;
     return `Bạn có lịch khám ${formatDateOnly(next.slotDate).slice(0, 5)} lúc ${next.startTime}`;
+}
+
+export function resolveUpcomingAppointmentNotice(
+    items: UpcomingAppointmentItem[],
+    closedDates: ReadonlySet<string>,
+    now = new Date()
+): UpcomingAppointmentNotice | null {
+    const next = findNextUpcoming(items, now);
+    if (!next) return null;
+    const dateText = formatDateOnly(next.slotDate).slice(0, 5);
+    if (closedDates.has(next.slotDate)) {
+        return {
+            text: `Lịch ${dateText} lúc ${next.startTime} trùng ngày phòng khám nghỉ`,
+            isClosedDayConflict: true,
+        };
+    }
+    if (next.status === 'Confirmed') {
+        return {
+            text: `Bạn có lịch khám ${dateText} lúc ${next.startTime}`,
+            isClosedDayConflict: false,
+        };
+    }
+    return {
+        text: `Lịch ${dateText} lúc ${next.startTime} đang chờ xác nhận`,
+        isClosedDayConflict: false,
+    };
 }
