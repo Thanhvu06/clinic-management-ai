@@ -1,6 +1,83 @@
-.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: var(--cc-space-xl); align-items: start; }
-.faqContainer { min-width: 0; }
-.faqQuestion.faqQuestion { height: auto; min-height: 0; padding: 0; white-space: normal; text-align: left; font-size: 1rem; font-weight: 600; color: var(--cc-color-text-dark); }
-.faqAnswer { margin: 0; max-width: 68ch; color: var(--cc-color-text); font-size: 1rem; line-height: 1.65; }
-.credit { grid-column: 1 / -1; margin: var(--cc-space-xl) 0 0; font-size: .85rem; color: var(--cc-color-text-secondary); }
-@media (max-width: 800px) { .layout { grid-template-columns: minmax(0, 1fr); } .credit { margin-top: var(--cc-space-md); } }
+.layout {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 2fr);
+    column-gap: clamp(2rem, 4vw, 3.5rem);
+    align-items: start;
+}
+
+.introCol {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cc-space-sm);
+}
+
+.introCol h2 {
+    margin: 0;
+    font-size: var(--cc-public-heading-size);
+    line-height: 1.22;
+    letter-spacing: -0.02em;
+    font-weight: 700;
+    color: var(--cc-color-public-band-dark);
+}
+
+.introText {
+    margin: 0;
+    color: var(--cc-color-text-secondary);
+    font-size: var(--cc-public-body-size);
+    line-height: 1.6;
+}
+
+.faqContainer {
+    min-width: 0;
+    border-radius: var(--cc-radius-public-card);
+    overflow: hidden;
+    background: var(--cc-color-bg-container);
+    border: 1px solid var(--cc-color-public-card-border);
+    box-shadow: var(--cc-shadow-public-card);
+}
+
+.faqContainer :global(.ant-collapse) {
+    background: transparent;
+    border: 0;
+}
+
+.faqContainer :global(.ant-collapse-item) {
+    border-color: var(--cc-color-border-light);
+}
+
+.faqQuestion.faqQuestion {
+    height: auto;
+    min-height: 44px;
+    padding: 4px 0;
+    white-space: normal;
+    text-align: left;
+    font-size: 1.03125rem;
+    font-weight: 600;
+    color: var(--cc-color-public-band-dark);
+}
+
+.faqAnswer {
+    margin: 0;
+    max-width: 68ch;
+    color: var(--cc-color-text);
+    font-size: 1rem;
+    line-height: 1.68;
+}
+
+.credit {
+    grid-column: 1 / -1;
+    margin: var(--cc-space-xl) 0 0;
+    font-size: 0.85rem;
+    color: var(--cc-color-text-secondary);
+}
+
+@media (max-width: 860px) {
+    .layout {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: var(--cc-space-lg);
+    }
+
+    .credit {
+        margin-top: var(--cc-space-md);
+    }
+}

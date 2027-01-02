@@ -1,0 +1,175 @@
+.navyFooter {
+    width: 100%;
+    background-color: var(--cc-color-public-band-dark);
+    color: var(--cc-color-public-band-text-muted);
+    padding: 2.75rem 0 var(--cc-space-md);
+    margin-top: auto;
+    font-size: 0.9375rem;
+}
+
+.navyFooterContainer {
+    max-width: var(--cc-public-max-width);
+    margin: 0 auto var(--cc-space-lg);
+    padding: 0 var(--cc-space-lg);
+    display: grid;
+    grid-template-columns: 1.5fr 1fr 1fr 1fr;
+    gap: var(--cc-space-xl) var(--cc-space-lg);
+}
+
+.navyFooterCol {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--cc-space-sm);
+    overflow-wrap: anywhere;
+}
+
+.navyFooterCol h3 {
+    margin: 0 0 var(--cc-space-xxs);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--cc-color-text-on-dark);
+}
+
+.navyFooterBrand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cc-space-xs);
+    font-weight: 700;
+    font-size: 1.2rem;
+    color: var(--cc-color-text-on-dark);
+}
+
+.navyFooterLink.navyFooterLink {
+    min-height: 36px;
+    padding: 4px 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    color: var(--cc-color-public-band-text-muted);
+    font-size: 0.9375rem;
+    font-weight: 400;
+    text-align: left;
+    display: inline-flex;
+    align-items: center;
+}
+
+.navyFooterLink.navyFooterLink:hover {
+    color: var(--cc-color-text-on-dark);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.navyFooterLink.navyFooterLink:focus-visible,
+.navyFooter :global(a):focus-visible,
+.navyFooter :global(button):focus-visible {
+    outline: 2px solid var(--cc-color-public-focus-on-dark);
+    outline-offset: 2px;
+}
+
+.navyFooterText {
+    color: var(--cc-color-public-band-text-muted);
+    line-height: 1.55;
+}
+
+.navyFooterClinics {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cc-space-sm);
+    overflow-wrap: anywhere;
+    line-height: 1.6;
+    color: var(--cc-color-public-band-text-muted);
+}
+
+.navyFooterClinics p {
+    margin: 0;
+}
+
+.navyFooterClinics p:first-child {
+    color: var(--cc-color-text-on-dark);
+    font-weight: 600;
+}
+
+.navyFooterClinics p a {
+    color: var(--cc-color-text-on-dark);
+    font-weight: 600;
+}
+
+.navyFooterClinics p a:hover {
+    color: var(--cc-color-public-focus-on-dark);
+    text-decoration: underline;
+}
+
+.navyDirections {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cc-space-xs);
+    min-height: 44px;
+    margin-top: var(--cc-space-xs);
+    padding: 0 var(--cc-space-md);
+    border: 1px solid var(--cc-color-public-band-border);
+    border-radius: var(--cc-radius-lg);
+    background: var(--cc-color-public-band-surface);
+    color: var(--cc-color-text-on-dark);
+    font-weight: 600;
+}
+
+.navyDirections:hover {
+    background: var(--cc-color-public-band-surface-hover);
+    color: var(--cc-color-text-on-dark);
+}
+
+.navyFooterStatus {
+    margin: 0;
+    color: var(--cc-color-public-band-text-muted);
+}
+
+.navyFooterBottom {
+    max-width: var(--cc-public-max-width);
+    margin: 0 auto;
+    padding: var(--cc-space-md) var(--cc-space-lg) 0;
+    border-top: 1px solid var(--cc-color-public-band-border);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--cc-space-xs) var(--cc-space-lg);
+    color: var(--cc-color-public-band-text-muted);
+    font-size: 0.875rem;
+}
+
+@media (max-width: 1180px) {
+    .navyFooterContainer {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .navyFooter {
+        padding-bottom: calc(var(--cc-space-xl) * 3 + var(--cc-space-md));
+    }
+
+    .navyFooterBottom {
+        padding-right: calc(var(--cc-mobile-chat-size) + var(--cc-space-xl));
+    }
+}
+
+@media (max-width: 600px) {
+    :global(body:has([data-assistant-page])) .navyFooter {
+        display: none;
+    }
+
+    .navyFooterContainer {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding: 0 var(--cc-space-md);
+        gap: var(--cc-space-lg) var(--cc-space-md);
+    }
+
+    .navyFooterCol:first-child {
+        grid-column: 1 / -1;
+    }
+
+    .navyFooterBottom {
+        padding: var(--cc-space-md) var(--cc-space-md) 0;
+    }
+}

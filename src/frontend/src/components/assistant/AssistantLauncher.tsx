@@ -3,6 +3,7 @@ import { MessageCircle, X } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { AssistantAvatar } from './AssistantAvatar';
 import { useLauncherPlacement } from './useLauncherPlacement';
+import motionStyles from './AssistantLauncherMotion.module.css';
 import styles from '../MedicalChatWidget.module.css';
 
 const GREETED_KEY = 'cliniccare_assistant_greeted';
@@ -53,8 +54,8 @@ export function AssistantLauncher({ launcherRef, label, onOpen, calm = false, gr
                 <button type="button" onClick={choose(greeting.onContact)}>Liên hệ</button>
             </div>
         </section>}
-        <button ref={launcherRef} type="button" className={styles.launcher} onClick={() => { setGreets(false); onOpen(); }} aria-label={label}>
-            {calm ? <MessageCircle size={26} aria-hidden="true" /> : <AssistantAvatar size={48} className={styles.launcherAvatar} />}
+        <button ref={launcherRef} type="button" className={`${styles.launcher} ${!calm && !QUIET_ROUTES.includes(pathname) ? motionStyles.nudgeOnce : ''}`.trim()} onClick={() => { setGreets(false); onOpen(); }} aria-label={label}>
+            {calm ? <MessageCircle size={26} aria-hidden="true" /> : <AssistantAvatar size={48} animate={!calm} className={styles.launcherAvatar} />}
         </button>
     </div>;
 }

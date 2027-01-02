@@ -1,13 +1,21 @@
 import { useChatContext } from '../contexts/ChatContext';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Outlet, Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { getRoleDashboardPath } from '../utils/roleRoutes';
 import { PublicClinicFooter } from './PublicClinicFooter';
+import { getPublicLocations } from '../api/publicLocationsApi';
+import { getPublicSpecialties, type PublicSpecialtySummary } from '../api/publicSpecialtiesApi';
+import type { ClinicLocationDto } from '../types';
+import { getApiErrorMessage } from '../utils/apiError';
+import { InlineError } from '../components/common/InlineError';
+import { UpcomingClosedDaysNote } from '../components/common/UpcomingClosedDaysNote';
 import styles from './PublicLayout.module.css';
+import headerStyles from './PublicHeader.module.css';
+import footerStyles from './PublicFooter.module.css';
 import { AppointmentLookupModal } from '../components/AppointmentLookupModal';
 import {
-    ShieldPlus, Menu, X,
+    ShieldPlus, Menu, X, Phone, Clock3, MapPin, ArrowRight,
     UserCircle, Calendar, FileText, Pill, LogOut, ChevronDown, PackageCheck, Bell, Receipt,
     FlaskConical, KeyRound
 } from 'lucide-react';
@@ -16,13 +24,7 @@ import { LinkButton } from '../components/common/LinkButton';
 import { ASSISTANT_PATH } from '../components/assistant/assistantPath';
 import { ChangePasswordModal } from '../components/account/ChangePasswordModal';
 
-const navItems = [
-    { to: '/specialties', label: 'Chuyên khoa' },
-    { to: '/doctors', label: 'Bác sĩ' },
-    { to: '/health-packages', label: 'Gói khám' },
-    { to: '/medicines', label: 'Bảng giá thuốc' },
-    { to: '/locations', label: 'Cơ sở khám' },
-];
+type DesktopDropdown = 'specialties' | 'services' | null;
 
 export const PublicLayout: React.FC = () => {
     const { isAuthenticated, user, logout } = useAuth();
@@ -34,7 +36,55 @@ export const PublicLayout: React.FC = () => {
     const [isLookupModalOpen, setIsLookupModalOpen] = useState(false);
     const [isStaffAiModalOpen, setIsStaffAiModalOpen] = useState(false);
     const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
+    const [openNavMenu, setOpenNavMenu] = useState<DesktopDropdown>(null);
+    const [mobileSection, setMobileSection] = useState<DesktopDropdown>(null);
+    const [scrolled, setScrolled] = useState(false);
+    const [ribbonLocation, setRibbonLocation] = useState<ClinicLocationDto | null>(null);
+    const [specialties, setSpecialties] = useState<PublicSpecialtySummary[]>([]);
+    const [specialtiesState, setSpecialtiesState] = useState<'idle' | 'loading' | 'loaded' | 'error'>('idle');
+    const [specialtiesError, setSpecialtiesError] = useState<string | null>(null);
+
     const dropdownRef = useRef<HTMLDivElement>(null);
+    const navRef = useRef<HTMLElement>(null);
+    const specialtiesTriggerRef = useRef<HTMLButtonElement>(null);
+    const servicesTriggerRef = useRef<HTMLButtonElement>(null);
+
+    const loadSpecialties = useCallback(async (force = false) => {
+        if (!force && (specialtiesState === 'loading' || specialtiesState === 'loaded')) return;
+        setSpecialtiesState('loading');
+        setSpecialtiesError(null);
+        try {
+            const response = await getPublicSpecialties();
+            if (!response?.success || !Array.isArray(response.data)) {
+                throw new Error('Không thể tải danh sách chuyên khoa.');
+            }
+            setSpecialties(response.data);
+            setSpecialtiesState('loaded');
+        } catch (err) {
+            setSpecialtiesError(getApiErrorMessage(err, 'Không thể tải danh sách chuyên khoa.'));
+            setSpecialtiesState('error');
+        }
+    }, [specialtiesState]);
+
+    useEffect(() => {
+        let active = true;
+        void getPublicLocations()
+            .then(response => {
+                if (!active || !response?.success || !Array.isArray(response.data)) return;
+                setRibbonLocation(response.data[0] ?? null);
+            })
+            .catch(() => {
+                if (active) setRibbonLocation(null);
+            });
+        return () => { active = false; };
+    }, []);
+
+    useEffect(() => {
+        const onScroll = () => setScrolled(window.scrollY > 24);
+        onScroll();
+        window.addEventListener('scroll', onScroll, { passive: true });
+        return () => window.removeEventListener('scroll', onScroll);
+    }, []);
 
     const handleLogout = () => {
         logout();
@@ -56,6 +106,7 @@ export const PublicLayout: React.FC = () => {
     };
 
     const openLookup = () => {
+        setOpenNavMenu(null);
         setIsMobileMenuOpen(false);
         setIsLookupModalOpen(true);
     };
@@ -63,11 +114,16 @@ export const PublicLayout: React.FC = () => {
     useEffect(() => {
         setIsDropdownOpen(false);
         setIsMobileMenuOpen(false);
+        setOpenNavMenu(null);
+        setMobileSection(null);
     }, [location.pathname]);
 
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === 'Escape') {
+                if (openNavMenu === 'specialties') specialtiesTriggerRef.current?.focus();
+                if (openNavMenu === 'services') servicesTriggerRef.current?.focus();
+                setOpenNavMenu(null);
                 setIsDropdownOpen(false);
                 setIsMobileMenuOpen(false);
             }
@@ -77,6 +133,9 @@ export const PublicLayout: React.FC = () => {
             if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
                 setIsDropdownOpen(false);
             }
+            if (navRef.current && !navRef.current.contains(e.target as Node)) {
+                setOpenNavMenu(null);
+            }
         };
 
         window.addEventListener('keydown', handleKeyDown);
@@ -85,35 +144,204 @@ export const PublicLayout: React.FC = () => {
             window.removeEventListener('keydown', handleKeyDown);
             document.removeEventListener('mousedown', handleClickOutside);
         };
-    }, []);
+    }, [openNavMenu]);
 
-    const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+    const openDesktopMenu = (menu: Exclude<DesktopDropdown, null>) => {
+        setOpenNavMenu(menu);
+        if (menu === 'specialties') void loadSpecialties();
+    };
+
+    const toggleDesktopMenu = (menu: Exclude<DesktopDropdown, null>) => {
+        if (openNavMenu === menu) {
+            setOpenNavMenu(null);
+            return;
+        }
+        openDesktopMenu(menu);
+    };
+
+    const toggleMobileSection = (section: Exclude<DesktopDropdown, null>) => {
+        const next = mobileSection === section ? null : section;
+        setMobileSection(next);
+        if (next === 'specialties') void loadSpecialties();
+    };
+
+    const canHover = () => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(hover: hover)').matches);
+
+    const desktopLinkClass = ({ isActive }: { isActive: boolean }) =>
+        isActive ? `${headerStyles.navLink} ${headerStyles.navLinkActive}` : headerStyles.navLink;
+
+    const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
         isActive ? `${styles.navLink} ${styles.active}` : styles.navLink;
+
+    const isSpecialtiesActive = location.pathname.startsWith('/specialties');
+    const isServicesActive = location.pathname.startsWith('/health-packages') || location.pathname.startsWith('/medicines');
+    const closedDays = ribbonLocation?.upcomingClosedDays ?? [];
+    const hasRibbonInfo = Boolean(ribbonLocation && (ribbonLocation.phone || ribbonLocation.openingHours || ribbonLocation.address));
 
     return (
         <div className={styles.layout}>
             <AppointmentLookupModal isOpen={isLookupModalOpen} onClose={() => setIsLookupModalOpen(false)} />
 
-            <header className={styles.header}>
-                <div className={styles.headerContainer}>
-                    <Link to="/" className={styles.logoArea}>
-                        <ShieldPlus size={22} aria-hidden="true" />
+            {hasRibbonInfo && ribbonLocation && (
+                <div className={headerStyles.clinicRibbon}>
+                    <div className={headerStyles.clinicRibbonInner}>
+                        {ribbonLocation.phone && (
+                            <a href={`tel:${ribbonLocation.phone.replace(/\s+/g, '')}`} className={headerStyles.ribbonPhone}>
+                                <Phone size={14} aria-hidden="true" />
+                                <span>{ribbonLocation.phone}</span>
+                            </a>
+                        )}
+                        {ribbonLocation.openingHours && (
+                            <span className={`${headerStyles.ribbonItem} ${headerStyles.ribbonMuted} ${headerStyles.ribbonHours}`}>
+                                <Clock3 size={14} aria-hidden="true" />
+                                <span>{ribbonLocation.openingHours}</span>
+                            </span>
+                        )}
+                        {closedDays.length > 0 && (
+                            <div className={headerStyles.ribbonClosed}>
+                                <UpcomingClosedDaysNote days={closedDays} variant="inline" />
+                            </div>
+                        )}
+                        {ribbonLocation.address && (
+                            <span className={`${headerStyles.ribbonItem} ${headerStyles.ribbonMuted} ${headerStyles.ribbonAddress}`}>
+                                <MapPin size={14} aria-hidden="true" />
+                                <span className={headerStyles.ribbonAddressText}>{ribbonLocation.address}</span>
+                            </span>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            <header className={headerStyles.siteHeader} data-scrolled={scrolled ? 'true' : undefined}>
+                <div className={headerStyles.headerInner}>
+                    <Link to="/" className={headerStyles.logoArea}>
+                        <ShieldPlus size={24} aria-hidden="true" />
                         ClinicCare AI
                     </Link>
 
-                    <nav className={styles.nav} aria-label="Điều hướng chính">
-                        {navItems.map(item => <NavLink key={item.to} to={item.to} className={navLinkClass}>{item.label}</NavLink>)}
-                        <NavLink to={assistantTo} className={navLinkClass} onClick={handleAiConsultationClick}>Trợ lý AI</NavLink>
+                    <nav ref={navRef} className={headerStyles.nav} aria-label="Điều hướng chính">
+                        <div
+                            className={headerStyles.navItem}
+                            onMouseEnter={() => { if (canHover()) openDesktopMenu('specialties'); }}
+                            onMouseLeave={() => { if (canHover()) setOpenNavMenu(curr => (curr === 'specialties' ? null : curr)); }}
+                            onBlur={event => {
+                                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                                    setOpenNavMenu(curr => (curr === 'specialties' ? null : curr));
+                                }
+                            }}
+                        >
+                            <button
+                                ref={specialtiesTriggerRef}
+                                type="button"
+                                className={`${headerStyles.navTrigger} ${openNavMenu === 'specialties' ? headerStyles.navTriggerOpen : ''} ${isSpecialtiesActive ? headerStyles.navLinkActive : ''}`.trim()}
+                                aria-expanded={openNavMenu === 'specialties'}
+                                aria-controls="public-nav-specialties"
+                                onClick={() => toggleDesktopMenu('specialties')}
+                                onKeyDown={event => {
+                                    if (event.key === 'ArrowDown') {
+                                        event.preventDefault();
+                                        openDesktopMenu('specialties');
+                                    }
+                                }}
+                            >
+                                <span>Chuyên khoa</span>
+                                <ChevronDown size={15} className={headerStyles.caret} aria-hidden="true" />
+                            </button>
+
+                            {openNavMenu === 'specialties' && (
+                                <div id="public-nav-specialties" className={`${headerStyles.dropdownPanel} ${headerStyles.dropdownPanelWide}`}>
+                                    {specialtiesState === 'loading' && (
+                                        <p className={headerStyles.dropdownStatus}>Đang tải danh sách chuyên khoa...</p>
+                                    )}
+                                    {specialtiesState === 'error' && specialtiesError && (
+                                        <div className={headerStyles.dropdownError}>
+                                            <InlineError message={specialtiesError} onRetry={() => void loadSpecialties(true)} />
+                                        </div>
+                                    )}
+                                    {specialtiesState === 'loaded' && specialties.length > 0 && (
+                                        <div className={headerStyles.specialtyGrid}>
+                                            {specialties.map(spec => (
+                                                <Link
+                                                    key={spec.id}
+                                                    to={`/specialties/${spec.id}`}
+                                                    className={headerStyles.dropdownLink}
+                                                    onClick={() => setOpenNavMenu(null)}
+                                                >
+                                                    <span>{spec.specialtyName || spec.name}</span>
+                                                </Link>
+                                            ))}
+                                        </div>
+                                    )}
+                                    {specialtiesState === 'loaded' && specialties.length === 0 && (
+                                        <p className={headerStyles.dropdownStatus}>Chưa có chuyên khoa nào.</p>
+                                    )}
+                                    <div className={headerStyles.dropdownFooter}>
+                                        <Link to="/specialties" className={headerStyles.dropdownAllLink} onClick={() => setOpenNavMenu(null)}>
+                                            <span>Xem tất cả chuyên khoa</span>
+                                            <ArrowRight size={15} aria-hidden="true" />
+                                        </Link>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        <NavLink to="/doctors" className={desktopLinkClass}>Bác sĩ</NavLink>
+
+                        <div
+                            className={headerStyles.navItem}
+                            onMouseEnter={() => { if (canHover()) openDesktopMenu('services'); }}
+                            onMouseLeave={() => { if (canHover()) setOpenNavMenu(curr => (curr === 'services' ? null : curr)); }}
+                            onBlur={event => {
+                                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                                    setOpenNavMenu(curr => (curr === 'services' ? null : curr));
+                                }
+                            }}
+                        >
+                            <button
+                                ref={servicesTriggerRef}
+                                type="button"
+                                className={`${headerStyles.navTrigger} ${openNavMenu === 'services' ? headerStyles.navTriggerOpen : ''} ${isServicesActive ? headerStyles.navLinkActive : ''}`.trim()}
+                                aria-expanded={openNavMenu === 'services'}
+                                aria-controls="public-nav-services"
+                                onClick={() => toggleDesktopMenu('services')}
+                                onKeyDown={event => {
+                                    if (event.key === 'ArrowDown') {
+                                        event.preventDefault();
+                                        openDesktopMenu('services');
+                                    }
+                                }}
+                            >
+                                <span>Dịch vụ</span>
+                                <ChevronDown size={15} className={headerStyles.caret} aria-hidden="true" />
+                            </button>
+
+                            {openNavMenu === 'services' && (
+                                <div id="public-nav-services" className={headerStyles.dropdownPanel}>
+                                    <Link to="/health-packages" className={headerStyles.dropdownLink} onClick={() => setOpenNavMenu(null)}>
+                                        <span>Gói khám</span>
+                                    </Link>
+                                    <Link to="/medicines" className={headerStyles.dropdownLink} onClick={() => setOpenNavMenu(null)}>
+                                        <span>Bảng giá thuốc</span>
+                                    </Link>
+                                    <button type="button" className={headerStyles.dropdownButton} onClick={openLookup}>
+                                        <span>Tra cứu lịch hẹn</span>
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+
+                        <NavLink to="/locations" className={desktopLinkClass}>Cơ sở khám</NavLink>
+                        <NavLink to={assistantTo} className={desktopLinkClass} onClick={handleAiConsultationClick}>Trợ lý AI</NavLink>
                     </nav>
 
-                    <div className={styles.authArea}>
+                    <div className={headerStyles.authArea}>
                         {!isAuthenticated ? (
                             <>
-                                <button type="button" onClick={openLookup} className={styles.textLink}>
+                                <button type="button" onClick={openLookup} className={headerStyles.textLink}>
                                     Tra cứu lịch hẹn
                                 </button>
-                                <Link to="/login" className={styles.textLink}>Đăng nhập</Link>
-                                <Link to="/register" className={styles.textLink}>Đăng ký</Link>
+                                <Link to="/login" className={headerStyles.textLink}>Đăng nhập</Link>
+                                <Link to="/register" className={headerStyles.textLink}>Đăng ký</Link>
                             </>
                         ) : (
                             <>
@@ -185,14 +413,15 @@ export const PublicLayout: React.FC = () => {
                             </>
                         )}
                         {!isStaff && (
-                            <LinkButton type="primary" to="/patient/book" className={styles.bookButton}>
+                            <LinkButton type="primary" to="/patient/book" className={headerStyles.bookButton}>
                                 Đặt lịch khám
                             </LinkButton>
                         )}
                     </div>
 
                     <button
-                        className={styles.hamburger}
+                        type="button"
+                        className={headerStyles.hamburger}
                         onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
                         aria-label="Mở thực đơn điều hướng"
                         aria-expanded={isMobileMenuOpen}
@@ -208,11 +437,12 @@ export const PublicLayout: React.FC = () => {
 
                 <div className={`${styles.mobileMenu} ${isMobileMenuOpen ? styles.open : ''}`} data-site-menu={isMobileMenuOpen ? 'open' : undefined}>
                     <div className={styles.mobileMenuHeader}>
-                        <div className={styles.logoArea}>
+                        <div className={headerStyles.logoArea}>
                             <ShieldPlus size={22} aria-hidden="true" />
                             ClinicCare AI
                         </div>
                         <button
+                            type="button"
                             className={styles.closeMobileBtn}
                             onClick={() => setIsMobileMenuOpen(false)}
                             aria-label="Đóng thực đơn"
@@ -226,11 +456,60 @@ export const PublicLayout: React.FC = () => {
                             Đặt lịch khám
                         </LinkButton>
                     )}
-                    <NavLink to="/" end className={navLinkClass} onClick={() => setIsMobileMenuOpen(false)}>Trang chủ</NavLink>
-                    {navItems.map(item => (
-                        <NavLink key={item.to} to={item.to} className={navLinkClass} onClick={() => setIsMobileMenuOpen(false)}>{item.label}</NavLink>
-                    ))}
-                    <NavLink to={assistantTo} className={navLinkClass} onClick={(e) => {
+                    <NavLink to="/" end className={mobileLinkClass} onClick={() => setIsMobileMenuOpen(false)}>Trang chủ</NavLink>
+
+                    <button
+                        type="button"
+                        className={headerStyles.mobileAccordionBtn}
+                        aria-expanded={mobileSection === 'specialties'}
+                        onClick={() => toggleMobileSection('specialties')}
+                    >
+                        <span>Chuyên khoa</span>
+                        <ChevronDown size={18} className={headerStyles.caret} aria-hidden="true" />
+                    </button>
+                    {mobileSection === 'specialties' && (
+                        <div className={headerStyles.mobileSubList}>
+                            <Link to="/specialties" className={headerStyles.mobileSubLink} onClick={() => setIsMobileMenuOpen(false)}>
+                                Tất cả chuyên khoa
+                            </Link>
+                            {specialtiesState === 'loading' && <p className={headerStyles.dropdownStatus}>Đang tải...</p>}
+                            {specialtiesState === 'error' && specialtiesError && (
+                                <InlineError message={specialtiesError} onRetry={() => void loadSpecialties(true)} />
+                            )}
+                            {specialties.map(spec => (
+                                <Link
+                                    key={spec.id}
+                                    to={`/specialties/${spec.id}`}
+                                    className={headerStyles.mobileSubLink}
+                                    onClick={() => setIsMobileMenuOpen(false)}
+                                >
+                                    {spec.specialtyName || spec.name}
+                                </Link>
+                            ))}
+                        </div>
+                    )}
+
+                    <NavLink to="/doctors" className={mobileLinkClass} onClick={() => setIsMobileMenuOpen(false)}>Bác sĩ</NavLink>
+
+                    <button
+                        type="button"
+                        className={headerStyles.mobileAccordionBtn}
+                        aria-expanded={mobileSection === 'services'}
+                        onClick={() => toggleMobileSection('services')}
+                    >
+                        <span>Dịch vụ</span>
+                        <ChevronDown size={18} className={headerStyles.caret} aria-hidden="true" />
+                    </button>
+                    {mobileSection === 'services' && (
+                        <div className={headerStyles.mobileSubList}>
+                            <Link to="/health-packages" className={headerStyles.mobileSubLink} onClick={() => setIsMobileMenuOpen(false)}>Gói khám</Link>
+                            <Link to="/medicines" className={headerStyles.mobileSubLink} onClick={() => setIsMobileMenuOpen(false)}>Bảng giá thuốc</Link>
+                            <button type="button" className={headerStyles.mobileSubBtn} onClick={openLookup}>Tra cứu lịch hẹn</button>
+                        </div>
+                    )}
+
+                    <NavLink to="/locations" className={mobileLinkClass} onClick={() => setIsMobileMenuOpen(false)}>Cơ sở khám</NavLink>
+                    <NavLink to={assistantTo} className={mobileLinkClass} onClick={(e) => {
                         setIsMobileMenuOpen(false);
                         handleAiConsultationClick(e);
                     }}>Trợ lý AI</NavLink>
@@ -271,33 +550,36 @@ export const PublicLayout: React.FC = () => {
                 <Outlet />
             </main>
 
-            <footer className={styles.footer}>
-                <div className={styles.footerContainer}>
-                    <div className={styles.footerCol}>
-                        <div className={styles.footerBrand}>ClinicCare AI</div>
+            <footer className={footerStyles.navyFooter}>
+                <div className={footerStyles.navyFooterContainer}>
+                    <div className={footerStyles.navyFooterCol}>
+                        <div className={footerStyles.navyFooterBrand}>
+                            <ShieldPlus size={22} aria-hidden="true" />
+                            <span>ClinicCare AI</span>
+                        </div>
                         <PublicClinicFooter />
                     </div>
-                    <div className={styles.footerCol}>
+                    <div className={footerStyles.navyFooterCol}>
                         <h3>Khám bệnh</h3>
-                        <Link to="/patient/book" className={styles.footerLink}>Đặt lịch khám</Link>
-                        <Link to="/specialties" className={styles.footerLink}>Chuyên khoa</Link>
-                        <Link to="/doctors" className={styles.footerLink}>Bác sĩ</Link>
-                        <Link to="/health-packages" className={styles.footerLink}>Gói khám sức khỏe</Link>
-                        <Link to={assistantTo} className={styles.footerLink} onClick={handleAiConsultationClick}>Hỏi trợ lý AI</Link>
+                        <Link to="/patient/book" className={footerStyles.navyFooterLink}>Đặt lịch khám</Link>
+                        <Link to="/specialties" className={footerStyles.navyFooterLink}>Chuyên khoa</Link>
+                        <Link to="/doctors" className={footerStyles.navyFooterLink}>Bác sĩ</Link>
+                        <Link to="/health-packages" className={footerStyles.navyFooterLink}>Gói khám sức khỏe</Link>
+                        <Link to={assistantTo} className={footerStyles.navyFooterLink} onClick={handleAiConsultationClick}>Hỏi trợ lý AI</Link>
                     </div>
-                    <div className={styles.footerCol}>
+                    <div className={footerStyles.navyFooterCol}>
                         <h3>Tra cứu</h3>
-                        <button type="button" onClick={openLookup} className={styles.footerLink}>Tra cứu lịch hẹn</button>
-                        <Link to="/medicines" className={styles.footerLink}>Bảng giá thuốc</Link>
-                        <Link to="/locations" className={styles.footerLink}>Cơ sở khám</Link>
+                        <button type="button" onClick={openLookup} className={footerStyles.navyFooterLink}>Tra cứu lịch hẹn</button>
+                        <Link to="/medicines" className={footerStyles.navyFooterLink}>Bảng giá thuốc</Link>
+                        <Link to="/locations" className={footerStyles.navyFooterLink}>Cơ sở khám</Link>
                     </div>
-                    <div className={styles.footerCol}>
+                    <div className={footerStyles.navyFooterCol}>
                         <h3>Chính sách</h3>
-                        <span className={styles.footerText}>Chính sách bảo mật dữ liệu y tế</span>
-                        <span className={styles.footerText}>Điều khoản sử dụng</span>
+                        <span className={footerStyles.navyFooterText}>Chính sách bảo mật dữ liệu y tế</span>
+                        <span className={footerStyles.navyFooterText}>Điều khoản sử dụng</span>
                     </div>
                 </div>
-                <div className={styles.footerBottom}>
+                <div className={footerStyles.navyFooterBottom}>
                     <span>© 2026 ClinicCare AI</span>
                     <span>Trợ lý AI chỉ gợi ý chuyên khoa để tham khảo, không thay thế chẩn đoán của bác sĩ.</span>
                 </div>

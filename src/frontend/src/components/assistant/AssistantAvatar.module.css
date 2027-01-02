@@ -65,3 +65,44 @@
     stroke-width: 2.8;
     stroke-linecap: round;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+    .animated .eye,
+    .animated .eyeShine {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: avatarBlink 5.8s ease-in-out infinite;
+    }
+
+    .waveOnce .svg {
+        transform-origin: 50% 80%;
+        animation: avatarWave 900ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+    }
+}
+
+@keyframes avatarBlink {
+    0%, 92%, 100% {
+        transform: scaleY(1);
+    }
+    96% {
+        transform: scaleY(0.12);
+    }
+}
+
+@keyframes avatarWave {
+    0% {
+        transform: rotate(0deg);
+    }
+    25% {
+        transform: rotate(-7deg);
+    }
+    55% {
+        transform: rotate(6deg);
+    }
+    80% {
+        transform: rotate(-3deg);
+    }
+    100% {
+        transform: rotate(0deg);
+    }
+}

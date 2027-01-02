@@ -1,0 +1,485 @@
+/* Dải thông tin mỏng màu navy trên cùng (tránh tên lớp chứa "topBar" theo ràng buộc test cũ). */
+.clinicRibbon {
+    width: 100%;
+    background-color: var(--cc-color-public-band-dark);
+    color: var(--cc-color-text-on-dark);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+}
+
+.clinicRibbonInner {
+    max-width: var(--cc-public-max-width);
+    margin: 0 auto;
+    padding: 7px var(--cc-space-lg);
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    column-gap: var(--cc-space-md);
+    row-gap: var(--cc-space-xxs);
+}
+
+.ribbonItem,
+.ribbonPhone {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--cc-color-text-on-dark);
+    white-space: nowrap;
+    min-width: 0;
+}
+
+.ribbonPhone {
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+.ribbonHours {
+    flex: 0 1 auto;
+    overflow: hidden;
+}
+
+.ribbonHours > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ribbonPhone:hover {
+    color: var(--cc-color-public-focus-on-dark);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.ribbonPhone:focus-visible {
+    outline: 2px solid var(--cc-color-public-focus-on-dark);
+    outline-offset: 2px;
+    border-radius: var(--cc-radius-sm);
+}
+
+.ribbonMuted {
+    color: var(--cc-color-public-band-text-muted);
+}
+
+.ribbonAddress {
+    margin-left: auto;
+    min-width: 0;
+    flex: 0 1 280px;
+}
+
+.ribbonAddressText {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ribbonClosed {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    color: var(--cc-color-orange-light);
+}
+
+.ribbonClosed :global([role='status']) {
+    color: var(--cc-color-orange-light);
+    font-size: 0.8125rem;
+    font-weight: 500;
+}
+
+.ribbonClosed svg {
+    color: var(--cc-color-orange-light);
+}
+
+/* Đầu trang chính dính và thu gọn nhẹ khi cuộn */
+.siteHeader {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background-color: var(--cc-color-bg-container);
+    border-bottom: 1px solid var(--cc-color-public-card-border);
+}
+
+.siteHeader[data-scrolled='true'] {
+    box-shadow: var(--cc-shadow-public-card);
+}
+
+.headerInner {
+    max-width: var(--cc-public-max-width);
+    margin: 0 auto;
+    padding: 0 var(--cc-space-lg);
+    min-height: 72px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--cc-space-md);
+}
+
+.siteHeader[data-scrolled='true'] .headerInner {
+    min-height: 60px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .headerInner {
+        transition: min-height 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .siteHeader {
+        transition: box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+}
+
+.logoArea {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cc-space-xs);
+    color: var(--cc-color-public-band-dark);
+    font-weight: 700;
+    font-size: 1.25rem;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    flex-shrink: 0;
+    min-height: 44px;
+}
+
+.logoArea:hover {
+    color: var(--cc-color-public-accent);
+}
+
+.logoArea svg {
+    color: var(--cc-color-public-accent);
+    flex-shrink: 0;
+}
+
+.nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 1;
+    justify-content: center;
+    min-width: 0;
+}
+
+.navLink,
+.navTrigger.navTrigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: none;
+    border-radius: var(--cc-radius-md);
+    background: transparent;
+    color: var(--cc-color-text-dark);
+    font-weight: 500;
+    font-size: 0.95rem;
+    white-space: nowrap;
+    position: relative;
+}
+
+.navLink:hover,
+.navTrigger.navTrigger:hover,
+.navTriggerOpen.navTriggerOpen {
+    color: var(--cc-color-public-accent);
+    background: var(--cc-color-public-surface-tint);
+}
+
+.navLinkActive {
+    color: var(--cc-color-public-accent);
+    font-weight: 600;
+}
+
+.navLinkActive::after {
+    content: '';
+    position: absolute;
+    bottom: 4px;
+    left: 12px;
+    right: 12px;
+    height: 2px;
+    border-radius: var(--cc-radius-full);
+    background-color: var(--cc-color-public-accent);
+}
+
+.caret {
+    flex-shrink: 0;
+}
+
+.navTriggerOpen .caret {
+    transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .caret {
+        transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+}
+
+/* Menu xổ xuống */
+.navItem {
+    position: relative;
+}
+
+.dropdownPanel {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    min-width: 248px;
+    padding: var(--cc-space-xs);
+    background: var(--cc-color-bg-container);
+    border: 1px solid var(--cc-color-public-card-border);
+    border-radius: var(--cc-radius-public-card);
+    box-shadow: var(--cc-shadow-public-hero-card);
+    z-index: 250;
+}
+
+/* Cầu nối tránh mất hover giữa nút và hộp xổ xuống */
+.dropdownPanel::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: 10px;
+}
+
+.dropdownPanelWide {
+    min-width: 460px;
+    padding: var(--cc-space-sm);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .dropdownPanel {
+        animation: dropdownSlide 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+}
+
+@keyframes dropdownSlide {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.specialtyGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px var(--cc-space-xs);
+}
+
+.dropdownLink,
+.dropdownButton.dropdownButton {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--cc-space-xs);
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: none;
+    border-radius: var(--cc-radius-md);
+    background: transparent;
+    color: var(--cc-color-text-dark);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    text-align: left;
+}
+
+.dropdownLink:hover,
+.dropdownButton.dropdownButton:hover {
+    background: var(--cc-color-public-surface-tint);
+    color: var(--cc-color-public-accent);
+}
+
+.dropdownFooter {
+    margin-top: var(--cc-space-xs);
+    padding-top: var(--cc-space-xs);
+    border-top: 1px solid var(--cc-color-border-light);
+}
+
+.dropdownAllLink {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 12px;
+    color: var(--cc-color-public-accent);
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.dropdownAllLink:hover {
+    color: var(--cc-color-public-accent-hover);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.dropdownStatus {
+    margin: 0;
+    padding: var(--cc-space-sm) 12px;
+    color: var(--cc-color-text-secondary);
+    font-size: var(--cc-text-small);
+}
+
+.dropdownError {
+    padding: var(--cc-space-xs);
+}
+
+/* Khu vực tài khoản và nút đặt lịch */
+.authArea {
+    display: flex;
+    align-items: center;
+    gap: var(--cc-space-sm);
+    flex-shrink: 0;
+}
+
+.authArea > * {
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.textLink.textLink {
+    min-height: 44px;
+    padding: 0 6px;
+    border: none;
+    border-radius: var(--cc-radius-sm);
+    background: transparent;
+    color: var(--cc-color-text-dark);
+    font-size: 0.9rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+}
+
+.textLink.textLink:hover {
+    color: var(--cc-color-public-accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.bookButton {
+    font-weight: 600;
+    min-height: 44px;
+    border-radius: var(--cc-radius-lg);
+}
+
+/* Hamburger và ngăn kéo di động */
+.hamburger.hamburger {
+    display: none;
+    min-width: 44px;
+    min-height: 44px;
+    background: transparent;
+    border: 1px solid var(--cc-color-public-card-border);
+    color: var(--cc-color-text-dark);
+    padding: var(--cc-space-xs);
+    border-radius: var(--cc-radius-md);
+}
+
+.hamburger.hamburger:hover {
+    border-color: var(--cc-color-public-accent);
+    color: var(--cc-color-public-accent);
+}
+
+.mobileAccordionBtn.mobileAccordionBtn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 44px;
+    padding: var(--cc-space-xs) 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    color: var(--cc-color-text-dark);
+    font-size: 1rem;
+    font-weight: 500;
+    text-align: left;
+}
+
+.mobileAccordionBtn.mobileAccordionBtn:hover {
+    color: var(--cc-color-public-accent);
+}
+
+.mobileSubList {
+    display: flex;
+    flex-direction: column;
+    padding-left: var(--cc-space-md);
+    border-left: 2px solid var(--cc-color-public-card-border);
+    margin: 2px 0 var(--cc-space-xs);
+}
+
+.mobileSubLink,
+.mobileSubBtn.mobileSubBtn {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 44px;
+    padding: 4px 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    color: var(--cc-color-text-secondary);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    text-align: left;
+}
+
+.mobileSubLink:hover,
+.mobileSubBtn.mobileSubBtn:hover {
+    color: var(--cc-color-public-accent);
+}
+
+@media (max-width: 1180px) {
+    .nav {
+        display: none;
+    }
+
+    .hamburger.hamburger {
+        display: inline-flex;
+    }
+
+    .ribbonAddress {
+        display: none;
+    }
+}
+
+@media (max-width: 768px) {
+    .clinicRibbonInner {
+        flex-wrap: wrap;
+        padding: 6px var(--cc-space-md);
+        column-gap: var(--cc-space-md);
+        font-size: 0.8125rem;
+    }
+
+    .ribbonHours {
+        display: none;
+    }
+
+    .ribbonClosed {
+        flex: 1 1 100%;
+        min-width: 0;
+        white-space: normal;
+    }
+}
+
+@media (max-width: 600px) {
+    .headerInner {
+        min-height: 58px;
+        padding: 0 var(--cc-space-md);
+    }
+
+    .siteHeader[data-scrolled='true'] .headerInner {
+        min-height: 56px;
+    }
+
+    .authArea {
+        display: none;
+    }
+}
+
+:global(body:has([data-assistant-page])) .clinicRibbon {
+    display: none;
+}

@@ -1,17 +1,140 @@
-.container { max-width: 1200px; margin: 0 auto; padding: 0 var(--cc-space-lg); width: 100%; }
-.section { padding: var(--cc-section-space) 0; }
-.section:nth-of-type(even) { background: var(--cc-color-public-surface); }
-.sectionHeader { display: flex; align-items: baseline; justify-content: space-between; gap: var(--cc-space-md); margin-bottom: var(--cc-space-lg); }
-.sectionHeader h2 { margin: 0; font-size: var(--cc-font-heading); line-height: 1.25; letter-spacing: -.015em; font-weight: 700; color: var(--cc-color-text-dark); }
-.sectionHeader a { font-size: .95rem; font-weight: 600; flex-shrink: 0; }
-.sectionHeader a:hover { text-decoration: underline; text-underline-offset: 3px; }
-.muted { color: var(--cc-color-text-secondary); }
-.cardActions { display: flex; align-items: center; gap: var(--cc-space-md); margin-top: auto; padding-top: var(--cc-space-sm); font-size: .95rem; font-weight: 600; }
-.cardActions a:first-child { padding: var(--cc-space-xs) var(--cc-space-md); border: 1px solid var(--cc-color-public-accent); border-radius: var(--cc-radius-sm); }
-.cardActions a:first-child:hover { background: var(--cc-color-public-accent); color: var(--cc-color-text-on-dark); }
+.container {
+    max-width: var(--cc-public-max-width);
+    margin: 0 auto;
+    padding: 0 var(--cc-space-lg);
+    width: 100%;
+}
+
+.section {
+    width: 100%;
+    padding: var(--cc-public-section-space) 0;
+    font-size: var(--cc-public-body-size);
+    line-height: 1.65;
+    overflow-x: clip;
+}
+
+.bandWhite {
+    background: var(--cc-color-bg-container);
+}
+
+.bandTint {
+    background: var(--cc-color-public-surface-tint);
+}
+
+.bandNavy {
+    background: var(--cc-color-public-band-dark);
+    color: var(--cc-color-text-on-dark);
+}
+
+.sectionHeader {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--cc-space-md);
+    margin-bottom: var(--cc-space-lg);
+    flex-wrap: wrap;
+}
+
+.sectionHeader h2 {
+    margin: 0;
+    font-size: var(--cc-public-heading-size);
+    line-height: 1.22;
+    letter-spacing: -0.02em;
+    font-weight: 700;
+    color: var(--cc-color-public-band-dark);
+}
+
+.sectionHeaderActions {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cc-space-md);
+    flex-wrap: wrap;
+}
+
+.sectionHeader a,
+.arrowLink {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.96875rem;
+    font-weight: 600;
+    color: var(--cc-color-public-accent);
+    flex-shrink: 0;
+    min-height: 44px;
+}
+
+.sectionHeader a:hover,
+.arrowLink:hover {
+    color: var(--cc-color-public-accent-hover);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.arrowIcon {
+    flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .arrowIcon {
+        transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sectionHeader a:hover .arrowIcon,
+    .arrowLink:hover .arrowIcon {
+        transform: translateX(4px);
+    }
+}
+
+.muted {
+    color: var(--cc-color-text-secondary);
+}
+
+.cardActions {
+    display: flex;
+    align-items: center;
+    gap: var(--cc-space-md);
+    margin-top: auto;
+    padding-top: var(--cc-space-sm);
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.cardActions a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cardActions a:first-child {
+    padding: 0 var(--cc-space-md);
+    border: 1px solid var(--cc-color-public-accent);
+    border-radius: var(--cc-radius-lg);
+    color: var(--cc-color-public-accent);
+}
+
+.cardActions a:first-child:hover {
+    background: var(--cc-color-public-accent);
+    color: var(--cc-color-text-on-dark);
+}
+
+@media (max-width: 768px) {
+    .section {
+        padding: var(--cc-public-section-space-mobile) 0;
+    }
+
+    .sectionHeader {
+        margin-bottom: var(--cc-space-lg);
+    }
+}
+
 @media (max-width: 600px) {
-    .container { padding: 0 var(--cc-space-md); }
-    .section { padding: var(--cc-space-lg) 0; }
-    .sectionHeader { margin-bottom: var(--cc-space-md); }
-    .sectionHeader a { font-size: .875rem; }
+    .container {
+        padding: 0 var(--cc-space-md);
+    }
+
+    .sectionHeader a,
+    .arrowLink {
+        font-size: 0.9375rem;
+    }
 }

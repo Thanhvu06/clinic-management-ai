@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import axiosClient from '../../../api/axiosClient';
 import { medicineApi } from '../../../api/medicineApi';
 import { getPublicLocations } from '../../../api/publicLocationsApi';
+import { getPublicSpecialties } from '../../../api/publicSpecialtiesApi';
 import type { ApiResponse, ClinicLocationDto, PublicMedicineDto } from '../../../types';
 import type { LandingDoctor, LandingPackage, LandingSpecialty } from './landingTypes';
 
@@ -20,7 +21,7 @@ export function useLandingData() {
     useEffect(() => {
         let active = true;
         void Promise.allSettled([
-            axiosClient.get<unknown, ApiResponse<LandingSpecialty[]>>('/specialties'),
+            getPublicSpecialties(),
             axiosClient.get<unknown, ApiResponse<LandingDoctor[]>>('/doctors'),
             axiosClient.get<unknown, ApiResponse<LandingPackage[]>>('/health-packages'),
             getPublicLocations(),

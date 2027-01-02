@@ -1,0 +1,233 @@
+.carousel {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+}
+
+.viewport {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    touch-action: pan-y;
+}
+
+/* Chế độ băng trượt 1 tấm rộng (promo banner) */
+.slideStage {
+    position: relative;
+    width: 100%;
+}
+
+.slideItem {
+    display: none;
+    width: 100%;
+}
+
+.slideItemActive {
+    display: block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .slideItemActive {
+        animation: carouselFade 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+}
+
+@keyframes carouselFade {
+    from {
+        opacity: 0.45;
+        transform: translateX(14px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* Chế độ thẻ giữa to rõ, hai bên nhỏ và mờ hơn (chuyên khoa) — giữ mọi thẻ trong track để hỗ trợ đọc màn hình và lazy-img */
+.coverflowViewport {
+    overflow: hidden;
+    padding: var(--cc-space-sm) 0 var(--cc-space-md);
+}
+
+.coverflowTrack {
+    display: flex;
+    align-items: stretch;
+    --cf-slot: 36%;
+}
+
+.coverflowSlot {
+    flex: 0 0 var(--cf-slot);
+    min-width: 0;
+    padding-inline: 10px;
+    display: flex;
+    flex-direction: column;
+    opacity: 0.42;
+    transform: scale(0.88);
+}
+
+.coverflowActive {
+    opacity: 1;
+    transform: scale(1.02);
+    z-index: 2;
+}
+
+.coverflowSide {
+    opacity: 0.72;
+    transform: scale(0.92);
+    z-index: 1;
+}
+
+/* Căn thẻ active vào giữa (50% - 18% = 32%) cho 0..9 */
+.shift0 { transform: translateX(calc(32% - 0 * var(--cf-slot))); }
+.shift1 { transform: translateX(calc(32% - 1 * var(--cf-slot))); }
+.shift2 { transform: translateX(calc(32% - 2 * var(--cf-slot))); }
+.shift3 { transform: translateX(calc(32% - 3 * var(--cf-slot))); }
+.shift4 { transform: translateX(calc(32% - 4 * var(--cf-slot))); }
+.shift5 { transform: translateX(calc(32% - 5 * var(--cf-slot))); }
+.shift6 { transform: translateX(calc(32% - 6 * var(--cf-slot))); }
+.shift7 { transform: translateX(calc(32% - 7 * var(--cf-slot))); }
+.shift8 { transform: translateX(calc(32% - 8 * var(--cf-slot))); }
+.shift9 { transform: translateX(calc(32% - 9 * var(--cf-slot))); }
+
+@media (prefers-reduced-motion: no-preference) {
+    .coverflowTrack {
+        transition: transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .coverflowSlot {
+        transition:
+            transform 460ms cubic-bezier(0.22, 1, 0.36, 1),
+            opacity 460ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+}
+
+.controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--cc-space-md);
+    margin-top: var(--cc-space-md);
+    flex-wrap: wrap;
+}
+
+.navGroup {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cc-space-xs);
+}
+
+.arrowBtn.arrowBtn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border-radius: var(--cc-radius-full);
+    border: 1px solid var(--cc-color-public-card-border);
+    background: var(--cc-color-bg-container);
+    color: var(--cc-color-text-dark);
+}
+
+.arrowBtn.arrowBtn:hover {
+    border-color: var(--cc-color-public-accent);
+    color: var(--cc-color-public-accent);
+    background: var(--cc-color-public-accent-soft);
+}
+
+.pauseBtn.pauseBtn {
+    min-height: 44px;
+    padding: 0 var(--cc-space-md);
+    border-radius: var(--cc-radius-full);
+    border: 1px solid var(--cc-color-public-card-border);
+    background: var(--cc-color-bg-container);
+    color: var(--cc-color-text-dark);
+    font-size: var(--cc-text-small);
+    font-weight: 600;
+}
+
+.pauseBtn.pauseBtn:hover {
+    border-color: var(--cc-color-public-accent);
+    color: var(--cc-color-public-accent);
+    background: var(--cc-color-public-accent-soft);
+}
+
+.dots {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cc-space-xxs);
+    flex-wrap: wrap;
+}
+
+.dotBtn.dotBtn {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: var(--cc-radius-full);
+    background: transparent;
+}
+
+.dotVisual {
+    display: block;
+    width: 10px;
+    height: 10px;
+    border-radius: var(--cc-radius-full);
+    background: var(--cc-color-border);
+}
+
+.dotActive .dotVisual {
+    width: 24px;
+    background: var(--cc-color-public-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .dotVisual {
+        transition:
+            transform var(--cc-motion-fast),
+            background-color var(--cc-motion-fast);
+    }
+}
+
+@media (max-width: 960px) {
+    .coverflowTrack {
+        --cf-slot: 56%;
+    }
+
+    .shift0 { transform: translateX(calc(22% - 0 * var(--cf-slot))); }
+    .shift1 { transform: translateX(calc(22% - 1 * var(--cf-slot))); }
+    .shift2 { transform: translateX(calc(22% - 2 * var(--cf-slot))); }
+    .shift3 { transform: translateX(calc(22% - 3 * var(--cf-slot))); }
+    .shift4 { transform: translateX(calc(22% - 4 * var(--cf-slot))); }
+    .shift5 { transform: translateX(calc(22% - 5 * var(--cf-slot))); }
+    .shift6 { transform: translateX(calc(22% - 6 * var(--cf-slot))); }
+    .shift7 { transform: translateX(calc(22% - 7 * var(--cf-slot))); }
+    .shift8 { transform: translateX(calc(22% - 8 * var(--cf-slot))); }
+    .shift9 { transform: translateX(calc(22% - 9 * var(--cf-slot))); }
+}
+
+@media (max-width: 600px) {
+    .coverflowTrack {
+        --cf-slot: 86%;
+    }
+
+    .coverflowSlot {
+        padding-inline: 6px;
+    }
+
+    .shift0 { transform: translateX(calc(7% - 0 * var(--cf-slot))); }
+    .shift1 { transform: translateX(calc(7% - 1 * var(--cf-slot))); }
+    .shift2 { transform: translateX(calc(7% - 2 * var(--cf-slot))); }
+    .shift3 { transform: translateX(calc(7% - 3 * var(--cf-slot))); }
+    .shift4 { transform: translateX(calc(7% - 4 * var(--cf-slot))); }
+    .shift5 { transform: translateX(calc(7% - 5 * var(--cf-slot))); }
+    .shift6 { transform: translateX(calc(7% - 6 * var(--cf-slot))); }
+    .shift7 { transform: translateX(calc(7% - 7 * var(--cf-slot))); }
+    .shift8 { transform: translateX(calc(7% - 8 * var(--cf-slot))); }
+    .shift9 { transform: translateX(calc(7% - 9 * var(--cf-slot))); }
+
+    .controls {
+        justify-content: center;
+    }
+}
