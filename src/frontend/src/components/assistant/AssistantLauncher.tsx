@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { X } from 'lucide-react';
+import { MessageCircle, X } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { AssistantAvatar } from './AssistantAvatar';
 import { useLauncherPlacement } from './useLauncherPlacement';
@@ -15,10 +15,11 @@ interface Props {
     launcherRef: RefObject<HTMLButtonElement | null>;
     label: string;
     onOpen: () => void;
+    calm?: boolean;
     greeting?: { onBook: () => void; onAskSpecialty: () => void; onContact: () => void };
 }
 
-export function AssistantLauncher({ launcherRef, label, onOpen, greeting }: Props) {
+export function AssistantLauncher({ launcherRef, label, onOpen, calm = false, greeting }: Props) {
     const { pathname } = useLocation();
     const [greets, setGreets] = useState(() => Boolean(greeting) && !QUIET_ROUTES.includes(pathname) && !greeted() &&
         Boolean(window.matchMedia?.('(min-width: 1025px)').matches));
@@ -43,7 +44,7 @@ export function AssistantLauncher({ launcherRef, label, onOpen, greeting }: Prop
     const placement = pathname === '/patient/book' ? styles.bookingPage
         : pathname === '/patient/prescriptions' ? `${styles.prescriptions} ${placed ? '' : styles.obstructed}` : '';
     return <div ref={floating} className={`${styles.floating} ${placement}`}>
-        {greets && greeting && <section className={`${styles.greeting} ${placed ? 'cc-enter' : styles.unplaced}`} aria-label="Lời chào của trợ lý">
+        {!calm && greets && greeting && <section className={`${styles.greeting} ${placed ? 'cc-enter' : styles.unplaced}`} aria-label="Lời chào của trợ lý">
             <button type="button" className={styles.greetingClose} aria-label="Đóng lời chào" onClick={choose()}><X size={16} /></button>
             <p>Bạn cần đặt lịch hay hỏi gì không?</p>
             <div>
@@ -52,6 +53,8 @@ export function AssistantLauncher({ launcherRef, label, onOpen, greeting }: Prop
                 <button type="button" onClick={choose(greeting.onContact)}>Liên hệ</button>
             </div>
         </section>}
-        <button ref={launcherRef} type="button" className={styles.launcher} onClick={() => { setGreets(false); onOpen(); }} aria-label={label}><AssistantAvatar size={48} className={styles.launcherAvatar} /></button>
+        <button ref={launcherRef} type="button" className={styles.launcher} onClick={() => { setGreets(false); onOpen(); }} aria-label={label}>
+            {calm ? <MessageCircle size={26} aria-hidden="true" /> : <AssistantAvatar size={48} className={styles.launcherAvatar} />}
+        </button>
     </div>;
 }

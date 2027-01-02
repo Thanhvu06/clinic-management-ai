@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { CalendarDays, FlaskConical, ListChecks, MessageCircleQuestion, Phone, Pill, Receipt, ShieldPlus } from 'lucide-react';
 import { Link, Navigate } from 'react-router-dom';
 import axiosClient from '../../api/axiosClient';
+import { closedDaysApi } from '../../api/closedDaysApi';
 import { useAuth } from '../../auth/AuthContext';
 import { AssistantAvatar } from '../../components/assistant/AssistantAvatar';
 import { AssistantChat } from '../../components/assistant/AssistantChat';
@@ -12,8 +13,15 @@ import { useVisibleHeight } from '../../components/assistant/useVisibleHeight';
 import type { BookingSpecialty } from '../../components/booking/useBookingForm';
 import { useChatContext } from '../../contexts/ChatContext';
 import chatStyles from '../../components/MedicalChatWidget.module.css';
+import { vietnamDate } from '../public/landing/slotHelpers';
 import type { ApiResponse } from '../../types';
-import { formatNextUpcomingAppointment, getVietnamGreeting, type UpcomingAppointmentItem } from './assistantGreeting';
+import {
+    getCalmGreeting,
+    getVietnamGreeting,
+    resolveUpcomingAppointmentNotice,
+    type UpcomingAppointmentItem,
+    type UpcomingAppointmentNotice,
+} from './assistantGreeting';
 import { ClinicContact } from './ClinicContact';
 import { DataUseNote } from './DataUseNote';
 import { SpecialtyPills } from './SpecialtyPills';
@@ -24,13 +32,18 @@ const FALLBACK_SUBTITLE = 'Mình giúp bạn đặt lịch và tra cứu hồ s�
 const questions = [
     'Tôi bị ngứa và nổi mẩn, nên khám khoa nào?',
     'Phí khám từng chuyên khoa là bao nhiêu?',
-    'Khám sức khỏe tổng quát cần chuẩn bị gì?',
+    'Đi khám lần đầu cần mang theo gì?',
     'Phòng khám mở cửa lúc nào?'
 ];
 
+const addDaysIso = (iso: string, days: number): string => {
+    const [year, month, day] = iso.slice(0, 10).split('-').map(Number);
+    return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+};
+
 interface TaskGridProps {
     onBook?: () => void;
-    onAsk: () => void;
+    onAsk?: () => void;
     disabled?: boolean;
 }
 
@@ -56,22 +69,24 @@ function TaskGrid({ onBook, onAsk, disabled }: TaskGridProps) {
                     </span>
                 </button>
             )}
-            <button
-                type="button"
-                className={styles.taskCard}
-                aria-labelledby={`${id}-ask-t`}
-                aria-describedby={`${id}-ask-d`}
-                onClick={onAsk}
-                disabled={disabled}
-            >
-                <span className={`${styles.taskIcon} ${styles.iconAsk}`} aria-hidden="true">
-                    <MessageCircleQuestion size={20} />
-                </span>
-                <span className={styles.taskBody}>
-                    <span id={`${id}-ask-t`} className={styles.taskTitle}>Nên khám khoa nào</span>
-                    <span id={`${id}-ask-d`} className={styles.taskDesc}>Kể triệu chứng của bạn</span>
-                </span>
-            </button>
+            {onAsk && (
+                <button
+                    type="button"
+                    className={styles.taskCard}
+                    aria-labelledby={`${id}-ask-t`}
+                    aria-describedby={`${id}-ask-d`}
+                    onClick={onAsk}
+                    disabled={disabled}
+                >
+                    <span className={`${styles.taskIcon} ${styles.iconAsk}`} aria-hidden="true">
+                        <MessageCircleQuestion size={20} />
+                    </span>
+                    <span className={styles.taskBody}>
+                        <span id={`${id}-ask-t`} className={styles.taskTitle}>Nên khám khoa nào</span>
+                        <span id={`${id}-ask-d`} className={styles.taskDesc}>Kể triệu chứng của bạn</span>
+                    </span>
+                </button>
+            )}
             <Link
                 to="/patient/appointments"
                 className={styles.taskCard}
@@ -135,16 +150,17 @@ function TaskGrid({ onBook, onAsk, disabled }: TaskGridProps) {
 interface WorkspaceProps {
     greeting: string;
     subtitle: string;
+    closedDayConflict?: boolean;
     safety?: boolean;
     disabled?: boolean;
     fillsPhone?: boolean;
     onBook?: () => void;
-    onAsk: () => void;
+    onAsk?: () => void;
     onSelectSpecialty: (specialty: BookingSpecialty) => void;
     children: ReactNode;
 }
 
-function Workspace({ greeting, subtitle, safety, disabled, fillsPhone, onBook, onAsk, onSelectSpecialty, children }: WorkspaceProps) {
+function Workspace({ greeting, subtitle, closedDayConflict, safety, disabled, fillsPhone, onBook, onAsk, onSelectSpecialty, children }: WorkspaceProps) {
     return (
         <div className={styles.page} data-assistant-page={fillsPhone || undefined}>
             <aside className={styles.side}>
@@ -173,14 +189,19 @@ function Workspace({ greeting, subtitle, safety, disabled, fillsPhone, onBook, o
                         </div>
 
                         <div className={styles.greetingCard}>
-                            <AssistantAvatar size={72} />
+                            {!safety && <AssistantAvatar size={72} />}
                             <div className={styles.greetingText}>
                                 <h1 className={styles.greetingTitle}>{greeting}</h1>
-                                <p className={styles.greetingSub}>{subtitle}</p>
+                                <p className={closedDayConflict ? styles.greetingConflict : styles.greetingSub}>
+                                    <span>{subtitle}</span>
+                                    {closedDayConflict && (
+                                        <Link to="/patient/appointments" className={styles.greetingConflictLink}>Xem và đổi lịch</Link>
+                                    )}
+                                </p>
                             </div>
                         </div>
 
-                        <TaskGrid onBook={safety ? undefined : onBook} onAsk={onAsk} disabled={disabled} />
+                        <TaskGrid onBook={safety ? undefined : onBook} onAsk={safety ? undefined : onAsk} disabled={disabled} />
                     </nav>
 
                     {!safety && <SpecialtyPills disabled={disabled} onSelect={onSelectSpecialty} />}
@@ -202,22 +223,29 @@ function PatientAssistant() {
     const panel = useRef<HTMLElement>(null);
     const input = useRef<HTMLTextAreaElement>(null);
     const { flow, continueInSteps, user, safety } = usePatientChat(closeChat);
-    const [nextAppointment, setNextAppointment] = useState<string | null>(null);
+    const [nextAppointment, setNextAppointment] = useState<UpcomingAppointmentNotice | null>(null);
     useVisibleHeight(panel, true);
     const busy = flow.loading || flow.submittingBooking;
 
     useEffect(() => {
         let active = true;
-        axiosClient
-            .get<unknown, ApiResponse<{ items?: UpcomingAppointmentItem[] } | UpcomingAppointmentItem[]>>('/appointments/my?page=1&pageSize=20')
-            .then(res => {
-                if (!active || !res?.success || !res.data) return;
-                const items = Array.isArray(res.data) ? res.data : Array.isArray(res.data.items) ? res.data.items : [];
-                setNextAppointment(formatNextUpcomingAppointment(items));
-            })
-            .catch(() => {
-                // Keep the fallback subtitle when the appointment list cannot be loaded.
-            });
+        const today = vietnamDate();
+        Promise.allSettled([
+            axiosClient.get<unknown, ApiResponse<{ items?: UpcomingAppointmentItem[] } | UpcomingAppointmentItem[]>>('/appointments/my?page=1&pageSize=20'),
+            closedDaysApi.getPublicClosedDays({ fromDate: today, toDate: addDaysIso(today, 180) }),
+        ]).then(([apptsResult, closedResult]) => {
+            if (!active || apptsResult.status !== 'fulfilled') return;
+            const res = apptsResult.value;
+            if (!res?.success || !res.data) return;
+            const items = Array.isArray(res.data) ? res.data : Array.isArray(res.data.items) ? res.data.items : [];
+            const closedDates = new Set<string>();
+            if (closedResult.status === 'fulfilled' && closedResult.value?.success && Array.isArray(closedResult.value.data)) {
+                for (const item of closedResult.value.data) {
+                    if (item?.closedDate) closedDates.add(item.closedDate.slice(0, 10));
+                }
+            }
+            setNextAppointment(resolveUpcomingAppointmentNotice(items, closedDates));
+        });
         return () => { active = false; };
     }, []);
 
@@ -232,13 +260,14 @@ function PatientAssistant() {
     const book = () => openBookingForm();
     const selectSpecialty = (specialty: BookingSpecialty) =>
         openBookingForm({ specialtyId: specialty.id, specialtyName: specialty.specialtyName });
-    const greeting = getVietnamGreeting(user?.fullName);
-    const subtitle = nextAppointment ?? FALLBACK_SUBTITLE;
+    const greeting = safety ? getCalmGreeting(user?.fullName) : getVietnamGreeting(user?.fullName);
+    const subtitle = nextAppointment?.text ?? FALLBACK_SUBTITLE;
+    const closedDayConflict = Boolean(nextAppointment?.isClosedDayConflict);
 
     const empty = (
         <div className={styles.empty}>
             <div className={styles.emptyHero}>
-                <AssistantAvatar size={96} />
+                {!safety && <AssistantAvatar size={96} />}
                 <h2 className={styles.emptyHeading}>Bạn cần giúp gì hôm nay?</h2>
                 {!safety && (
                     <button
@@ -262,14 +291,19 @@ function PatientAssistant() {
 
             <div className={styles.mobileEmpty}>
                 <div className={styles.mobileGreeting}>
-                    <AssistantAvatar size={48} />
+                    {!safety && <AssistantAvatar size={48} />}
                     <div className={styles.mobileGreetingText}>
                         <p className={styles.mobileGreetingTitle}>{greeting}</p>
-                        <p className={styles.mobileGreetingSub}>{subtitle}</p>
+                        <p className={closedDayConflict ? styles.greetingConflict : styles.mobileGreetingSub}>
+                            <span>{subtitle}</span>
+                            {closedDayConflict && (
+                                <Link to="/patient/appointments" className={styles.greetingConflictLink}>Xem và đổi lịch</Link>
+                            )}
+                        </p>
                     </div>
                 </div>
                 <nav className={styles.mobileTaskNav} aria-label="Việc thường làm">
-                    <TaskGrid onBook={safety ? undefined : book} onAsk={() => ask(ASK_SPECIALTY)} disabled={busy} />
+                    <TaskGrid onBook={safety ? undefined : book} onAsk={safety ? undefined : () => ask(ASK_SPECIALTY)} disabled={busy} />
                     {!safety && (
                         <a href="tel:115" className={styles.mobileEmergency}>
                             <Phone size={18} aria-hidden="true" />
@@ -286,6 +320,7 @@ function PatientAssistant() {
         <Workspace
             greeting={greeting}
             subtitle={subtitle}
+            closedDayConflict={closedDayConflict}
             safety={safety}
             disabled={busy}
             fillsPhone

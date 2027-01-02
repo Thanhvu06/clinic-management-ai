@@ -26,7 +26,7 @@ const PatientMedicalChatWidget = () => {
     const inputRef = useRef<HTMLTextAreaElement>(null);
     const { pathname } = useLocation();
     const navigate = useNavigate();
-    const { flow, continueInSteps, user } = usePatientChat(closeChat);
+    const { flow, continueInSteps, user, safety } = usePatientChat(closeChat);
     useVisibleHeight(windowRef, isOpen);
 
     const close = () => {
@@ -56,7 +56,7 @@ const PatientMedicalChatWidget = () => {
     }, [isOpen, formOpen, closeChat]);
 
     return createPortal(<div className={styles.widgetContainer}>
-        {!isOpen && !formOpen && <AssistantLauncher launcherRef={launcherRef} label="Mở Trợ lý ClinicCare AI" onOpen={openChat} greeting={{
+        {!isOpen && !formOpen && <AssistantLauncher launcherRef={launcherRef} label="Mở Trợ lý ClinicCare AI" onOpen={openChat} calm={safety} greeting={safety ? undefined : {
             onBook: openBookingForm,
             onAskSpecialty: () => { openChat(); void flow.handleSendMessage('Tôi nên khám chuyên khoa nào?'); },
             onContact: () => navigate('/locations')

@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowDown, Maximize2, MessageSquarePlus, Minimize2, Send, X } from 'lucide-react';
+import { ArrowDown, Maximize2, MessageSquarePlus, Minimize2, Send, Stethoscope, X } from 'lucide-react';
 import { DEFAULT_AI_MESSAGE, useOptionalChatContext } from '../../contexts/ChatContext';
 import type { AiAction, ChatMessage } from '../../types/ai';
 import { BookingWizard } from '../BookingWizard';
@@ -130,6 +130,21 @@ export function AssistantChat({ flow, user, open, route, titleId, inputRef, auto
         if (own && !wizard) inputRef.current?.focus({ preventScroll: true });
     }, [messages, open, wizard, inputRef]);
 
+    useLayoutEffect(() => {
+        const el = inputRef.current;
+        if (!el) return;
+        const syncOverflow = () => {
+            const maxHeight = parseFloat(getComputedStyle(el).maxHeight) || 120;
+            if (el.scrollHeight > maxHeight + 1) el.dataset.scrollable = 'true';
+            else delete el.dataset.scrollable;
+        };
+        syncOverflow();
+        if (typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(syncOverflow);
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [input, open, inputRef]);
+
     const send = () => { if (!loading && !submittingBooking && !cooldownSeconds) void handleSendMessage(input); };
     const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
         if (event.nativeEvent.isComposing || event.key !== 'Enter' || event.shiftKey) return;
@@ -171,7 +186,9 @@ export function AssistantChat({ flow, user, open, route, titleId, inputRef, auto
 
     return <>
         <div className={styles.header}>
-            <AssistantAvatar size={32} />
+            {safety
+                ? <span className={styles.avatar} aria-hidden="true"><Stethoscope size={20} /></span>
+                : <AssistantAvatar size={32} />}
             <div className={styles.headerTitle}><strong id={titleId}>ClinicCare AI</strong><span>Trợ lý đặt lịch và tra cứu</span></div>
             <div className={styles.headerActions}>
                 <button type="button" className={styles.iconBtn} onClick={flow.clearChat} title="Cuộc trò chuyện mới" aria-label="Làm mới cuộc trò chuyện"><MessageSquarePlus size={20} /></button>
@@ -194,7 +211,7 @@ export function AssistantChat({ flow, user, open, route, titleId, inputRef, auto
             <BookingWizard state={wizard} busy={loading || submittingBooking} onStep={handleWizardStep} reviewContent={reviewIndex >= 0
                 ? <>{render(messages[reviewIndex], reviewIndex)}{afterReview.map(({ message, index }, pos) => render(message, index, isGrouped(afterReview, pos)))}</> : undefined} />
             {loading && <div className={`${styles.messageRow} ${styles.rowModel}`}>
-                <span className={styles.msgAvatar}><AssistantAvatar size={32} /></span>
+                {!safety && <span className={styles.msgAvatar}><AssistantAvatar size={32} /></span>}
                 <div role="status" aria-label="Trợ lý đang trả lời" className={styles.typing}>
                     <span>Trợ lý đang trả lời…</span><i /><i /><i />
                 </div>
