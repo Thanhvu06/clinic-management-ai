@@ -56,6 +56,8 @@ export const auditActionLabels: Readonly<Record<string, string>> = {
     SpecimenRejected: 'Từ chối mẫu',
     InitializeAppointments: 'Khởi tạo dữ liệu lịch hẹn',
     InitializeStaffDemo: 'Khởi tạo dữ liệu bàn làm việc',
+    CreateClinicClosedDay: 'Thêm ngày nghỉ phòng khám',
+    DeleteClinicClosedDay: 'Xóa ngày nghỉ phòng khám',
 };
 
 export const auditEntityLabels: Readonly<Record<string, string>> = {
@@ -73,6 +75,7 @@ export const auditEntityLabels: Readonly<Record<string, string>> = {
     DiagnosticOrderItem: 'Dịch vụ CLS',
     DevelopmentData: 'Dữ liệu hệ thống',
     User: 'Tài khoản',
+    ClinicClosedDay: 'Ngày nghỉ phòng khám',
 };
 
 export const getAuditActionLabel = (code: string): string =>

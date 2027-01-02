@@ -7,7 +7,7 @@ import { notificationApi } from '../../api/notificationApi';
 import type { NotificationDto, NotificationGroup, UnreadNotificationCountDto } from '../../types/notification';
 import { formatDateOnly } from '../../utils/formatters';
 import { getApiErrorMessage } from '../../utils/apiError';
-import { notificationTypeIcon, notificationTypeLabel, notificationTypeTone } from '../../utils/notificationLabels';
+import { formatNotificationMessage, notificationTypeIcon, notificationTypeLabel, notificationTypeTone } from '../../utils/notificationLabels';
 import { WorkReminders } from '../notifications/WorkReminders';
 import { useWorkReminders } from '../notifications/useWorkReminders';
 import { InlineError } from './InlineError';
@@ -192,6 +192,7 @@ export function NotificationBell() {
                                         <div className={styles.emptyState}><Inbox size={24} /><span>Không có thông báo</span></div>
                                 ) : notifications.map(item => {
                                     const TypeIcon = notificationTypeIcon(item.type);
+                                    const displayMessage = formatNotificationMessage(item.title, item.message);
                                     return (
                                         <button type="button" className={`${styles.item} ${item.isRead ? '' : styles.unread}`}
                                             key={item.id} onClick={() => openNotification(item)}>
@@ -203,7 +204,7 @@ export function NotificationBell() {
                                                     </span>
                                                     <span className={styles.time}>{formatDateOnly(item.createdAtUtc)}</span>
                                                 </div>
-                                                {item.message !== item.title && <p className={styles.message}>{item.message}</p>}
+                                                {displayMessage && <p className={styles.message}>{displayMessage}</p>}
                                             </div>
                                             {!item.isRead && <span className={styles.unreadDot} />}
                                         </button>

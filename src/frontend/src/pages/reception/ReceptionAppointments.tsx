@@ -1,7 +1,7 @@
 import { AppointmentStatusBadge } from '../../components/common/AppointmentStatusBadge';
 import { getAppointmentStatusLabel } from '../../utils/appointmentStatusLabels';
 import { Button, Input, Select, Modal } from 'antd';
-import { PageHeader, DataTable, LoadingState, EmptyState, InlineError } from '../../components/common';
+import { PageHeader, DataTable, Pagination, LoadingState, EmptyState, InlineError } from '../../components/common';
 import type { DataTableColumn } from '../../components/common';
 import styles from './ReceptionAppointments.module.css';
 import { useConfirmReceptionAppointment } from './useConfirmReceptionAppointment';
@@ -111,8 +111,8 @@ export const ReceptionAppointments: React.FC = () => {
 
     const handleSearchSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        setPage(1);
-        fetchAppointments();
+        if (page !== 1) setPage(1);
+        else void fetchAppointments();
     };
 
     const fetchHistory = async (id: number) => {
@@ -296,11 +296,14 @@ export const ReceptionAppointments: React.FC = () => {
             {inRouter && <AppointmentDeepLink<ReceptionAppointment> openedAppointmentId={modal.isOpen ? modal.apt?.id ?? null : null} onOpen={openDetail} />}
             <form onSubmit={handleSearchSubmit} className={styles.filterForm}>
                 <Input className={styles.searchInput} prefix={<Search size={16} aria-hidden="true" />} placeholder="Tìm theo mã lịch, tên, SĐT..." value={search} onChange={e => setSearch(e.target.value)} />
-                <Select className={styles.statusFilter} value={statusFilter} onChange={value => { setStatusFilter(value); setPage(1); }} options={[{ value: '', label: 'Tất cả trạng thái' }, ...['Pending', 'Confirmed', 'Completed', 'Cancelled'].map(value => ({ value, label: getAppointmentStatusLabel(value) }))]} />
+                <Select className={styles.statusFilter} value={statusFilter} onChange={value => { setStatusFilter(value); setPage(1); }} options={[{ value: '', label: 'Tất cả trạng thái' }, ...['Pending', 'Confirmed', 'Completed', 'Cancelled', 'NoShow'].map(value => ({ value, label: getAppointmentStatusLabel(value) }))]} />
                 {expiredOn && <Button onClick={() => { setExpiredOn(''); setPage(1); }}>Bỏ lọc quá hạn xác nhận ngày {formatDateOnly(expiredOn)}</Button>}
                 <Button htmlType="submit">Tìm</Button>
             </form>
-            {loading ? <LoadingState message="Đang tải dữ liệu..." /> : loadError ? <InlineError message={loadError} onRetry={fetchAppointments} /> : appointments.length === 0 ? <EmptyState title="Không tìm thấy lịch hẹn nào." /> : <div className={styles.tableScroll}><DataTable stackOnMobile columns={columns} data={appointments} keyExtractor={apt => apt.id} /></div>}
+            {loading ? <LoadingState message="Đang tải dữ liệu..." /> : loadError ? <InlineError message={loadError} onRetry={fetchAppointments} /> : appointments.length === 0 ? <EmptyState title="Không tìm thấy lịch hẹn nào." /> : <>
+                <div className={styles.tableScroll}><DataTable stackOnMobile columns={columns} data={appointments} keyExtractor={apt => apt.id} /></div>
+                <Pagination page={page} totalPages={Math.ceil(totalItems / 10)} totalRecords={totalItems} onPageChange={setPage} />
+            </>}
             <div className={styles.secondaryText}>Tổng cộng: {totalItems} lịch hẹn</div>
             {modal.isOpen && modal.apt && <Modal open onCancel={closeDetail} width={600} className={styles.detailModal} mask={{closable:false}} keyboard closable={{'aria-label':'Đóng chi tiết lịch hẹn'}} title={<>Chi tiết lịch hẹn <span className={styles.detailCode}>{modal.apt.appointmentCode}</span></>} footer={<>
                 <Button onClick={closeDetail}>Đóng</Button>

@@ -1,24 +1,32 @@
 .appointments { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--cc-space-md); }
 .history { display: flex; flex-direction: column; gap: var(--cc-space-md); }
-.appointmentCard, .highlightedCard { display: flex; flex-direction: column; border-radius: var(--cc-card-radius); border-color: var(--cc-color-border); box-shadow: var(--cc-card-shadow); }
+.appointmentCard, .highlightedCard { container-type: inline-size; display: flex; flex-direction: column; border-radius: var(--cc-card-radius); border-color: var(--cc-color-border); box-shadow: var(--cc-card-shadow); }
 .appointmentCard > :global(.ant-card-body), .highlightedCard > :global(.ant-card-body) { display: flex; flex: 1; flex-direction: column; gap: var(--cc-space-sm); padding: var(--cc-space-md); }
 .highlightedCard.highlightedCard { border-color: var(--cc-color-primary); outline: 1px solid var(--cc-color-primary); }
 .historyHeader { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--cc-space-md); flex-wrap: wrap; }
-.identity, .schedule, .actions, .infoLine { display: flex; align-items: center; gap: var(--cc-space-xs); flex-wrap: wrap; }
+.identity, .schedule, .actions { display: flex; align-items: center; gap: var(--cc-space-xs); flex-wrap: wrap; }
+.infoLine { display: flex; align-items: flex-start; gap: var(--cc-space-xs); flex-wrap: nowrap; min-width: 0; }
+.infoLine > span { min-width: 0; overflow-wrap: anywhere; }
+.schedule .infoLine { align-items: center; }
 .identity { justify-content: space-between; font-size: var(--cc-text-small); color: var(--cc-color-text-secondary); }
 .schedule { column-gap: var(--cc-space-lg); }
 .schedule strong { font-size: 1.125rem; color: var(--cc-color-text-dark); font-variant-numeric: tabular-nums; }
-.actions { margin-top: auto; padding-top: var(--cc-space-sm); border-top: 1px solid var(--cc-color-border-light); }
-.actions :global(.ant-btn) { min-height: 44px; }
-.actions > :global(.ant-btn-variant-outlined) { min-width: 128px; font-weight: 600; }
-.infoLine svg { color: var(--cc-color-text-muted); flex-shrink: 0; }
+.actions { margin-top: auto; padding-top: var(--cc-space-sm); border-top: 1px solid var(--cc-color-border-light); gap: var(--cc-space-xs); }
+.actions :global(.ant-btn) { min-height: 44px; padding-inline: var(--cc-space-sm); }
+.actions > :global(.ant-btn-variant-outlined) { font-weight: 600; }
+.infoLine svg { color: var(--cc-color-text-muted); flex-shrink: 0; margin-top: 3px; }
+.schedule .infoLine svg { margin-top: 0; }
 .requestReason { font-style: italic; color: var(--cc-color-text); }
 .filters { display: flex; gap: var(--cc-space-xs); flex-wrap: wrap; }
 .filters :global(.ant-btn) { min-height: 44px; }
-.details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--cc-space-sm) var(--cc-space-md); }
+.details { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cc-space-sm) var(--cc-space-md); }
+@container (min-width: 480px) {
+    .details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .details > div { display: flex; flex-direction: column; gap: var(--cc-space-xxs); min-width: 0; }
 .sectionTitle { margin: 0; color: var(--cc-color-text-secondary); font-size: var(--cc-text-small); font-weight: 500; }
-.notes, .statusChange, .historyNote { margin: 0; }
+.notes, .statusChange, .historyNote, .emptySlotsHint { margin: 0; }
+.emptySlotsHint { color: var(--cc-color-text-secondary); }
 .modalAlert, .currentAppointment { margin-bottom: var(--cc-space-md); }
 .currentAppointment { padding: var(--cc-space-sm); background: var(--cc-color-public-bg); border: 1px solid var(--cc-color-border); border-radius: var(--cc-radius-md); }
 .dateInput { width: 100%; }

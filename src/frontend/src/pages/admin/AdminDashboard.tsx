@@ -94,17 +94,18 @@ export const AdminDashboard: React.FC = () => {
 
     const leaveColumns: DataTableColumn<PendingLeave>[] = [
         { header: 'Bác sĩ', accessor: 'doctorName' },
-        { header: 'Thời gian nghỉ', accessor: item => <span className={styles.numeric}>{formatDateTime(item.startDateTime)} – {formatDateTime(item.endDateTime)}</span> },
+        { header: 'Thời gian nghỉ', accessor: item => <span className={styles.leaveTime}>{formatDateTime(item.startDateTime)} – {formatDateTime(item.endDateTime)}</span> },
         { header: 'Thao tác', align: 'right', accessor: () => <Button size="small" onClick={() => navigate('/admin/leaves')}>Duyệt</Button> },
     ];
 
     const logColumns: DataTableColumn<AuditLogEntry>[] = [
         { header: 'Thời gian', accessor: item => <span className={styles.numeric}>{formatAuditTime(item.createdAt)}</span> },
         { header: 'Người làm', className: styles.actor, accessor: item => <>{item.userFullName}{item.userRole && <span className={styles.actorRole}>{getAuditActorRoleLabel(item.userRole)}</span>}</> },
-        { header: 'Mô tả', className: styles.description, accessor: item => <>
-            <span className={styles.activityHeading}><strong>{getAuditActionLabel(item.action)}</strong><span className={styles.activityEntity}>{getAuditEntityLabel(item.entityName)}</span></span>
+        { header: 'Mô tả', className: styles.description, accessor: item => <div className={styles.activityCell}>
+            <strong>{getAuditActionLabel(item.action)}</strong>
+            <span className={styles.activityEntity}>{getAuditEntityLabel(item.entityName)}</span>
             {item.description && <span className={styles.activityText}>{item.description}</span>}
-        </> },
+        </div> },
     ];
 
     return (
@@ -149,7 +150,7 @@ export const AdminDashboard: React.FC = () => {
                     ) : logs.items.length === 0 ? (
                         <EmptyState title="Chưa có hoạt động nào" />
                     ) : (
-                        <DataTable columns={logColumns} data={logs.items.slice(0, 8)} keyExtractor={item => item.id} ariaLabel="Hoạt động gần đây" />
+                        <DataTable stackOnMobile columns={logColumns} data={logs.items.slice(0, 8)} keyExtractor={item => item.id} ariaLabel="Hoạt động gần đây" />
                     )}
                 </section>
             </div>
