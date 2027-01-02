@@ -1,0 +1,67 @@
+.wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 50%;
+    line-height: 0;
+}
+
+.svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.size32 { width: 32px; height: 32px; }
+.size40 { width: 40px; height: 40px; }
+.size48 { width: 48px; height: 48px; }
+.size72 { width: 72px; height: 72px; }
+.size96 { width: 96px; height: 96px; }
+
+.backdrop {
+    fill: var(--cc-color-assistant-avatar-bg);
+    stroke: var(--cc-color-assistant-avatar-ring);
+    stroke-width: 2;
+}
+
+.collar {
+    fill: var(--cc-color-navy);
+}
+
+.face {
+    fill: var(--cc-color-bg-container);
+    stroke: var(--cc-color-navy);
+    stroke-width: 2.5;
+}
+
+.cap {
+    fill: var(--cc-color-navy);
+}
+
+.capBrim {
+    fill: var(--cc-color-navy-dark);
+}
+
+.cross {
+    fill: var(--cc-color-bg-container);
+}
+
+.eye {
+    fill: var(--cc-color-navy-dark);
+}
+
+.eyeShine {
+    fill: var(--cc-color-bg-container);
+}
+
+.blush {
+    fill: var(--cc-color-assistant-avatar-blush);
+}
+
+.smile {
+    fill: none;
+    stroke: var(--cc-color-navy-dark);
+    stroke-width: 2.8;
+    stroke-linecap: round;
+}

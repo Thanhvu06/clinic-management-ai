@@ -1,0 +1,75 @@
+.wrap {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cc-space-xs);
+}
+
+.doctors {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cc-space-xs);
+    padding: var(--cc-space-sm) var(--cc-space-md);
+    border: 1px solid var(--cc-color-assistant-border);
+    border-radius: var(--cc-card-radius);
+    background: var(--cc-color-assistant-bg);
+}
+
+.doctorRow {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cc-space-xs);
+}
+
+.doctorRow + .doctorRow {
+    padding-top: var(--cc-space-xs);
+    border-top: 1px solid var(--cc-color-assistant-border);
+}
+
+.doctorName {
+    font-size: var(--cc-text-small);
+    font-weight: 600;
+    color: var(--cc-color-text-dark);
+}
+
+.slotList {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cc-space-xs);
+}
+
+.slotBtn.slotBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cc-space-xxs);
+    min-height: 40px;
+    padding: var(--cc-space-xxs) var(--cc-space-sm);
+    border: 1px solid var(--cc-color-public-accent);
+    border-radius: var(--cc-radius-full);
+    background: var(--cc-color-bg-container);
+    color: var(--cc-color-public-accent);
+    font-size: var(--cc-text-small);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.slotBtn.slotBtn:hover:not(:disabled) {
+    background: var(--cc-color-public-accent);
+    color: var(--cc-color-bg-container);
+}
+
+.slotBtn.slotBtn:focus-visible {
+    outline: 2px solid var(--cc-color-public-accent);
+    outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+    .doctors {
+        padding: var(--cc-space-xs) var(--cc-space-sm);
+    }
+
+    .slotBtn.slotBtn {
+        min-height: 44px;
+        padding: var(--cc-space-xxs) var(--cc-space-xs);
+        font-size: 0.8125rem;
+    }
+}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowDown, Maximize2, MessageSquarePlus, Minimize2, Send, Stethoscope, X } from 'lucide-react';
+import { ArrowDown, Maximize2, MessageSquarePlus, Minimize2, Send, X } from 'lucide-react';
 import { DEFAULT_AI_MESSAGE, useOptionalChatContext } from '../../contexts/ChatContext';
 import type { AiAction, ChatMessage } from '../../types/ai';
 import { BookingWizard } from '../BookingWizard';
@@ -9,6 +9,7 @@ import { patientSuggestions } from '../copilot/patientPresentation';
 import { ProviderStatus } from '../copilot/ProviderStatus';
 import { SuggestionChips } from '../copilot/SuggestionChips';
 import { useSuggestionMenu } from '../copilot/useSuggestionMenu';
+import { AssistantAvatar } from './AssistantAvatar';
 import { AssistantMessage, isNotUnderstood, NOT_UNDERSTOOD_MESSAGE } from './AssistantMessage';
 import type { ChatFlow } from './chatFlow';
 import { BOOKING_FORM_ACTION, isBookingFormMessage, isSafetyReply } from './usePatientChat';
@@ -153,8 +154,8 @@ export function AssistantChat({ flow, user, open, route, titleId, inputRef, auto
     const reviewIndex = wizard?.step === 'review' ? messages.findLastIndex(message => message.bookingDraft?.isComplete) : -1;
     const history = messages.map((message, index) => ({ message, index }))
         .filter(({ message, index }) => index !== reviewIndex && !(index === 0 && message.content === DEFAULT_AI_MESSAGE.content));
-    const render = (message: ChatMessage, index: number) => <AssistantMessage key={index} message={message} latest={index === latestIndex}
-        safety={safety} arrived={index >= firstNew} review={index === reviewIndex} reviewing={wizard?.step === 'review' && index === latestIndex}
+    const render = (message: ChatMessage, index: number, grouped = false) => <AssistantMessage key={index} message={message} latest={index === latestIndex}
+        safety={safety} arrived={index >= firstNew} grouped={grouped} review={index === reviewIndex} reviewing={wizard?.step === 'review' && index === latestIndex}
         flow={flow} executingActionId={executingActionId} runToolAction={runToolAction} onAction={action => void onAction(action)}
         isStale={action => isStaleAction(action, activeDraft)} onNavigate={onNavigate}
         emergencyRef={index === latestIndex ? emergency : undefined}
@@ -162,10 +163,15 @@ export function AssistantChat({ flow, user, open, route, titleId, inputRef, auto
     const announcement = (isNotUnderstood(latest) ? NOT_UNDERSTOOD_MESSAGE : errorMsg || latest?.content || '')
         .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*_#`>]/g, '').slice(0, 200);
     const name = user?.fullName ? `, ${user.fullName}` : '';
+    const beforeReview = history.filter(({ index }) => reviewIndex < 0 || index < reviewIndex);
+    const afterReview = history.filter(({ index }) => index > reviewIndex);
+    const isGrouped = (list: typeof history, pos: number) =>
+        pos > 0 && list[pos].message.role === 'model' && list[pos - 1].message.role === 'model' &&
+        !isSafetyReply(list[pos - 1].message) && list[pos - 1].message.urgency !== 'EMERGENCY';
 
     return <>
         <div className={styles.header}>
-            <span className={styles.avatar} aria-hidden="true"><Stethoscope size={20} /></span>
+            <AssistantAvatar size={32} />
             <div className={styles.headerTitle}><strong id={titleId}>ClinicCare AI</strong><span>Trợ lý đặt lịch và tra cứu</span></div>
             <div className={styles.headerActions}>
                 <button type="button" className={styles.iconBtn} onClick={flow.clearChat} title="Cuộc trò chuyện mới" aria-label="Làm mới cuộc trò chuyện"><MessageSquarePlus size={20} /></button>
@@ -183,13 +189,16 @@ export function AssistantChat({ flow, user, open, route, titleId, inputRef, auto
                 {!hidePrompts && empty && !suggestions?.length && <div className={styles.quickPrompts}>{QUICK_PROMPTS.map(prompt => <button key={prompt.label} type="button" className={styles.quickPromptChip} disabled={busy}
                     onClick={() => void (prompt.action ? handleActionClick(prompt.action) : handleSendMessage(prompt.label, { intent: prompt.intent }))}>{prompt.label}</button>)}</div>}
             </div>}
-            {history.filter(({ index }) => reviewIndex < 0 || index < reviewIndex).map(({ message, index }) => render(message, index))}
+            {beforeReview.map(({ message, index }, pos) => render(message, index, isGrouped(beforeReview, pos)))}
             {!hidePrompts && !wizard && !loading && isBookingFormMessage(messages.at(-1)) && <button type="button" className={styles.textLink} onClick={onContinueInSteps}>Trả lời từng bước trong chat</button>}
             <BookingWizard state={wizard} busy={loading || submittingBooking} onStep={handleWizardStep} reviewContent={reviewIndex >= 0
-                ? <>{render(messages[reviewIndex], reviewIndex)}{history.filter(({ index }) => index > reviewIndex).map(({ message, index }) => render(message, index))}</> : undefined} />
-            {loading && <div className={`${styles.messageRow} ${styles.rowModel}`}><div role="status" aria-label="Trợ lý đang trả lời" className={styles.typing}>
-                <span>Trợ lý đang trả lời…</span><i /><i /><i />
-            </div></div>}
+                ? <>{render(messages[reviewIndex], reviewIndex)}{afterReview.map(({ message, index }, pos) => render(message, index, isGrouped(afterReview, pos)))}</> : undefined} />
+            {loading && <div className={`${styles.messageRow} ${styles.rowModel}`}>
+                <span className={styles.msgAvatar}><AssistantAvatar size={32} /></span>
+                <div role="status" aria-label="Trợ lý đang trả lời" className={styles.typing}>
+                    <span>Trợ lý đang trả lời…</span><i /><i /><i />
+                </div>
+            </div>}
             <div ref={end} />
         </div>
 
