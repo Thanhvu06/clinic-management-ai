@@ -21,6 +21,11 @@ public partial class AiSpecialtyService
         @"\b(?:giup|gium|ho toi|cua (?:toi|minh|em|con|anh|chi)|cho (?:toi|minh|em) (?:xem|dat|huy|doi)|" +
         @"(?:toi|minh|em) (?:can|muon) (?:xem|dat|huy|doi)|(?:lh|hd|apt) ?\d+)\b");
 
+    private static readonly Regex PersonalRecord = new(
+        @"\b(?:(?:toi|minh|em|tui|anh|chi) (?:van |da |dang )?(?:con|co|nhan|no|duoc cap|duoc ke)|" +
+        @"(?:ket qua|hoa don|phieu|lich hen|toa thuoc|don thuoc) (?:cua )?(?:toi|minh|em|tui)|" +
+        @"(?:lan kham|buoi kham) (?:truoc|gan nhat)|(?:xem|tra cuu|mo|loc) (?:ho |cho )?(?:toi|minh|em|tui))\b");
+
     private bool IsUnresolved(AiChatResponseDto response) => response.DialogueOutcome switch
     {
         "UnclearInput" or "NothingToCancel" or "MedicinePriceNotFound" or "SemanticBooking" => true,
@@ -42,10 +47,17 @@ public partial class AiSpecialtyService
             _chatBooking is not null || _chatBookingPaused is not null || _chatBookingOpened is not null)
             return response;
 
+        if (response.DialogueOutcome == "DoctorInformation" &&
+            PatientChatDoctorName.InformationName(request.Message) is { } name &&
+            (PatientChatDoctorName.LooksLikeName(name) || !QuestionCue.IsMatch(KnowledgeText.Normalize(name))))
+            return response;
+
         var question = ClinicQuestionNormalizer.Expand(request.Message);
         var text = KnowledgeText.Normalize(question);
         if (!ProcessTopic.IsMatch(text) || !question.Contains('?') && !QuestionCue.IsMatch(text) ||
             PersonalAction.IsMatch(text) && !ClinicKnowledgeGatePolicy.IsProcedureQuestion(question) || IsTargetedAppointmentCancellation(text) ||
+            response.DialogueOutcome == "PatientReadResolved" && PersonalRecord.IsMatch(text) &&
+                !ClinicKnowledgeGatePolicy.IsProcedureQuestion(question) ||
             _currentUserService.UserId.HasValue && IsOwnReadRequest(question) ||
             SemanticSafety.PatientSafetyScreen.SafetyNet(question) is not null ||
             ClinicKnowledgeGatePolicy.IsOutsideClinic(question) || KnowledgeQuestionPolicy.HasSymptoms(question) ||

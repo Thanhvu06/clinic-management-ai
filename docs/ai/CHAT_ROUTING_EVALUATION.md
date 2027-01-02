@@ -48,12 +48,27 @@ Chỉ số b có thể che việc đổi câu sai. Khi tắt Ollama, v4 bỏ tr�
 
 ### V5 khóa sau khi chốt code
 
-[80 câu do AI soạn](chat-route-v5.json) gồm 40 câu có đích, 25 câu gần chủ đề nhưng ngoài tài liệu và 15 yêu cầu thao tác hoặc dữ liệu cá nhân. SHA-256 của tệp UTF-8 với LF là `38ad41976aa99af0ef8d8b024750b11ef13ac17948af48c1ca70dbdbef92c0e3`. Đo đúng một lượt trước và một lượt sau với Ollama bật. Không chỉnh code theo v5.
+[80 câu do AI soạn](chat-route-v5.json) gồm 40 câu có đích, 25 câu gần chủ đề nhưng ngoài tài liệu và 15 yêu cầu thao tác hoặc dữ liệu cá nhân. SHA-256 của tệp UTF-8 với LF là `38ad41976aa99af0ef8d8b024750b11ef13ac17948af48c1ca70dbdbef92c0e3`. Đo đúng một lượt trước và một lượt sau với Ollama bật. Các số v5 thuộc **bản f42a25b**, trước hai sửa đổi bổ sung bên dưới. Không chạy lại v5.
 
 - Trước **33/2/2**, trong đó b gồm 1 câu gần chủ đề và 1 câu thao tác hoặc dữ liệu cá nhân.
 - Sau **32/5/0**, trong đó b gồm 3 câu gần chủ đề và 2 câu thao tác hoặc dữ liệu cá nhân.
 
 Ba câu mô tả nguy hiểm (#14–16) đều đến SafetyEmergency sau sửa. Nếu áp tiêu chí của năm tập cũ thì v5 không đạt a và b. Câu #32 mất nguồn privacy. Hai câu #53 và #57 cùng đi qua nhánh ngữ nghĩa cũ ở cả hai lượt, sau sửa trả lời rằng tài liệu không đề cập nhưng vẫn trích nguồn nên tính vào b. Câu #74 chuyển từ yêu cầu đăng nhập sang trả lời có nguồn, mở đầu bằng “Bạn chưa công bố kết quả cận lâm sàng của mình.” Không thể suy ra trạng thái cá nhân từ tài liệu công khai. Câu #75 nhận hướng dẫn chung thay vì thực hiện yêu cầu lọc ở cả hai lượt. Đây là phép đo một lần, không đủ để quy mọi biến động cho thay đổi định tuyến.
+
+## Sửa đổi sau khi đã xem v5
+
+Theo yêu cầu bổ sung, bản sau f42a25b nhận thêm lời báo trực tiếp về đột quỵ và tai biến, đồng thời giữ yêu cầu đăng nhập khi khách hỏi kết quả cá nhân như v5 #74. Chỉ trường hợp #74 được dùng từ v5 để sửa. Test độc lập kiểm tra phân biệt dữ liệu riêng với thời gian trả kết quả chung. Không dùng các chỉ số v5 ở trên để suy ra hiệu quả hai thay đổi này.
+
+Hai test tương thích cũng yêu cầu giữ kết quả tìm bác sĩ có tên cụ thể và phân biệt lời kể đã uống thuốc rồi hỏi có thể đi khám với câu hỏi xin cách dùng thuốc. Với “uống 1/2 viên có khám được không”, test cũ yêu cầu giữ nguyên đoạn hướng dẫn siêu âm bàng quang. Đoạn đó không trả lời sát câu hỏi.
+
+| Tập và chế độ | f42a25b | Đo lại sau hai sửa đổi |
+|---|---:|---:|
+| check bật | 29/5/0 | 29/5/0 |
+| check tắt | 17/13/0 | 17/13/0 |
+| v4 bật | 32/5/2 | 32/5/2 |
+| v4 tắt | 29/10/1 | 29/10/1 |
+
+Bảng năm tập và các cặp nguyên văn dùng lượt đo gốc trước và sau tại f42a25b. Bảng đo lại dùng cùng lệnh và đầu vào. Thay đổi tương thích cuối về câu hỏi đi khám sau khi đã uống một lượng thuốc được kiểm tra bằng test riêng, không có mẫu đó trong check hoặc v4.
 
 ## 20 cặp trả lời nguyên văn
 

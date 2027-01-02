@@ -32,6 +32,9 @@ internal static class CascadeMedicationPolicy
             text = Regex.Replace(text, @"\b(?:cach )?uong (?:bao nhieu )?(?:nuoc|sua)\b", " ");
         if (Regex.IsMatch(text, @"\b(?:kham|xet nghiem|chuan bi|danh sach)\b"))
             text = Regex.Replace(text, @"\b(?:thuoc dang (?:dung|uong)|dang dung thuoc)\b", "thuoc");
+        // A reported intake followed by a question about attending the visit is not a request for a dose.
+        text = Regex.Replace(text,
+            @"\b(?:da |lo |vua )?uong (?:\d+ ){1,2}(?:vien|goi|ml)(?= (?:roi )?(?:thi )?(?:co |con )?(?:di )?(?:kham|xet nghiem|sieu am) (?:duoc|binh thuong)\b)", " ");
         return IsUseQuestion(text);
     }
 
