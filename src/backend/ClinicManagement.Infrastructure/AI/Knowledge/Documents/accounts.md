@@ -2,12 +2,16 @@
 id: accounts
 title: Tài khoản và đăng nhập website
 category: account
-updated: 2026-11-08
+updated: 2027-01-02
 ---
 
 ## Đăng ký và đăng nhập
 
-Chọn Đăng ký, điền Họ và tên, Địa chỉ email, Số điện thoại và Mật khẩu theo biểu mẫu rồi bấm Đăng ký. Khi tạo thành công, vào Đăng nhập, nhập Email hoặc Số điện thoại cùng mật khẩu rồi bấm Đăng nhập. Đặt lịch, xem hồ sơ và chat cần tài khoản bệnh nhân đã đăng nhập; khách vẫn xem được thông tin công khai. Làm theo chỉ định cụ thể của bác sĩ hoặc nhân viên nơi thực hiện nếu khác hướng dẫn này.
+Chọn Đăng ký, điền Họ và tên, Địa chỉ email, Số điện thoại và Mật khẩu theo biểu mẫu rồi bấm Đăng ký. Khi tạo thành công, vào Đăng nhập, nhập Email hoặc Số điện thoại cùng mật khẩu rồi bấm Đăng nhập. Xem hồ sơ và chat cần tài khoản bệnh nhân đã đăng nhập; khách vẫn xem được thông tin công khai. Làm theo chỉ định cụ thể của bác sĩ hoặc nhân viên nơi thực hiện nếu khác hướng dẫn này.
+
+## Đặt lịch khi chưa có tài khoản
+
+Chưa có tài khoản thì không đặt lịch trên website được. Bạn đăng ký tài khoản bệnh nhân rồi đăng nhập để đặt, hoặc liên hệ lễ tân để được tiếp nhận. Khách chưa đăng nhập vẫn xem được thông tin công khai trên website. Làm theo chỉ định cụ thể của bác sĩ hoặc nhân viên nơi thực hiện nếu khác hướng dẫn này.
 
 ## Quên mật khẩu hoặc lỗi đăng nhập
 
