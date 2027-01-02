@@ -32,8 +32,10 @@ export function AssistantLauncher({ launcherRef, label, onOpen, calm = false, gr
     const floating = useRef<HTMLDivElement>(null);
     useLauncherPlacement(floating, pathname, clear => { setPlaced(clear); if (!clear && placed) setGreets(false); });
 
+    const isPatientOrStaffRoute = /^\/(?:patient|admin|doctor|reception|pharmacy|diagnostics|lab)(?:\/|$)/.test(pathname);
+
     useEffect(() => {
-        if (typeof window === 'undefined') return;
+        if (typeof window === 'undefined' || isPatientOrStaffRoute) return;
         let idleTimer = 0;
         lastScrollY.current = window.scrollY;
         const onScroll = () => {
@@ -54,7 +56,7 @@ export function AssistantLauncher({ launcherRef, label, onOpen, calm = false, gr
             window.clearTimeout(idleTimer);
             window.removeEventListener('scroll', onScroll);
         };
-    }, [launcherRef, pathname]);
+    }, [launcherRef, pathname, isPatientOrStaffRoute]);
 
     useEffect(() => {
         if (!greets || !placed) return;
@@ -71,12 +73,12 @@ export function AssistantLauncher({ launcherRef, label, onOpen, calm = false, gr
     const isPrescriptions = pathname === '/patient/prescriptions';
     const placement = pathname === '/patient/book' ? styles.bookingPage
         : isPrescriptions ? `${styles.prescriptions} ${placed ? '' : styles.obstructed}` : '';
-    const mobileClass = !isPrescriptions ? motionStyles.mobileFloating : '';
-    const scrollHiddenClass = !isPrescriptions && scrollHidden ? motionStyles.mobileScrollHidden : '';
+    const mobileClass = !isPatientOrStaffRoute ? motionStyles.mobileFloating : '';
+    const scrollHiddenClass = !isPatientOrStaffRoute && scrollHidden ? motionStyles.mobileScrollHidden : '';
     return <div
         ref={floating}
         className={`${styles.floating} ${placement} ${mobileClass} ${scrollHiddenClass}`.trim()}
-        data-scroll-hidden={scrollHidden ? 'true' : undefined}
+        data-scroll-hidden={!isPatientOrStaffRoute && scrollHidden ? 'true' : undefined}
     >
         {!calm && greets && greeting && <section className={`${styles.greeting} ${placed ? 'cc-enter' : styles.unplaced}`} aria-label="Lời chào của trợ lý">
             <button type="button" className={styles.greetingClose} aria-label="Đóng lời chào" onClick={choose()}><X size={16} /></button>
@@ -90,13 +92,13 @@ export function AssistantLauncher({ launcherRef, label, onOpen, calm = false, gr
         <button
             ref={launcherRef}
             type="button"
-            className={`${styles.launcher} ${motionStyles.mobileLauncherBtn} ${!calm && !QUIET_ROUTES.includes(pathname) ? motionStyles.nudgeOnce : ''}`.trim()}
+            className={`${styles.launcher} ${!isPatientOrStaffRoute ? motionStyles.mobileLauncherBtn : ''} ${!calm && !QUIET_ROUTES.includes(pathname) ? motionStyles.nudgeOnce : ''}`.trim()}
             onClick={() => { setGreets(false); onOpen(); }}
             aria-label={label}
         >
             {calm
                 ? <MessageCircle size={24} aria-hidden="true" />
-                : <AssistantAvatar size={48} animate={!calm} className={`${styles.launcherAvatar} ${motionStyles.mobileLauncherAvatar}`} />}
+                : <AssistantAvatar size={48} animate={!calm} className={`${styles.launcherAvatar} ${!isPatientOrStaffRoute ? motionStyles.mobileLauncherAvatar : ''}`.trim()} />}
         </button>
     </div>;
 }

@@ -566,7 +566,7 @@ export const PublicLayout: React.FC = () => {
                 </div>
             </header>
 
-            <main className={`${styles.mainContent} ${headerStyles.publicMain}`}>
+            <main className={`${styles.mainContent} ${location.pathname.startsWith('/patient') ? '' : headerStyles.publicMain}`.trim()}>
                 <Outlet />
             </main>
 
