@@ -104,8 +104,17 @@
 }
 
 @media (max-width: 600px) {
+    .single {
+        gap: var(--cc-space-sm);
+    }
+
+    .photo {
+        aspect-ratio: 16 / 9;
+    }
+
     .single .location {
         width: 100%;
         padding: var(--cc-space-md);
+        gap: var(--cc-space-xs);
     }
 }

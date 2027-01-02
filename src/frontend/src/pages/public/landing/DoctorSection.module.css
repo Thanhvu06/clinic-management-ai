@@ -135,8 +135,18 @@
 
 @media (max-width: 640px) {
     .grid {
-        grid-template-columns: minmax(0, 1fr);
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scroll-snap-type: x proximity;
         gap: var(--cc-space-sm);
+        margin-inline: calc(var(--cc-space-md) * -1);
+        padding: 4px var(--cc-space-md) var(--cc-space-sm);
+    }
+
+    .grid > * {
+        flex: 0 0 min(290px, 82vw);
+        scroll-snap-align: start;
     }
 
     .doctor {

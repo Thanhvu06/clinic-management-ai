@@ -160,7 +160,44 @@
 }
 
 @media (max-width: 600px) {
+    .grid {
+        gap: var(--cc-space-md);
+    }
+
+    .photo {
+        aspect-ratio: 16 / 9;
+    }
+
+    .statBadge {
+        padding: var(--cc-space-sm) var(--cc-space-md);
+        gap: var(--cc-space-md);
+    }
+
+    .statValue {
+        font-size: 1.4rem;
+    }
+
     .pillars {
-        grid-template-columns: minmax(0, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--cc-space-xs);
+    }
+
+    .pillarCard {
+        padding: var(--cc-space-sm);
+        gap: 4px;
+    }
+
+    .pillarIcon {
+        width: 34px;
+        height: 34px;
+    }
+
+    .pillarCard h3 {
+        font-size: 0.95rem;
+    }
+
+    .pillarCard p {
+        font-size: 0.84375rem;
+        line-height: 1.45;
     }
 }

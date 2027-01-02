@@ -30,7 +30,7 @@ const answers = [
     'Có. Vào mục Lịch hẹn của tôi để gửi yêu cầu đổi giờ hoặc hủy lịch. Lễ tân sẽ duyệt yêu cầu và báo lại cho bạn.',
     'Mỗi khung giờ đặt lịch dài 30 phút.',
     'Sau khi khám xong, đơn thuốc nằm ở mục Đơn thuốc của tôi, kết quả xét nghiệm nằm ở mục Kết quả cận lâm sàng. Bạn có thể in đơn thuốc từ trang này.',
-    'Nhịn ăn 6–8 tiếng trước khi lấy máu xét nghiệm, chỉ uống nước lọc. Mang theo kết quả khám và đơn thuốc đang dùng nếu có.',
+    'Nếu gói có xét nghiệm đường huyết lúc đói, nhịn ăn ít nhất 8 giờ; có xét nghiệm mỡ máu, nhịn ăn 10–12 giờ trước khi lấy máu. Được uống nước lọc. Làm theo hướng dẫn cụ thể của phòng khám. Mang theo kết quả khám và đơn thuốc đang dùng nếu có.',
 ];
 const fullData: Record<string, unknown[]> = {
     '/doctors': doctors,

@@ -115,9 +115,9 @@ export const DoctorsList: React.FC = () => {
                             options={[{ value: 'exp', label: 'Kinh nghiệm nhiều nhất' }, { value: 'name', label: 'Tên A-Z' }]} />
                     </PublicToolbar>
                     {error ? <InlineError message={error} onRetry={() => setReloadKey(key => key + 1)} />
-                        : loading ? <CardSkeletons count={8} />
+                        : loading ? <CardSkeletons count={6} className={cards.doctorsGrid} />
                             : filteredDoctors.length > 0 ? (
-                                <div className={cards.grid}>
+                                <div className={cards.doctorsGrid}>
                                     {filteredDoctors.map((doctor, idx) => (
                                         <Reveal key={doctor.id} direction="up" staggerIndex={idx % 6}>
                                             <DoctorCard doctor={doctor} bookingSpecialtyId={selectedSpecialty !== 'all' ? selectedSpecialty : doctor.specialtyId} />

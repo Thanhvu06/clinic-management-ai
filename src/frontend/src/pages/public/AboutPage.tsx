@@ -92,7 +92,7 @@ export function AboutPage() {
                 crumbs={[{ label: 'Trang chủ', path: '/' }, { label: 'Giới thiệu' }]}
                 title="Giới thiệu phòng khám"
                 intro="Phòng khám đa khoa ngoại trú với quy trình đặt lịch rõ ràng, hồ sơ điện tử liền mạch và bảng giá công khai."
-                imageSrc="/images/co-so/phong-cho.webp"
+                imageSrc="/images/landing/hero-hanh-lang.webp"
             />
 
             <section className={`${styles.band} ${styles.bandWhite}`} aria-labelledby="about-overview-title">

@@ -26,6 +26,18 @@ import { ChangePasswordModal } from '../components/account/ChangePasswordModal';
 
 type DesktopDropdown = 'specialties' | 'services' | null;
 
+function formatCompactOpeningHours(raw: string): string {
+    const trimmed = raw.trim();
+    if (trimmed.length <= 48) return trimmed;
+    const compact = trimmed
+        .replace(/Thứ\s*2\s*[–-]\s*Thứ\s*6\s*:?\s*/gi, 'T2–T6 ')
+        .replace(/Thứ\s*7\s*:?\s*/gi, 'T7 ')
+        .replace(/\s*·\s*Chủ\s*nhật\s*nghỉ\s*$/i, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    return compact || trimmed;
+}
+
 export const PublicLayout: React.FC = () => {
     const { isAuthenticated, user, logout } = useAuth();
     const { openChat } = useChatContext();
@@ -192,9 +204,13 @@ export const PublicLayout: React.FC = () => {
                             </a>
                         )}
                         {ribbonLocation.openingHours && (
-                            <span className={`${headerStyles.ribbonItem} ${headerStyles.ribbonMuted} ${headerStyles.ribbonHours}`}>
+                            <span
+                                className={`${headerStyles.ribbonItem} ${headerStyles.ribbonMuted} ${headerStyles.ribbonHours}`}
+                                aria-label={ribbonLocation.openingHours}
+                                title={ribbonLocation.openingHours}
+                            >
                                 <Clock3 size={14} aria-hidden="true" />
-                                <span>{ribbonLocation.openingHours}</span>
+                                <span aria-hidden="true">{formatCompactOpeningHours(ribbonLocation.openingHours)}</span>
                             </span>
                         )}
                         {closedDays.length > 0 && (
@@ -550,7 +566,7 @@ export const PublicLayout: React.FC = () => {
                 </div>
             </header>
 
-            <main className={styles.mainContent}>
+            <main className={`${styles.mainContent} ${location.pathname.startsWith('/patient') ? '' : headerStyles.publicMain}`.trim()}>
                 <Outlet />
             </main>
 
@@ -585,9 +601,11 @@ export const PublicLayout: React.FC = () => {
                         <span className={footerStyles.navyFooterText}>Điều khoản sử dụng</span>
                     </div>
                 </div>
-                <div className={footerStyles.navyFooterBottom}>
-                    <span>© 2026 ClinicCare AI</span>
-                    <span>Trợ lý AI chỉ gợi ý chuyên khoa để tham khảo, không thay thế chẩn đoán của bác sĩ.</span>
+                <div className={footerStyles.navyFooterBottomWrap}>
+                    <div className={footerStyles.navyFooterBottom}>
+                        <span>© 2026 ClinicCare AI</span>
+                        <span>Trợ lý AI chỉ gợi ý chuyên khoa để tham khảo, không thay thế chẩn đoán của bác sĩ.</span>
+                    </div>
                 </div>
             </footer>
 

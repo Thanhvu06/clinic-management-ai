@@ -84,7 +84,7 @@ export function LandingHero({ specialties, doctors, healthPackages, loading, onL
                             Chọn bác sĩ, chọn giờ, đến đúng hẹn. Kết quả và đơn thuốc xem lại ngay trên tài khoản của bạn.
                         </p>
                         <div className={`${styles.actions} ${styles.heroEnter3}`}>
-                            <LinkButton type="primary" size="large" to="/patient/book">Đặt lịch khám</LinkButton>
+                            <LinkButton type="primary" size="large" to="/patient/book" className={styles.primaryCta}>Đặt lịch khám</LinkButton>
                             <ChatConsultationLink to="/patient/ai-consultation" className={styles.secondary}>
                                 <AssistantAvatar size={32} />
                                 <span>Hỏi trợ lý AI</span>

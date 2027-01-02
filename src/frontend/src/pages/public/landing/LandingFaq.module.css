@@ -45,6 +45,18 @@
     border-color: var(--cc-color-border-light);
 }
 
+.faqContainer :global(.ant-collapse) :global(.ant-collapse-header) {
+    align-items: center;
+}
+
+.faqContainer :global(.ant-collapse) :global(.ant-collapse-expand-icon) {
+    height: auto;
+    padding-top: 0;
+    padding-bottom: 0;
+    display: inline-flex;
+    align-items: center;
+}
+
 .faqQuestion.faqQuestion {
     height: auto;
     min-height: 44px;

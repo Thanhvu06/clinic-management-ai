@@ -11,22 +11,26 @@
 
 .bgImage {
     position: absolute;
-    inset: 0;
-    width: 100%;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 64%;
     height: 100%;
     object-fit: cover;
-    object-position: center 40%;
-    opacity: 0.34;
+    object-position: center 26%;
+    opacity: 0.92;
 }
 
 .overlay {
     position: absolute;
     inset: 0;
     background: linear-gradient(
-        100deg,
-        var(--cc-color-public-hero-overlay-start) 0%,
-        var(--cc-color-public-hero-overlay-mid) 62%,
-        var(--cc-color-public-hero-overlay-end) 100%
+        92deg,
+        var(--cc-color-public-band-dark) 0%,
+        var(--cc-color-public-band-dark) 36%,
+        var(--cc-color-assistant-hero-overlay-start) 52%,
+        var(--cc-color-assistant-hero-overlay-mid) 74%,
+        var(--cc-color-assistant-hero-overlay-end) 100%
     );
 }
 
@@ -105,6 +109,21 @@
     align-items: center;
     gap: var(--cc-space-sm);
     flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+    .bgImage {
+        width: 100%;
+        object-position: center 28%;
+    }
+
+    .overlay {
+        background: linear-gradient(
+            180deg,
+            var(--cc-color-assistant-hero-overlay-start) 0%,
+            var(--cc-color-public-hero-overlay-mid) 100%
+        );
+    }
 }
 
 @media (max-width: 600px) {

@@ -182,6 +182,25 @@
 
 @media (max-width: 600px) {
     .band {
-        padding: var(--cc-public-section-space-mobile) 0;
+        padding: var(--cc-space-xl) 0;
+    }
+
+    .inner {
+        gap: var(--cc-space-md);
+    }
+
+    .copyCol {
+        gap: var(--cc-space-sm);
+    }
+
+    .previewBody {
+        padding: var(--cc-space-sm) var(--cc-space-md);
+        gap: var(--cc-space-xs);
+    }
+
+    .userBubble,
+    .botReply {
+        font-size: 0.875rem;
+        padding: 8px 12px;
     }
 }
