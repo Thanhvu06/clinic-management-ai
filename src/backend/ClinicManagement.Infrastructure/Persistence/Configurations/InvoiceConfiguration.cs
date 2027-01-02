@@ -42,9 +42,7 @@ public class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         builder.HasIndex(i => i.CreatedAtUtc);
         builder.HasIndex(i => new { i.PatientId, i.CreatedAtUtc });
 
-        builder.HasIndex(i => i.AppointmentId)
-            .IsUnique()
-            .HasFilter("[AppointmentId] IS NOT NULL AND [Status] <> 3");
+        builder.HasIndex(i => i.AppointmentId);
 
         builder.HasIndex(i => i.HealthPackageRegistrationId)
             .IsUnique()

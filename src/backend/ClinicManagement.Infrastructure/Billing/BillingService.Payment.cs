@@ -167,6 +167,12 @@ public partial class BillingService
                     StatusName = "Thành công"
                 };
             }
+            catch (Exception ex) when (IsBillingContentionException(ex))
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                _dbContext.ChangeTracker.Clear();
+                throw new ConflictException("PAYMENT_CONFLICT", "Hóa đơn vừa được xử lý bởi một yêu cầu khác. Vui lòng tải lại dữ liệu.");
+            }
             catch
             {
                 await transaction.RollbackAsync(cancellationToken);

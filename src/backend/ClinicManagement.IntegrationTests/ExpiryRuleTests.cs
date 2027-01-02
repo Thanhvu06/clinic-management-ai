@@ -185,7 +185,7 @@ public sealed class ExpiryRuleTests
             var visit = f.Visit(status, f.Clock.VietnamToday.AddDays(-10));
             visit.QueueNumber = (int)status;
         }
-        foreach (var status in new[] { PrescriptionStatus.Draft, PrescriptionStatus.Dispensed, PrescriptionStatus.Cancelled, PrescriptionStatus.ReservedForPurchase, PrescriptionStatus.Expired })
+        foreach (var status in new[] { PrescriptionStatus.Draft, PrescriptionStatus.Dispensed, PrescriptionStatus.Cancelled, PrescriptionStatus.Expired })
             f.Db.Prescriptions.Add(new Prescription { PatientId = 1, DoctorId = 1, Appointment = f.Appointment(AppointmentStatus.Completed), Status = status, CreatedAt = f.Clock.UtcNow.AddDays(-10) });
         foreach (var status in new[] { HealthPackageRegistrationStatus.Confirmed, HealthPackageRegistrationStatus.Cancelled })
             f.Db.HealthPackageRegistrations.Add(new HealthPackageRegistration { PatientId = 1, HealthPackageId = 1, RegistrationCode = "PKG-" + status, ContactPhone = "0900000000", PreferredDate = f.Clock.VietnamToday.AddDays(-10), Status = status });

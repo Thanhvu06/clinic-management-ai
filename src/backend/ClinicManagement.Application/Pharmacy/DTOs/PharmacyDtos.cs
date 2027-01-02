@@ -67,5 +67,15 @@ public class AdjustStockDto
     [Range(-100000, 100000, ErrorMessage = "Số lượng điều chỉnh phải từ -100000 đến 100000.")]
     public int Quantity { get; set; }
 
+    public long? BatchId { get; set; }
+
+    [MaxLength(50)]
+    public string? BatchNumber { get; set; }
+
+    public DateOnly? ExpiryDate { get; set; }
+
+    [Range(typeof(decimal), "0", "9999999999999999.99")]
+    public decimal? UnitCost { get; set; }
+
     public string? Reason { get; set; }
 }

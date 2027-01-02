@@ -1,8 +1,9 @@
 using ClinicManagement.Application.Billing.DTOs;
 using ClinicManagement.Application.Common.Exceptions;
-using ClinicManagement.Application.Notifications.DTOs;
 using ClinicManagement.Domain.Entities;
 using ClinicManagement.Domain.Enums;
+using Microsoft.Data.SqlClient;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace ClinicManagement.Infrastructure.Billing;
@@ -15,58 +16,106 @@ public partial class BillingService
         if (string.IsNullOrWhiteSpace(reason))
             throw new BusinessException("REASON_REQUIRED", "Vui lòng nhập lý do hủy hóa đơn.");
 
-        var invoice = await _dbContext.Invoices
-            .Include(i => i.Patient)
-            .Include(i => i.Payments)
-            .Include(i => i.Items)
-            .FirstOrDefaultAsync(i => i.Id == invoiceId, cancellationToken);
+        var preCheck = await _dbContext.Invoices
+            .AsNoTracking()
+            .Where(i => i.Id == invoiceId)
+            .Select(i => new { i.Id, i.Status })
+            .FirstOrDefaultAsync(cancellationToken);
 
-        if (invoice == null)
+        if (preCheck == null)
             throw new NotFoundException("Hóa đơn không tồn tại.");
 
-        if (invoice.Status == InvoiceStatus.Paid)
+        if (preCheck.Status == InvoiceStatus.Paid)
             throw new BusinessException("CANNOT_CANCEL_PAID", "Không thể hủy hóa đơn đã thanh toán.");
 
-        if (invoice.Status == InvoiceStatus.Cancelled)
+        if (preCheck.Status == InvoiceStatus.Cancelled)
             throw new BusinessException("ALREADY_CANCELLED", "Hóa đơn này đã bị hủy trước đó.");
 
-        invoice.Status = InvoiceStatus.Cancelled;
-        // Release the filtered unique charge index together with cancellation.
-        foreach (var item in invoice.Items) item.IsCancelled = true;
-        invoice.CancelledAtUtc = _dateTimeProvider.UtcNow;
-        invoice.CancellationReason = reason.Trim();
+        var trimmedReason = reason.Trim();
+        var executionStrategy = _dbContext.Database.CreateExecutionStrategy();
 
-        await CancelPackageRegistrationAsync(invoice, cancellationToken);
-        await ReleaseCancelledInvoiceReservationsAsync(invoice, cancelledByUserId, cancellationToken);
-
-        _dbContext.SystemAuditLogs.Add(new SystemAuditLog
+        await executionStrategy.ExecuteAsync(async () =>
         {
-            UserId = cancelledByUserId,
-            Action = "CANCEL_INVOICE",
-            EntityName = "Invoice",
-            EntityId = invoice.Id.ToString(),
-            Description = $"Hủy hóa đơn #{invoice.DisplayCode}. Lý do: {invoice.CancellationReason}",
-            CreatedAt = _dateTimeProvider.UtcNow
+            await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+            try
+            {
+                var cancelledAtUtc = _dateTimeProvider.UtcNow;
+
+                var updatedRows = await _dbContext.Invoices
+                    .Where(i => i.Id == invoiceId && i.Status == InvoiceStatus.Unpaid)
+                    .ExecuteUpdateAsync(setters => setters
+                        .SetProperty(i => i.Status, InvoiceStatus.Cancelled)
+                        .SetProperty(i => i.CancelledAtUtc, (DateTime?)cancelledAtUtc)
+                        .SetProperty(i => i.CancellationReason, (string?)trimmedReason),
+                        cancellationToken);
+
+                if (updatedRows != 1)
+                    throw new ConflictException("INVOICE_CANCEL_CONFLICT", "Hóa đơn vừa được thanh toán hoặc hủy bởi một yêu cầu khác. Vui lòng tải lại dữ liệu.");
+
+                await _dbContext.InvoiceItems
+                    .Where(ii => ii.InvoiceId == invoiceId && !ii.IsCancelled)
+                    .ExecuteUpdateAsync(setters => setters.SetProperty(ii => ii.IsCancelled, true), cancellationToken);
+
+                var invoice = await _dbContext.Invoices
+                    .Include(i => i.Patient)
+                    .Include(i => i.Items)
+                    .AsNoTracking()
+                    .FirstAsync(i => i.Id == invoiceId, cancellationToken);
+
+                await CancelPackageRegistrationAsync(invoice, cancellationToken);
+                await ReleaseCancelledInvoiceReservationsAsync(invoice, cancelledByUserId, cancellationToken);
+
+                _dbContext.SystemAuditLogs.Add(new SystemAuditLog
+                {
+                    UserId = cancelledByUserId,
+                    Action = "CANCEL_INVOICE",
+                    EntityName = "Invoice",
+                    EntityId = invoice.Id.ToString(),
+                    Description = $"Hủy hóa đơn #{invoice.DisplayCode}. Lý do: {trimmedReason}",
+                    CreatedAt = cancelledAtUtc
+                });
+
+                if (invoice.Patient.UserId.HasValue)
+                {
+                    var dedupeKey = $"inv_cancelled_{invoice.Id}";
+                    var notifExists = await _dbContext.Notifications
+                        .AnyAsync(n => n.DedupeKey == dedupeKey, cancellationToken);
+                    if (!notifExists)
+                    {
+                        _dbContext.Notifications.Add(new Notification
+                        {
+                            UserId = invoice.Patient.UserId.Value,
+                            Type = NotificationType.Invoice,
+                            Title = "Hóa đơn đã bị hủy",
+                            Message = $"Hóa đơn #{invoice.DisplayCode} đã bị hủy. Lý do: {trimmedReason}.",
+                            Route = "/patient/invoices",
+                            RelatedEntityType = "Invoice",
+                            RelatedEntityId = invoice.Id.ToString(),
+                            DedupeKey = dedupeKey,
+                            IsRead = false,
+                            CreatedAtUtc = cancelledAtUtc
+                        });
+                    }
+                }
+
+                await _dbContext.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+            }
+            catch (Exception ex) when (IsBillingContentionException(ex))
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                _dbContext.ChangeTracker.Clear();
+                throw new ConflictException("INVOICE_CANCEL_CONFLICT", "Hóa đơn vừa được xử lý bởi một yêu cầu khác. Vui lòng tải lại dữ liệu.");
+            }
+            catch
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                _dbContext.ChangeTracker.Clear();
+                throw;
+            }
         });
 
-        if (invoice.Patient.UserId.HasValue)
-        {
-            await _notificationService.CreateNotificationAsync(new CreateNotificationRequest
-            {
-                UserId = invoice.Patient.UserId.Value,
-                Type = NotificationType.Invoice,
-                Title = "Hóa đơn đã bị hủy",
-                Message = $"Hóa đơn #{invoice.DisplayCode} đã bị hủy. Lý do: {invoice.CancellationReason}.",
-                Route = "/patient/invoices",
-                RelatedEntityType = "Invoice",
-                RelatedEntityId = invoice.Id.ToString(),
-                DedupeKey = $"inv_cancelled_{invoice.Id}"
-            }, cancellationToken);
-        }
-
-        await _dbContext.SaveChangesAsync(cancellationToken);
-
-        return await GetInvoiceDetailAsync(invoice.Id, cancellationToken);
+        return await GetInvoiceDetailAsync(invoiceId, cancellationToken);
     }
 
     private async Task CancelPackageRegistrationAsync(Invoice invoice, CancellationToken cancellationToken)
@@ -76,5 +125,18 @@ public partial class BillingService
         registration.Status = HealthPackageRegistrationStatus.Cancelled;
         registration.CancellationReason = invoice.CancellationReason;
         registration.UpdatedAt = _dateTimeProvider.UtcNow;
+    }
+
+    private static bool IsBillingContentionException(Exception ex)
+    {
+        Exception? current = ex;
+        while (current != null)
+        {
+            if (current is DbUpdateConcurrencyException) return true;
+            if (current is SqlException sql && sql.Number is 1205 or 1222 or 3960 or 3961) return true;
+            if (current is SqliteException sqlite && sqlite.SqliteErrorCode is 5 or 6) return true;
+            current = current.InnerException;
+        }
+        return false;
     }
 }

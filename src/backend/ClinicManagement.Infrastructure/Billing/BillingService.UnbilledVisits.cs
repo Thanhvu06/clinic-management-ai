@@ -44,6 +44,8 @@ public partial class BillingService
             .Include(v => v.Patient)
             .Include(v => v.Department)
                 .ThenInclude(d => d!.Specialty)
+            .Include(v => v.Appointment)
+                .ThenInclude(a => a!.Specialty)
             .Include(v => v.AssignedDoctor)
             .Include(v => v.DiagnosticOrders)
                 .ThenInclude(o => o.Items)
@@ -59,15 +61,23 @@ public partial class BillingService
             .ToListAsync(cancellationToken);
 
         var visitIds = visits.Select(v => v.Id).ToList();
+        var appointmentIds = visits.Where(v => v.AppointmentId.HasValue).Select(v => v.AppointmentId!.Value).Distinct().ToList();
 
-        var billedItemKeys = await _dbContext.InvoiceItems
+        var billedItemRows = await _dbContext.InvoiceItems
             .Where(ii => !ii.IsCancelled && ii.Invoice.Status != InvoiceStatus.Cancelled)
-            .Where(ii => ii.Invoice.PatientVisitId.HasValue && visitIds.Contains(ii.Invoice.PatientVisitId.Value))
-            .Select(ii => new { VisitId = ii.Invoice.PatientVisitId!.Value, Key = $"{ii.ReferenceType}:{ii.ReferenceId}" })
+            .Where(ii => (ii.Invoice.PatientVisitId.HasValue && visitIds.Contains(ii.Invoice.PatientVisitId.Value)) ||
+                         (ii.Invoice.AppointmentId.HasValue && appointmentIds.Contains(ii.Invoice.AppointmentId.Value)))
+            .Select(ii => new { VisitId = ii.Invoice.PatientVisitId, AppointmentId = ii.Invoice.AppointmentId, Key = $"{ii.ReferenceType}:{ii.ReferenceId}" })
             .ToListAsync(cancellationToken);
 
-        var billedMap = billedItemKeys
-            .GroupBy(x => x.VisitId)
+        var billedByVisit = billedItemRows
+            .Where(x => x.VisitId.HasValue)
+            .GroupBy(x => x.VisitId!.Value)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Key).ToHashSet());
+
+        var billedByAppointment = billedItemRows
+            .Where(x => x.AppointmentId.HasValue)
+            .GroupBy(x => x.AppointmentId!.Value)
             .ToDictionary(g => g.Key, g => g.Select(x => x.Key).ToHashSet());
 
         var unpaidInvoices = await _dbContext.Invoices
@@ -100,16 +110,21 @@ public partial class BillingService
 
         foreach (var v in visits)
         {
-            billedMap.TryGetValue(v.Id, out var billedSet);
-            billedSet ??= new HashSet<string>();
+            var billedSet = new HashSet<string>();
+            if (billedByVisit.TryGetValue(v.Id, out var visitKeys))
+                billedSet.UnionWith(visitKeys);
+            if (v.AppointmentId.HasValue && billedByAppointment.TryGetValue(v.AppointmentId.Value, out var apptKeys))
+                billedSet.UnionWith(apptKeys);
 
             var unbilledCount = 0;
             var estTotal = 0m;
 
             // Check consultation fee
-            if (!billedSet.Contains($"Consultation:{v.Id}"))
+            var consultationBilled = billedSet.Contains($"Consultation:{v.Id}") ||
+                (v.AppointmentId.HasValue && billedSet.Contains($"Appointment:{v.AppointmentId.Value}"));
+            if (!consultationBilled)
             {
-                var fee = v.Department?.Specialty?.ConsultationFee ?? 0m;
+                var fee = v.Department?.Specialty?.ConsultationFee ?? v.Appointment?.Specialty?.ConsultationFee ?? 0m;
                 if (fee > 0)
                 {
                     unbilledCount++;

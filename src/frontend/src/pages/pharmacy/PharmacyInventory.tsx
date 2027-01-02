@@ -1,12 +1,16 @@
 import { getStockTransactionLabel } from '../../utils/stockTransactionLabels';
 import { formatPrescriptionReference } from '../../utils/prescriptionCode';
-import { formatDateTime } from '../../utils/formatters';
+import { formatDateOnly, formatDateTime } from '../../utils/formatters';
+import { getApiErrorMessage } from '../../utils/apiError';
 import React, { useState, useEffect } from 'react';
 import axiosClient from '../../api/axiosClient';
+import { pharmacyBatchApi } from '../../api/pharmacyBatchApi';
 import type { ActiveMedicineDto, ApiResponse } from '../../types';
+import type { MedicineBatch } from '../../types/pharmacyBatch';
 import { Button, Input, InputNumber, Modal, Segmented, Select } from 'antd';
 import { MedicineCard } from '../../components/medicines/MedicineCard';
 import { DataTable, EmptyState, InlineError, LoadingState, PageHeader, StatusBadge } from '../../components/common';
+import { DateField } from '../../components/common/DateField';
 import styles from './PharmacyInventory.module.css';
 import { Plus, Clock, User, RefreshCw, Search } from 'lucide-react';
 import { useDialog } from '../../contexts/DialogContext';
@@ -45,6 +49,11 @@ export const PharmacyInventory: React.FC = () => {
     const [selectedMedId, setSelectedMedId] = useState<number>(0);
     const [transType, setTransType] = useState<number>(2); // 2: StockIn, 4: Adjustment
     const [qty, setQty] = useState<number>(100);
+    const [batchNumber, setBatchNumber] = useState<string>('');
+    const [expiryDate, setExpiryDate] = useState<string>('');
+    const [selectedBatchId, setSelectedBatchId] = useState<number | undefined>(undefined);
+    const [validBatches, setValidBatches] = useState<MedicineBatch[]>([]);
+    const [batchesLoading, setBatchesLoading] = useState(false);
     const [reason, setReason] = useState<string>('');
 
     const fetchTransactions = async () => {
@@ -91,28 +100,71 @@ export const PharmacyInventory: React.FC = () => {
         fetchMedicines();
     }, [page]);
 
+    useEffect(() => {
+        if (!modalOpen || !selectedMedId) return;
+        const med = activeMedicines.find(m => m.id === selectedMedId);
+        let cancelled = false;
+        setBatchesLoading(true);
+        setSelectedBatchId(undefined);
+        pharmacyBatchApi.list({ status: 'valid', search: med?.code, page: 1, pageSize: 100 })
+            .then(res => {
+                if (cancelled) return;
+                const items = (res.data?.items ?? []).filter(b => b.medicineId === selectedMedId && b.quantityRemaining > 0);
+                setValidBatches(items);
+                if (items.length > 0) setSelectedBatchId(items[0].id);
+            })
+            .catch(() => { if (!cancelled) setValidBatches([]); })
+            .finally(() => { if (!cancelled) setBatchesLoading(false); });
+        return () => { cancelled = true; };
+    }, [modalOpen, selectedMedId, activeMedicines]);
+
+    const isDecrease = transType === 4 && Number(qty) < 0;
+
     const handleFormSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setFormError('');
+        const numericQty = Number(qty);
+        if (!numericQty) {
+            setFormError('Số lượng điều chỉnh phải khác 0.');
+            return;
+        }
+        if (isDecrease && !selectedBatchId) {
+            setFormError('Vui lòng chọn lô thuốc còn hạn cần giảm.');
+            return;
+        }
+        if (!isDecrease && (!batchNumber.trim() || !expiryDate)) {
+            setFormError('Nhập thêm thuốc bắt buộc phải có số lô và hạn dùng.');
+            return;
+        }
         setFormLoading(true);
 
         try {
-            const res = await axiosClient.post<any, ApiResponse<any>>('/pharmacy/inventory/adjust', {
+            const payload: Record<string, unknown> = {
                 medicineId: selectedMedId,
                 type: transType,
-                quantity: Number(qty),
+                quantity: numericQty,
                 reason: reason.trim()
-            });
+            };
+            if (isDecrease) {
+                payload.batchId = selectedBatchId;
+            } else {
+                payload.batchNumber = batchNumber.trim();
+                payload.expiryDate = expiryDate;
+            }
+
+            const res = await axiosClient.post<any, ApiResponse<any>>('/pharmacy/inventory/adjust', payload);
 
             if (res.success) {
                 showAlert('Cập nhật tồn kho dược phẩm thành công.', 'Thành công', 'success');
                 setModalOpen(false);
                 setReason('');
+                setBatchNumber('');
+                setExpiryDate('');
                 fetchTransactions();
                 fetchMedicines();
             }
-        } catch (error: any) {
-            setFormError(error?.message || 'Có lỗi xảy ra khi cập nhật tồn kho.');
+        } catch (error: unknown) {
+            setFormError(getApiErrorMessage(error, 'Có lỗi xảy ra khi cập nhật tồn kho.'));
         } finally {
             setFormLoading(false);
         }
@@ -156,16 +208,34 @@ export const PharmacyInventory: React.FC = () => {
                 ]} /></div>}
                 {!loading && filteredTransactions.length > 0 && totalItems > 15 && <div className={styles.pagination}><span className={styles.secondary}>Tổng số: {totalItems} giao dịch</span><div className={styles.pageControls}><Button disabled={page === 1} onClick={() => setPage(p => Math.max(1, p - 1))}>Trang trước</Button><span>Trang {page}</span><Button disabled={page * 15 >= totalItems} onClick={() => setPage(p => p + 1)}>Trang sau</Button></div></div>}
             </div>
-            <Modal open={modalOpen} onCancel={() => { if (!formLoading) setModalOpen(false); }} title="Nhập kho / điều chỉnh tồn kho" width={520} className={styles.stockModal} mask={{closable:false}} keyboard={false} closable={{disabled:formLoading}} footer={<><Button htmlType="button" disabled={formLoading} onClick={() => setModalOpen(false)}>Hủy</Button><Button type="primary" htmlType="submit" form="pharmacy-stock-adjustment" disabled={formLoading}>{formLoading ? 'Đang lưu...' : 'Xác nhận nhập kho'}</Button></>}>
+            <Modal open={modalOpen} onCancel={() => { if (!formLoading) setModalOpen(false); }} title="Nhập kho / điều chỉnh tồn kho" width={520} className={styles.stockModal} mask={{closable:false}} keyboard={false} closable={{disabled:formLoading}} footer={<><Button htmlType="button" disabled={formLoading} onClick={() => setModalOpen(false)}>Hủy</Button><Button type="primary" htmlType="submit" form="pharmacy-stock-adjustment" disabled={formLoading}>{formLoading ? 'Đang lưu...' : (isDecrease ? 'Xác nhận giảm tồn' : 'Xác nhận nhập kho')}</Button></>}>
                 <form id="pharmacy-stock-adjustment" onSubmit={handleFormSubmit} className={styles.stockForm}>
                     {formError && <InlineError title={formError} message="" />}
                     <div><label className={styles.fieldLabel}>Chọn mặt hàng thuốc (*)</label><Select className={styles.fullWidth} value={selectedMedId} onChange={value => setSelectedMedId(Number(value))} options={activeMedicines.map(m => ({value:m.id,label:`${m.name} (${m.code}) - Còn dùng được: ${m.usableStock}; Tổng tồn (gồm lô hết hạn): ${m.stockQuantity} ${m.unit}`}))} />
                         <input className={styles.validationInput} aria-hidden="true" tabIndex={-1} value={selectedMedId || ''} required onChange={e => setSelectedMedId(Number(e.target.value))} />
                     </div>
                     <div className={styles.formPair}>
-                        <div><label className={styles.fieldLabel}>Loại tác vụ (*)</label><Select className={styles.fullWidth} value={transType} onChange={value => setTransType(Number(value))} options={[{value:2,label:'Nhập thêm hàng'},{value:4,label:'Điều chỉnh sau kiểm kê'}]} /></div>
-                        <div><label className={styles.fieldLabel}>Số lượng nhập (*)</label><InputNumber type="number" min={1} className={styles.fullWidth} required value={qty} onChange={value => setQty(Number(value))} /></div>
+                        <div><label className={styles.fieldLabel}>Loại tác vụ (*)</label><Select className={styles.fullWidth} value={transType} onChange={value => { const next = Number(value); setTransType(next); if (next === 2 && qty < 1) setQty(1); }} options={[{value:2,label:'Nhập thêm hàng'},{value:4,label:'Điều chỉnh sau kiểm kê'}]} /></div>
+                        <div><label className={styles.fieldLabel}>{transType === 2 ? 'Số lượng nhập (*)' : 'Số lượng điều chỉnh (+/-) (*)'}</label><InputNumber type="number" min={transType === 2 ? 1 : -100000} max={100000} className={styles.fullWidth} required value={qty} onChange={value => setQty(Number(value))} /></div>
                     </div>
+                    {isDecrease ? (
+                        <div>
+                            <label className={styles.fieldLabel}>Chọn lô thuốc còn hạn cần giảm (*)</label>
+                            <Select
+                                className={styles.fullWidth}
+                                value={selectedBatchId}
+                                disabled={batchesLoading}
+                                placeholder={batchesLoading ? 'Đang tải danh sách lô...' : 'Chọn lô còn hạn'}
+                                onChange={value => setSelectedBatchId(Number(value))}
+                                options={validBatches.map(b => ({ value: b.id, label: `Lô ${b.batchNumber} — HSD ${formatDateOnly(b.expiryDate)} (còn ${b.quantityRemaining} ${b.unit})` }))}
+                            />
+                        </div>
+                    ) : (
+                        <div className={styles.formPair}>
+                            <div><label className={styles.fieldLabel}>Số lô (*)</label><Input maxLength={50} required value={batchNumber} onChange={e => setBatchNumber(e.target.value)} placeholder="VD: LOT-2027-01" /></div>
+                            <div><label className={styles.fieldLabel}>Hạn sử dụng (*)</label><DateField aria-label="Hạn sử dụng" required value={expiryDate} onChange={setExpiryDate} /></div>
+                        </div>
+                    )}
                     <div><label className={styles.fieldLabel}>Lý do / nhà cung cấp / mã phiếu nhập</label><Input.TextArea rows={3} value={reason} onChange={e => setReason(e.target.value)} placeholder="VD: Nhập 50 hộp từ Dược Hậu Giang theo hóa đơn HD-9821..." /></div>
                 </form>
             </Modal>
