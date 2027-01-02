@@ -31,6 +31,7 @@ public partial class AiSpecialtyService
 
     public async Task<AiChatResponseDto> ChatAsync(AiChatRequestDto request, CancellationToken cancellationToken = default)
     {
+        _knowledgeAttempted = false;
         _followUpAnswered = null;
         (_chatBooking, _chatBookingPaused, _chatBookingOpened) = (null, null, null);
         _emergencyWatch = false;
@@ -47,6 +48,7 @@ public partial class AiSpecialtyService
             request.Message = original;
         }
         response = await ApplySelfHarmSafetyNetAsync(request, response, cancellationToken);
+        response = await RecoverProcessQuestionAsync(request, response, cancellationToken);
         if (response.DialogueOutcome == "UnclearInput") await ApplyOutOfScopeAsync(response, original ?? "", cancellationToken);
         FinishChatBookingTurn(response);
         AppendOpenWizardReminder(request, response);

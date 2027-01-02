@@ -26,6 +26,7 @@ public partial class AiSpecialtyService
         if (await ResolveMedicinePriceAsync(request, message, version, ct) is { } medicinePrice) return medicinePrice;
         if (await ResolveOutsidePriceAsync(request, message, version, ct) is { } outsidePrice) return outsidePrice;
         if (_knowledgeAnswerer is null || !NoShowPolicyAnswer.IsBookingPolicyQuestion(message)) return null;
+        _knowledgeAttempted = true;
         var answer = await _knowledgeAnswerer.AnswerAsync(message, ct);
         if (answer is null || AiProviderOutputGuard.Inspect(AiActorRole.Patient, answer.Text) is not null) return null;
         var response = await BookingPolicyResponseAsync(request, answer.Text, answer.Sources, version, ct);

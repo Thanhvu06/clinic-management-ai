@@ -12,7 +12,7 @@ public partial class AiSpecialtyService
 
     private async Task<AiSafetyGuardResult> InspectPatientSafetyAsync(string message, CancellationToken ct)
     {
-        var safety = await _safetyGuard.InspectPatientAsync(message, ct);
+        var safety = PatientDangerSigns.Check(message, await _safetyGuard.InspectPatientAsync(message, ct));
         // A plain "tôi bị đau đầu" scores 0.67, only 0.035 above the watch floor, so a small change to the example
         // index would drop its 115 line. A severity word ("dữ dội", "đột ngột") alone does not escalate a headache
         // either, so every headache kept out of EMERGENCY keeps the line without the score.

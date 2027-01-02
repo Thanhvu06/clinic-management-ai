@@ -10,7 +10,7 @@ using Microsoft.Extensions.Options;
 
 namespace ClinicManagement.AI.RagEval;
 
-internal static class RecallExperiment
+internal static partial class RecallExperiment
 {
     private const string Digest = "9D2F70ED0B9F5B66E4A653AABF03DA02770B66222DB56A36118C308DB47727BD";
     private sealed record Item(string Question, string? DocId, string? ExpectedDocId, string? Split, string? Type);
@@ -35,6 +35,7 @@ internal static class RecallExperiment
 
     public static async Task RunAsync(string[] args)
     {
+        if (args is ["route", .. var route]) { await RouteAsync(route); return; }
         if (args is ["sample" or "sample-v4", var input, var output])
         {
             await SampleAsync(input, output, args[0] == "sample-v4");
