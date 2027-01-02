@@ -15,7 +15,7 @@ public partial class AiSpecialtyService
     private async Task<AiChatResponseDto?> ResolveSymptomLocationAsync(
         AiChatRequestDto request, string message, int version, CancellationToken ct)
     {
-        if (NoShowPolicyAnswer.IsLockQuestion(message)) return null;
+        if (NoShowPolicyAnswer.IsLockQuestion(message) || Knowledge.VisitPreparationQuestionPolicy.IsVisitPreparationQuestion(message)) return null;
         var text = AiTextNormalizer.NormalizeForComparison(message);
         if (!SymptomLocationQuestion.IsMatch(text) || !SymptomSpecialtyRules.HasSymptom(message))
         {

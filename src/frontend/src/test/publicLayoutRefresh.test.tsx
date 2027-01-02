@@ -57,7 +57,7 @@ describe('Giờ trống sớm nhất ở trang chuyên khoa', () => {
     it('offers the three earliest future times of the department and opens booking with that slot', async () => {
         specialtyPage();
         const card = await screen.findByRole('region', { name: 'Giờ trống sớm nhất' });
-        await within(card).findByRole('list');
+        await within(card).findByRole('link', { name: /08:00 · Thứ Hai, 26\/10/ });
         const links = within(card).getAllByRole('listitem').map(item => within(item).getByRole('link'));
         expect(links.map(link => link.getAttribute('href'))).toEqual([
             '/patient/book?specialtyId=9&doctorId=7&date=2026-10-26&slotId=70',

@@ -38,9 +38,15 @@ internal static class CascadeMedicationPolicy
         return IsUseQuestion(text);
     }
 
+    private static readonly Regex EatingDrinking = new(
+        @"\ban uong\b",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
     internal static bool IsUseQuestion(string question)
     {
         var text = KnowledgeText.Normalize(question);
+        if (!Medicine.IsMatch(text))
+            text = EatingDrinking.Replace(text, " ");
         return AiMedicalScopeGuard.IsPrescriptionRequest(question) || Usage.IsMatch(text) ||
             Medicine.IsMatch(text) && Action.IsMatch(text);
     }
