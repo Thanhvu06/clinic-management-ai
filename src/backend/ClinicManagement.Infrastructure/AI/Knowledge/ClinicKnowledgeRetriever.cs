@@ -93,6 +93,7 @@ public sealed class ClinicKnowledgeRetriever(MarkdownKnowledgeCatalog catalog, O
         var vectors = Volatile.Read(ref _embeddings);
         var pending = mode is not (RetrievalMode.Legacy or RetrievalMode.Cascade) && options.Value.IsEnabled && vectors is not null
             ? ollama.EmbedAsync([maskedQuestion], ct) : null;
+        var medication = CascadeMedicationPolicy.IsUseQuestion(maskedQuestion);
         var lexical = _bm25.Search(maskedQuestion);
         var min = Math.Clamp(options.Value.MinScore, 0, 1);
         var minCoverage = Math.Clamp(options.Value.MinQueryCoverage, 0, 1);
@@ -108,8 +109,7 @@ public sealed class ClinicKnowledgeRetriever(MarkdownKnowledgeCatalog catalog, O
         }
         async Task<KnowledgeRetrieval> OnLegacyMissAsync(KnowledgeRetrieval miss)
         {
-            if (mode != RetrievalMode.Cascade || !options.Value.IsEnabled || vectors is null ||
-                CascadeMedicationPolicy.IsUseQuestion(maskedQuestion))
+            if (mode != RetrievalMode.Cascade || !options.Value.IsEnabled || vectors is null || medication)
                 return miss;
 
             pending ??= ollama.EmbedAsync([maskedQuestion], ct);
@@ -151,6 +151,11 @@ public sealed class ClinicKnowledgeRetriever(MarkdownKnowledgeCatalog catalog, O
             }
         }
         if (fallbackCosine.HasValue && !hybridUsed) return new([], called);
+        if (medication && CascadeMedicationPolicy.RestrictLexicalSources(maskedQuestion))
+        {
+            if (ranked[0].Chunk.Source.DocId != "prescriptions") return new([], called, hybridUsed);
+            ranked = ranked.Where(hit => hit.Chunk.Source.DocId == "prescriptions").ToArray();
+        }
         return new(ranked.Take(Math.Clamp(options.Value.TopK, 1, 10)).ToArray(), called, hybridUsed);
     }
 
@@ -186,7 +191,8 @@ public sealed class ClinicKnowledgeRetriever(MarkdownKnowledgeCatalog catalog, O
 
     public async Task<KnowledgeRetrieval> RetrieveSemanticAsync(string question, CancellationToken ct = default)
     {
-        if (!options.Value.IsEnabled || !ClinicKnowledgeGatePolicy.CanUseSemanticFallback(question)) return new([]);
+        if (!options.Value.IsEnabled || CascadeMedicationPolicy.IsUseQuestion(question) ||
+            !ClinicKnowledgeGatePolicy.CanUseSemanticFallback(question)) return new([]);
         var vectors = Volatile.Read(ref _embeddings);
         if (vectors is null) return new([]);
         var masked = KnowledgePrivacyMask.Mask(ClinicQuestionNormalizer.Expand(question));

@@ -39,7 +39,8 @@ public sealed class ClinicKnowledgeAnswerer(IClinicKnowledgeRetriever retriever,
         var masked = KnowledgePrivacyMask.Mask(expanded);
         if (string.IsNullOrWhiteSpace(masked)) return null;
         var retrieval = await retriever.RetrieveAsync(masked, ct);
-        if (retrieval.Hits.Count == 0 && retriever is IClinicSemanticKnowledgeRetriever semantic)
+        if (retrieval.Hits.Count == 0 && retriever is IClinicSemanticKnowledgeRetriever semantic &&
+            !CascadeMedicationPolicy.IsUseQuestion(masked))
             retrieval = await semantic.RetrieveSemanticAsync(masked, ct);
         return await AnswerRetrievedAsync(masked, retrieval, ct);
     }

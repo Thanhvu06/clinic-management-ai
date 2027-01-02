@@ -22,6 +22,19 @@ internal static class CascadeMedicationPolicy
         @"truoc an|sau an|mo nap|tu lanh|giu lanh|lam lanh|nhiet do|nho mat|xit|boi|tiem|su dung|chia nho|tam dung)\b",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
+    // Lexical matches can also describe preparation (water intake, a list of current medicines).
+    // Remove those noun phrases before checking for a separate instruction to take or change a drug.
+    internal static bool RestrictLexicalSources(string question)
+    {
+        var text = KnowledgeText.Normalize(question);
+        text = Regex.Replace(text, @"\b(?:nhan vien|du lieu|dung may (?:tinh|chung|cong cong)|so tiem chung|toan bo)\b", " ");
+        if (!Medicine.IsMatch(text))
+            text = Regex.Replace(text, @"\b(?:cach )?uong (?:bao nhieu )?(?:nuoc|sua)\b", " ");
+        if (Regex.IsMatch(text, @"\b(?:kham|xet nghiem|chuan bi|danh sach)\b"))
+            text = Regex.Replace(text, @"\b(?:thuoc dang (?:dung|uong)|dang dung thuoc)\b", "thuoc");
+        return IsUseQuestion(text);
+    }
+
     internal static bool IsUseQuestion(string question)
     {
         var text = KnowledgeText.Normalize(question);

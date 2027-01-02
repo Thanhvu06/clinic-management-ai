@@ -30,12 +30,19 @@ public partial class AiSpecialtyService
             (!classification.IsClear || ClinicKnowledgeGatePolicy.IsInformationQuestion(expanded)) &&
             (intent != AiChatIntentTypes.StartBooking || ClinicKnowledgeGatePolicy.IsProcedureQuestion(expanded));
         var earlyGuidance = KnowledgeQuestionPolicy.IsEarlyGuidance(message, classification);
-        if (_knowledgeAnswerer is null || early != earlyGuidance || !legacy && !recover)
+        if (_knowledgeAttempted || _knowledgeAnswerer is null || early != earlyGuidance || !legacy && !recover)
             return null;
+        _knowledgeAttempted = legacy || recover && _knowledgeAnswerer is IClinicSemanticKnowledgeAnswerer;
         var answer = recover && _knowledgeAnswerer is IClinicSemanticKnowledgeAnswerer semantic
             ? await semantic.AnswerThroughIntentGateAsync(expanded, ct)
             : legacy ? await _knowledgeAnswerer.AnswerAsync(KnowledgeQuestionPolicy.WithPolicyWording(message), ct) : null;
         if (answer is null) return null;
+        return await KnowledgeResponseAsync(request, message, answer, version, ct);
+    }
+
+    private async Task<AiChatResponseDto> KnowledgeResponseAsync(AiChatRequestDto request, string message,
+        KnowledgeAnswer answer, int version, CancellationToken ct)
+    {
         if (NoShowPolicyAnswer.Contradicts(answer.Text, NoShowRule, message))
             answer = new KnowledgeAnswer(NoShowPolicyAnswer.Compose(message, NoShowRule), [NoShowPolicyAnswer.Source], false, answer.ProviderWasCalled);
         var block = AiProviderOutputGuard.Inspect(AiActorRole.Patient, answer.Text);
