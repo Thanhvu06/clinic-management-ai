@@ -14,10 +14,73 @@ import styles from './PharmacyBatches.module.css';
 
 const statusLabels = { Valid: 'Còn hạn', Expiring: 'Sắp hết hạn', Expired: 'Đã hết hạn', Disposed: 'Đã hủy' };
 const badgeStatus = { Valid: 'completed', Expiring: 'pending', Expired: 'cancelled', Disposed: 'cancelled' };
+const getBatchStatusBadge = (batch: MedicineBatch) => {
+    if (batch.status === 'Disposed') return { status: badgeStatus.Disposed, label: statusLabels.Disposed };
+    if (batch.quantityRemaining <= 0) return { status: 'default', label: 'Đã hết' };
+    return { status: badgeStatus[batch.status], label: statusLabels[batch.status] };
+};
 const vietnamToday = () => {
     const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
     const part = (type: string) => parts.find(value => value.type === type)?.value;
     return `${part('year')}-${part('month')}-${part('day')}`;
+};
+
+interface CreateBatchFormProps {
+    medicines: ActiveMedicineDto[];
+    creating: boolean;
+    createError: string;
+    onClearError: () => void;
+    onSubmit: (values: CreateMedicineBatch) => Promise<void>;
+    onCancel: () => void;
+}
+
+const CreateBatchForm = ({ medicines, creating, createError, onClearError, onSubmit, onCancel }: CreateBatchFormProps) => {
+    const [form] = Form.useForm<CreateMedicineBatch>();
+    return (
+        <Form form={form} layout="vertical" onFinish={onSubmit} onValuesChange={onClearError}>
+            {createError && <InlineError message={createError} onRetry={() => form.submit()} />}
+            <Form.Item name="medicineId" label="Thuốc" rules={[{ required: true, message: 'Vui lòng chọn thuốc.' }]}>
+                <Select showSearch optionFilterProp="label" placeholder="Chọn thuốc" options={medicines.map(medicine => ({ value: medicine.id, label: `${medicine.code} – ${medicine.name}` }))} />
+            </Form.Item>
+            <Form.Item name="batchNumber" label="Số lô" rules={[{ required: true, whitespace: true, message: 'Vui lòng nhập số lô.' }, { max: 50, message: 'Số lô tối đa 50 ký tự.' }]}>
+                <Input maxLength={50} />
+            </Form.Item>
+            <Form.Item name="expiryDate" label="Hạn dùng" rules={[{ required: true, message: 'Vui lòng chọn hạn dùng.' }, {
+                validator: (_, value: string) => !value || value > vietnamToday() ? Promise.resolve() : Promise.reject(new Error('Hạn dùng phải sau ngày hôm nay.'))
+            }]}><DateField /></Form.Item>
+            <Form.Item name="quantity" label="Số lượng" rules={[{ required: true, message: 'Vui lòng nhập số lượng.' }, { type: 'integer', min: 1, max: 2147483647, message: 'Số lượng phải là số nguyên lớn hơn 0.' }]}>
+                <InputNumber precision={0} className={styles.control} />
+            </Form.Item>
+            <Form.Item name="unitCost" label="Giá nhập (tùy chọn)" rules={[{ type: 'number', min: 0, message: 'Giá nhập không được âm.' }]}>
+                <InputNumber min={0} precision={2} className={styles.control} />
+            </Form.Item>
+            <div className={styles.actions}><Button disabled={creating} onClick={onCancel}>Đóng</Button>
+                <Button type="primary" htmlType="submit" disabled={creating}>{creating ? 'Đang nhập lô...' : 'Nhập lô'}</Button></div>
+        </Form>
+    );
+};
+
+interface DisposeBatchFormProps {
+    disposing: boolean;
+    disposeError: string;
+    onClearError: () => void;
+    onSubmit: (values: { reason: string }) => Promise<void>;
+    onCancel: () => void;
+}
+
+const DisposeBatchForm = ({ disposing, disposeError, onClearError, onSubmit, onCancel }: DisposeBatchFormProps) => {
+    const [form] = Form.useForm<{ reason: string }>();
+    return (
+        <Form form={form} layout="vertical" onFinish={onSubmit} onValuesChange={onClearError}>
+            <Alert type="warning" title="Số lượng còn lại của lô sẽ được trừ khỏi tổng tồn kho." className={styles.warning} />
+            {disposeError && <InlineError message={disposeError} onRetry={() => form.submit()} />}
+            <Form.Item name="reason" label="Lý do hủy lô" rules={[{ required: true, whitespace: true, message: 'Vui lòng nhập lý do hủy lô.' }, {
+                validator: (_, value: string) => !value || value.trim().length >= 5 ? Promise.resolve() : Promise.reject(new Error('Lý do hủy lô phải có ít nhất 5 ký tự.'))
+            }, { max: 500, message: 'Lý do tối đa 500 ký tự.' }]}><Input.TextArea rows={3} maxLength={500} /></Form.Item>
+            <div className={styles.actions}><Button disabled={disposing} onClick={onCancel}>Đóng</Button>
+                <Button type="primary" danger htmlType="submit" disabled={disposing}>{disposing ? 'Đang hủy lô...' : 'Xác nhận hủy lô'}</Button></div>
+        </Form>
+    );
 };
 
 export const PharmacyBatches = () => {
@@ -39,8 +102,6 @@ export const PharmacyBatches = () => {
     const [disposedBatch, setDisposedBatch] = useState<MedicineBatch | null>(null);
     const [disposing, setDisposing] = useState(false);
     const [disposeError, setDisposeError] = useState('');
-    const [createForm] = Form.useForm<CreateMedicineBatch>();
-    const [disposeForm] = Form.useForm<{ reason: string }>();
 
     useEffect(() => {
         let active = true;
@@ -110,9 +171,12 @@ export const PharmacyBatches = () => {
         { header: 'Hạn dùng', accessor: batch => formatDateOnly(batch.expiryDate) },
         { header: 'Còn lại', accessor: batch => `${batch.quantityRemaining} ${batch.unit}` },
         { header: 'Thời hạn', accessor: batch => batch.daysToExpiry < 0 ? 'Đã hết hạn' : `Còn ${batch.daysToExpiry} ngày` },
-        { header: 'Trạng thái', accessor: batch => <StatusBadge status={badgeStatus[batch.status]} label={statusLabels[batch.status]} /> },
+        { header: 'Trạng thái', accessor: batch => {
+            const badge = getBatchStatusBadge(batch);
+            return <StatusBadge status={badge.status} label={badge.label} />;
+        } },
         { header: 'Thao tác', accessor: batch => batch.status === 'Expired' ? <Button danger onClick={() => {
-            disposeForm.resetFields(); setDisposeError(''); setDisposedBatch(batch);
+            setDisposeError(''); setDisposedBatch(batch);
         }}>Hủy lô</Button> : null }
     ];
 
@@ -120,7 +184,7 @@ export const PharmacyBatches = () => {
         <PageHeader title="Lô thuốc & hạn dùng" actions={<>
             <Button icon={<RefreshCw size={16} />} disabled={loading} onClick={() => setReload(value => value + 1)}>{loading ? 'Đang tải...' : 'Làm mới'}</Button>
             <Button type="primary" icon={<Plus size={16} />} onClick={() => {
-                createForm.resetFields(); setCreateError(''); setCreateOpen(true); void loadMedicines();
+                setCreateError(''); setCreateOpen(true); void loadMedicines();
             }}>Nhập lô mới</Button>
         </>} />
         {notice && <Alert type="success" title={notice} closable onClose={() => setNotice('')} />}
@@ -141,38 +205,25 @@ export const PharmacyBatches = () => {
             {medicinesLoading ? <LoadingState message="Đang tải danh sách thuốc..." />
                 : medicinesError ? <InlineError message={medicinesError} onRetry={() => void loadMedicines()} />
                     : medicines.length === 0 ? <EmptyState title="Chưa có thuốc để nhập lô." />
-                        : <Form form={createForm} layout="vertical" onFinish={create} onValuesChange={() => setCreateError('')}>
-                            {createError && <InlineError message={createError} onRetry={() => createForm.submit()} />}
-                            <Form.Item name="medicineId" label="Thuốc" rules={[{ required: true, message: 'Vui lòng chọn thuốc.' }]}>
-                                <Select showSearch optionFilterProp="label" placeholder="Chọn thuốc" options={medicines.map(medicine => ({ value: medicine.id, label: `${medicine.code} – ${medicine.name}` }))} />
-                            </Form.Item>
-                            <Form.Item name="batchNumber" label="Số lô" rules={[{ required: true, whitespace: true, message: 'Vui lòng nhập số lô.' }, { max: 50, message: 'Số lô tối đa 50 ký tự.' }]}>
-                                <Input maxLength={50} />
-                            </Form.Item>
-                            <Form.Item name="expiryDate" label="Hạn dùng" rules={[{ required: true, message: 'Vui lòng chọn hạn dùng.' }, {
-                                validator: (_, value: string) => !value || value > vietnamToday() ? Promise.resolve() : Promise.reject(new Error('Hạn dùng phải sau ngày hôm nay.'))
-                            }]}><DateField /></Form.Item>
-                            <Form.Item name="quantity" label="Số lượng" rules={[{ required: true, message: 'Vui lòng nhập số lượng.' }, { type: 'integer', min: 1, max: 2147483647, message: 'Số lượng phải là số nguyên lớn hơn 0.' }]}>
-                                <InputNumber precision={0} className={styles.control} />
-                            </Form.Item>
-                            <Form.Item name="unitCost" label="Giá nhập (tùy chọn)" rules={[{ type: 'number', min: 0, message: 'Giá nhập không được âm.' }]}>
-                                <InputNumber min={0} precision={2} className={styles.control} />
-                            </Form.Item>
-                            <div className={styles.actions}><Button disabled={creating} onClick={() => setCreateOpen(false)}>Đóng</Button>
-                                <Button type="primary" htmlType="submit" disabled={creating}>{creating ? 'Đang nhập lô...' : 'Nhập lô'}</Button></div>
-                        </Form>}
+                        : <CreateBatchForm
+                            medicines={medicines}
+                            creating={creating}
+                            createError={createError}
+                            onClearError={() => setCreateError('')}
+                            onSubmit={create}
+                            onCancel={() => setCreateOpen(false)}
+                        />}
         </Modal>
 
         <Modal title={`Hủy lô ${disposedBatch?.batchNumber ?? ''}`} open={Boolean(disposedBatch)} footer={null} destroyOnHidden onCancel={() => { if (!disposing) setDisposedBatch(null); }}>
-            <Form form={disposeForm} layout="vertical" onFinish={dispose} onValuesChange={() => setDisposeError('')}>
-                <Alert type="warning" title="Số lượng còn lại của lô sẽ được trừ khỏi tổng tồn kho." className={styles.warning} />
-                {disposeError && <InlineError message={disposeError} onRetry={() => disposeForm.submit()} />}
-                <Form.Item name="reason" label="Lý do hủy lô" rules={[{ required: true, whitespace: true, message: 'Vui lòng nhập lý do hủy lô.' }, {
-                    validator: (_, value: string) => !value || value.trim().length >= 5 ? Promise.resolve() : Promise.reject(new Error('Lý do hủy lô phải có ít nhất 5 ký tự.'))
-                }, { max: 500, message: 'Lý do tối đa 500 ký tự.' }]}><Input.TextArea rows={3} maxLength={500} /></Form.Item>
-                <div className={styles.actions}><Button disabled={disposing} onClick={() => setDisposedBatch(null)}>Đóng</Button>
-                    <Button type="primary" danger htmlType="submit" disabled={disposing}>{disposing ? 'Đang hủy lô...' : 'Xác nhận hủy lô'}</Button></div>
-            </Form>
+            {disposedBatch && <DisposeBatchForm
+                key={disposedBatch.id}
+                disposing={disposing}
+                disposeError={disposeError}
+                onClearError={() => setDisposeError('')}
+                onSubmit={dispose}
+                onCancel={() => setDisposedBatch(null)}
+            />}
         </Modal>
     </div>;
 };

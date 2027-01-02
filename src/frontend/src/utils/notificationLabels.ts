@@ -23,3 +23,24 @@ const definition = (type: NotificationType) => definitions[type] ?? definitions[
 export const notificationTypeLabel = (type: NotificationType) => definition(type).label;
 export const notificationTypeIcon = (type: NotificationType): LucideIcon => definition(type).icon;
 export const notificationTypeTone = (type: NotificationType) => definition(type).tone;
+
+export const formatNotificationMessage = (
+    title: string | null | undefined,
+    message: string | null | undefined
+): string | null => {
+    const cleanTitle = (title ?? '').trim();
+    let rest = (message ?? '').trim();
+    if (!rest) return null;
+    if (!cleanTitle) return rest;
+
+    const lowerTitle = cleanTitle.toLocaleLowerCase('vi-VN');
+    while (rest.toLocaleLowerCase('vi-VN').startsWith(lowerTitle)) {
+        const after = rest.slice(cleanTitle.length);
+        if (after.trim() === '') return null;
+        const sep = /^\s*(?:[:·•\-–—])\s*/.exec(after);
+        if (!sep) break;
+        rest = after.slice(sep[0].length).trim();
+        if (!rest) return null;
+    }
+    return rest.toLocaleLowerCase('vi-VN') === lowerTitle ? null : rest;
+};

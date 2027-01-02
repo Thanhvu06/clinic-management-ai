@@ -284,8 +284,82 @@
         padding: var(--cc-space-md);
     }
 
-    .infoGrid {
+    .infoGrid,
+    .paymentGrid {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    .spacing1.spacing1 {
+        grid-column: auto;
+    }
+
+    .tableScroll {
+        overflow-x: visible;
+    }
+
+    .tableScroll > .itemsTable {
+        min-width: 0;
+        width: 100%;
+        display: block;
+    }
+
+    .itemsTable thead {
+        display: none;
+    }
+
+    .itemsTable tbody {
+        display: flex;
+        flex-direction: column;
+        gap: var(--cc-space-sm);
+    }
+
+    .itemsTable tr {
+        display: block;
+        border: 1px solid var(--cc-color-border);
+        border-radius: var(--cc-radius-md);
+        padding: var(--cc-space-sm);
+        background: var(--cc-color-bg-subtle);
+    }
+
+    .itemsTable td[data-label] {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: var(--cc-space-sm);
+        padding: var(--cc-space-xxs) 0;
+        border-bottom: 1px solid var(--cc-color-border-light);
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .itemsTable td[data-label]:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+
+    .itemsTable td[data-label]::before {
+        content: attr(data-label);
+        font-weight: 600;
+        color: var(--cc-color-text-secondary);
+        text-align: left;
+        flex-shrink: 0;
+    }
+
+    .itemDescription {
+        text-align: right;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .tableCell1.tableCell1,
+    .tableCell2.tableCell2,
+    .tableCell3.tableCell3 {
+        text-align: right;
+    }
+
+    .itemsTable td.tableCell4 {
+        display: block;
+        border-bottom: none;
     }
 }
 

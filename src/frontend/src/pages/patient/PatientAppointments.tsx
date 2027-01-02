@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import { useDialog } from "../../contexts/DialogContext";
 import { PatientPageShell } from '../../components/public/PatientPageShell';
-import { getNextWorkingDateString } from "../../utils/doctorNameHelper";
 import styles from './PatientAppointments.module.css';
 import { AppointmentStatusBadge } from '../../components/common/AppointmentStatusBadge';
 import { EmptyState } from '../../components/common/EmptyState';
@@ -69,6 +68,7 @@ export const PatientAppointments: React.FC = () => {
         selectedSlotId: number | null;
         reason: string;
         loadingSlots: boolean;
+        dateManuallySelected: boolean;
         inlineError: string;
     }>({
         isOpen: false,
@@ -78,6 +78,7 @@ export const PatientAppointments: React.FC = () => {
         selectedSlotId: null,
         reason: "",
         loadingSlots: false,
+        dateManuallySelected: false,
         inlineError: ""
     });
     const [rescheduling, setRescheduling] = useState(false);
@@ -191,15 +192,20 @@ export const PatientAppointments: React.FC = () => {
         }
     };
 
+    const addDaysIso = (iso: string, days: number): string => {
+        const [year, month, day] = iso.slice(0, 10).split('-').map(Number);
+        const date = new Date(Date.UTC(year, month - 1, day + days));
+        return date.toISOString().slice(0, 10);
+    };
+
     const loadSlotsForDate = async (doctorId: number, dateStr: string, specialtyId?: number, currentSlotId?: number) => {
         const requestId = ++slotsRequest.current;
-        setRescheduleModal(p => ({ ...p, loadingSlots: true, inlineError: "", availableSlots: [], selectedSlotId: null }));
+        setRescheduleModal(p => ({ ...p, loadingSlots: true, dateManuallySelected: true, inlineError: "", availableSlots: [], selectedSlotId: null }));
         try {
             const specParam = specialtyId ? `&specialtyId=${specialtyId}` : "";
             const res = await axiosClient.get<any, ApiResponse<any[]>>(`/doctors/${doctorId}/available-slots?fromDate=${dateStr}&toDate=${dateStr}${specParam}`);
             if (requestId !== slotsRequest.current) return;
             if (res.success && res.data) {
-                // Filter out current appointment's slot
                 const slots = res.data.filter((s: any) => s.slotId !== currentSlotId);
                 setRescheduleModal(p => ({ ...p, availableSlots: slots, loadingSlots: false }));
             } else {
@@ -211,31 +217,64 @@ export const PatientAppointments: React.FC = () => {
         }
     };
 
-    const handleRescheduleOpen = (app: Appointment) => {
-        const dateStr = getNextWorkingDateString(new Date());
+    const loadNearestAvailableSlots = async (doctorId: number, specialtyId?: number, currentSlotId?: number) => {
+        const requestId = ++slotsRequest.current;
+        const fromDate = tomorrowStr;
+        const toDate = addDaysIso(fromDate, 31);
+        setRescheduleModal(p => ({ ...p, loadingSlots: true, dateManuallySelected: false, inlineError: "", targetDate: "", availableSlots: [], selectedSlotId: null }));
+        try {
+            const specParam = specialtyId ? `&specialtyId=${specialtyId}` : "";
+            const res = await axiosClient.get<any, ApiResponse<any[]>>(`/doctors/${doctorId}/available-slots?fromDate=${fromDate}&toDate=${toDate}${specParam}`);
+            if (requestId !== slotsRequest.current) return;
+            if (res.success && Array.isArray(res.data)) {
+                const candidates = res.data
+                    .filter((s: any) => s.slotId !== currentSlotId)
+                    .sort((a: any, b: any) => String(a.slotDate ?? '').slice(0, 10).localeCompare(String(b.slotDate ?? '').slice(0, 10)) || String(a.startTime ?? '').localeCompare(String(b.startTime ?? '')));
+                const nearestDate = candidates.find((s: any) => typeof s.slotDate === 'string' && s.slotDate.length >= 10)?.slotDate.slice(0, 10) ?? "";
+                const daySlots = nearestDate
+                    ? candidates.filter((s: any) => String(s.slotDate ?? '').slice(0, 10) === nearestDate)
+                    : candidates;
+                setRescheduleModal(p => ({
+                    ...p,
+                    targetDate: nearestDate,
+                    availableSlots: daySlots,
+                    loadingSlots: false,
+                    dateManuallySelected: false,
+                    inlineError: ""
+                }));
+            } else {
+                setRescheduleModal(p => ({ ...p, targetDate: "", availableSlots: [], loadingSlots: false, dateManuallySelected: false }));
+            }
+        } catch (err: any) {
+            if (requestId !== slotsRequest.current) return;
+            setRescheduleModal(p => ({ ...p, loadingSlots: false, dateManuallySelected: false, inlineError: err?.message || "Không thể tải danh sách ca khám khả dụng." }));
+        }
+    };
 
+    const handleRescheduleOpen = (app: Appointment) => {
         setRescheduleModal({
             isOpen: true,
             app,
-            targetDate: dateStr,
+            targetDate: "",
             availableSlots: [],
             selectedSlotId: null,
             reason: "",
-            loadingSlots: false,
+            loadingSlots: true,
+            dateManuallySelected: false,
             inlineError: ""
         });
 
-        loadSlotsForDate(app.doctorId, dateStr, app.specialtyId, app.appointmentSlotId);
+        void loadNearestAvailableSlots(app.doctorId, app.specialtyId, app.appointmentSlotId);
     };
 
     const handleTargetDateChange = (newDate: string) => {
         ++slotsRequest.current;
         if (!newDate || newDate < tomorrowStr) {
-            setRescheduleModal(p => ({ ...p, targetDate: newDate, availableSlots: [], selectedSlotId: null, loadingSlots: false, inlineError: "Vui lòng chọn ngày từ ngày mai trở đi." }));
+            setRescheduleModal(p => ({ ...p, targetDate: newDate, availableSlots: [], selectedSlotId: null, loadingSlots: false, dateManuallySelected: true, inlineError: "Vui lòng chọn ngày từ ngày mai trở đi." }));
             return;
         }
 
-        setRescheduleModal(p => ({ ...p, targetDate: newDate, inlineError: "" }));
+        setRescheduleModal(p => ({ ...p, targetDate: newDate, dateManuallySelected: true, inlineError: "" }));
         if (rescheduleModal.app) {
             loadSlotsForDate(rescheduleModal.app.doctorId, newDate, rescheduleModal.app.specialtyId, rescheduleModal.app.appointmentSlotId);
         }
@@ -448,7 +487,7 @@ export const PatientAppointments: React.FC = () => {
                     <Form.Item label="Chọn ngày khám mới" htmlFor="reschedule-date" required><DateField id="reschedule-date" className={styles.dateInput} min={tomorrowStr} allowOutOfRange value={rescheduleModal.targetDate} onChange={handleTargetDateChange} disabled={rescheduling} /></Form.Item>
                     <Form.Item label="Chọn ca khám mới" htmlFor="reschedule-slots" required>
                         <div id="reschedule-slots">
-                            {rescheduleModal.loadingSlots ? <LoadingState message="Đang tìm ca khám trống..." height="120px" /> : rescheduleModal.inlineError ? null : rescheduleModal.availableSlots.length === 0 ? <Alert type="error" title="Bác sĩ không có ca khám trống trong ngày này. Vui lòng chọn ngày khác." /> : <div className={styles.slots}>
+                            {rescheduleModal.loadingSlots ? <LoadingState message="Đang tìm ca khám trống..." height="120px" /> : rescheduleModal.inlineError ? null : rescheduleModal.availableSlots.length === 0 ? (rescheduleModal.dateManuallySelected ? <Alert type="error" title="Bác sĩ không có ca khám trống trong ngày này. Vui lòng chọn ngày khác." /> : <p className={styles.emptySlotsHint}>Không tìm thấy lịch trống gần nhất. Vui lòng chọn ngày khám để kiểm tra ca trống.</p>) : <div className={styles.slots}>
                                 {rescheduleModal.availableSlots.map(slot => <Button key={slot.slotId} type={rescheduleModal.selectedSlotId === slot.slotId ? 'primary' : 'default'} disabled={rescheduling} icon={rescheduleModal.selectedSlotId === slot.slotId ? <Check size={14} /> : undefined} onClick={() => setRescheduleModal(p => ({ ...p, selectedSlotId: slot.slotId, inlineError: '' }))}>{slot.startTime?.substring(0, 5)} - {slot.endTime?.substring(0, 5)}</Button>)}
                             </div>}
                         </div>

@@ -96,6 +96,7 @@ export interface AvailableSlotDto {
 export interface DoctorDayAvailabilityDto {
     date: string;
     dayOfWeek: string;
+    hasWorkSchedule?: boolean;
     scheduleBlocks: ScheduleBlockDto[];
     availableSlots: AvailableSlotDto[];
 }
