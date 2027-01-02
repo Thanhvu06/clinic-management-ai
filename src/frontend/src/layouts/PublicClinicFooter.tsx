@@ -4,7 +4,7 @@ import { getPublicLocations } from '../api/publicLocationsApi';
 import type { ClinicLocationDto } from '../types';
 import { InlineError } from '../components/common/InlineError';
 import { getApiErrorMessage } from '../utils/apiError';
-import styles from './PublicLayout.module.css';
+import footerStyles from './PublicFooter.module.css';
 
 export const PublicClinicFooter = () => {
     const [locations, setLocations] = useState<ClinicLocationDto[]>([]);
@@ -31,17 +31,17 @@ export const PublicClinicFooter = () => {
         return () => { active = false; };
     }, [attempt]);
 
-    if (loading) return <p role="status">Đang tải thông tin cơ sở khám...</p>;
+    if (loading) return <p role="status" className={footerStyles.navyFooterStatus}>Đang tải thông tin cơ sở khám...</p>;
     if (error) return <InlineError message={error} onRetry={() => setAttempt(value => value + 1)} />;
     if (locations.length === 0) return null;
 
-    return <section aria-label="Thông tin cơ sở khám" className={styles.footerClinics}>
+    return <section aria-label="Thông tin cơ sở khám" className={footerStyles.navyFooterClinics}>
         {locations.map(location => <div key={location.id}>
             <p>{location.name}</p>
             <p>{location.address}</p>
             <p>{location.openingHours}</p>
             <p>{location.phone && <a href={`tel:${location.phone.replace(/\s+/g, '')}`}>{location.phone}</a>}</p>
-            {location.address && <a className={styles.directions} href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location.address)}`}
+            {location.address && <a className={footerStyles.navyDirections} href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location.address)}`}
                 target="_blank" rel="noopener noreferrer"><MapPin size={16} aria-hidden="true" />Chỉ đường</a>}
         </div>)}
     </section>;

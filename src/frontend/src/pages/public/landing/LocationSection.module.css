@@ -1,20 +1,111 @@
-.grid { display: grid; gap: var(--cc-space-md); }
-.location { display: flex; align-items: center; justify-content: space-between; gap: var(--cc-space-lg); padding: var(--cc-space-lg); border: 1px solid var(--cc-color-border); border-radius: var(--cc-card-radius); background: var(--cc-color-public-surface); }
-.location > div { min-width: 0; }
-.location h3 { margin: 0 0 var(--cc-space-xs); color: var(--cc-color-text-dark); font-size: 1.25rem; line-height: 1.35; font-weight: 600; }
-.location p { margin: var(--cc-space-xxs) 0; line-height: 1.6; }
-.directions { flex-shrink: 0; padding: var(--cc-space-xs) var(--cc-space-md); border: 1px solid var(--cc-color-public-accent); border-radius: var(--cc-radius-sm); font-weight: 600; }
-.directions:hover { background: var(--cc-color-public-accent); color: var(--cc-color-text-on-dark); }
-.single { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: calc(var(--cc-space-xl) * 1.5); align-items: center; }
-.single .location { flex-direction: column; align-items: flex-start; gap: var(--cc-space-md); padding: 0; border: 0; background: none; }
-.single .location h3 { font-size: 1.5rem; }
-.photo { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--cc-card-radius); }
-@media (max-width: 800px) {
-    .location { align-items: flex-start; flex-direction: column; gap: var(--cc-space-sm); padding: var(--cc-space-md); }
-    .single { grid-template-columns: minmax(0, 1fr); gap: var(--cc-space-lg); }
-    .single .location h3 { font-size: 1.25rem; }
+.grid {
+    display: grid;
+    gap: var(--cc-space-md);
 }
+
+.location {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--cc-space-lg);
+    padding: var(--cc-space-lg);
+    border: 1px solid var(--cc-color-public-card-border);
+    border-radius: var(--cc-radius-public-card);
+    background: var(--cc-color-bg-container);
+    box-shadow: var(--cc-shadow-public-card);
+}
+
+.location > div {
+    min-width: 0;
+}
+
+.location h3 {
+    margin: 0 0 var(--cc-space-xs);
+    color: var(--cc-color-public-band-dark);
+    font-size: 1.375rem;
+    line-height: 1.35;
+    font-weight: 700;
+}
+
+.location p {
+    margin: var(--cc-space-xxs) 0;
+    line-height: 1.65;
+}
+
+.directions {
+    flex-shrink: 0;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 var(--cc-space-lg);
+    border: 1px solid var(--cc-color-public-accent);
+    border-radius: var(--cc-radius-lg);
+    color: var(--cc-color-public-accent);
+    font-weight: 600;
+}
+
+.directions:hover {
+    background: var(--cc-color-public-accent);
+    color: var(--cc-color-text-on-dark);
+}
+
+.single {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: clamp(1.5rem, 4vw, 3.5rem);
+    align-items: center;
+}
+
+.single .location {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--cc-space-md);
+    padding: var(--cc-space-xl);
+    border: 1px solid var(--cc-color-public-card-border);
+    background: var(--cc-color-public-surface-tint);
+    box-shadow: none;
+}
+
+.single .location h3 {
+    font-size: 1.5rem;
+}
+
+.photo {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    border-radius: var(--cc-radius-public-card);
+    box-shadow: var(--cc-shadow-public-card);
+}
+
+@media (max-width: 860px) {
+    .location {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: var(--cc-space-sm);
+        padding: var(--cc-space-md);
+    }
+
+    .single {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--cc-space-lg);
+    }
+
+    .single .location {
+        padding: var(--cc-space-lg);
+    }
+
+    .single .location h3 {
+        font-size: 1.25rem;
+    }
+}
+
 @media (max-width: 600px) {
-    .single figure { display: none; }
-    .single .location { width: 100%; gap: var(--cc-space-xs); padding: var(--cc-space-md); border: 1px solid var(--cc-color-border); background: var(--cc-color-public-surface); }
+    .single .location {
+        width: 100%;
+        padding: var(--cc-space-md);
+    }
 }

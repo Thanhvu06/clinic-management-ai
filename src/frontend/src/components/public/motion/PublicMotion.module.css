@@ -1,0 +1,57 @@
+/* Nội dung mặc định luôn hiển thị; chỉ ẩn tạm khi đã kích hoạt IntersectionObserver dưới màn hình đầu. */
+.reveal {
+    opacity: 1;
+    transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .reveal[data-reveal='armed'] {
+        opacity: 0;
+    }
+
+    .reveal[data-reveal='armed'][data-direction='up'] {
+        transform: translateY(28px);
+    }
+
+    .reveal[data-reveal='armed'][data-direction='down'] {
+        transform: translateY(-20px);
+    }
+
+    .reveal[data-reveal='armed'][data-direction='left'] {
+        transform: translateX(-28px);
+    }
+
+    .reveal[data-reveal='armed'][data-direction='right'] {
+        transform: translateX(28px);
+    }
+
+    .reveal[data-reveal='armed'][data-direction='fade'] {
+        transform: translateY(12px);
+    }
+
+    .reveal[data-reveal='visible'] {
+        opacity: 1;
+        transform: none;
+        transition:
+            opacity 560ms cubic-bezier(0.22, 1, 0.36, 1),
+            transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .delay0[data-reveal='visible'] { transition-delay: 0ms; }
+    .delay1[data-reveal='visible'] { transition-delay: 80ms; }
+    .delay2[data-reveal='visible'] { transition-delay: 160ms; }
+    .delay3[data-reveal='visible'] { transition-delay: 240ms; }
+    .delay4[data-reveal='visible'] { transition-delay: 320ms; }
+    .delay5[data-reveal='visible'] { transition-delay: 400ms; }
+    .badgeDelay[data-reveal='visible'] { transition-delay: 260ms; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .reveal,
+    .reveal[data-reveal='armed'],
+    .reveal[data-reveal='visible'] {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+}

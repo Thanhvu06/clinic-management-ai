@@ -1,28 +1,201 @@
-.grid { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr)); gap: var(--cc-space-lg); }
-.card { min-width: 0; display: flex; flex-direction: column; border: 1px solid var(--cc-color-border); border-radius: var(--cc-card-radius); overflow: hidden; background: var(--cc-color-public-surface); }
-.image { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
-.featured { grid-row: span 2; }
-.featured .image { flex: 1 1 0; min-height: 280px; aspect-ratio: auto; }
-.body { display: flex; flex: 1; flex-direction: column; gap: var(--cc-space-xs); padding: var(--cc-space-md); }
-.featured .body { flex: 0 0 auto; padding: var(--cc-space-lg); }
-.body h3 { margin: 0; color: var(--cc-color-text-dark); font-size: var(--cc-font-subheading); line-height: 1.35; font-weight: 600; }
-.body p { margin: 0; font-size: .9rem; }
-.body a { white-space: nowrap; }
-.featured h3 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; }
-.price { margin-top: var(--cc-space-xxs); font-weight: 700; font-size: 1.2rem; color: var(--cc-color-text-dark); font-variant-numeric: tabular-nums; }
-.featured .price { font-size: 1.5rem; }
-.featured .body > div:last-child a:first-child { background: var(--cc-color-public-accent); color: var(--cc-color-text-on-dark); }
-.featured .body > div:last-child a:first-child:hover { background: var(--cc-color-public-accent-hover); }
-@media (max-width: 1000px) {
-    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--cc-space-md); }
-    .featured { grid-column: span 2; grid-row: auto; }
-    .featured .image { flex: none; min-height: 0; aspect-ratio: 16 / 8; }
+.countNote {
+    margin: calc(var(--cc-space-md) * -1) 0 var(--cc-space-md);
+    color: var(--cc-color-text-secondary);
+    font-size: 0.96875rem;
 }
+
+.countNum {
+    font-weight: 700;
+    color: var(--cc-color-public-accent);
+    font-variant-numeric: tabular-nums;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.38fr) repeat(2, minmax(0, 1fr));
+    gap: var(--cc-space-lg);
+}
+
+.card {
+    height: 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--cc-color-public-card-border);
+    border-radius: var(--cc-radius-public-card);
+    overflow: hidden;
+    background: var(--cc-color-bg-container);
+    box-shadow: var(--cc-shadow-public-card);
+}
+
+.card:hover {
+    border-color: var(--cc-color-public-accent);
+    box-shadow: var(--cc-shadow-public-card-hover);
+}
+
+.mediaWrap {
+    overflow: hidden;
+    background: var(--cc-color-border-light);
+}
+
+.image {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+}
+
+.featured {
+    grid-row: span 2;
+}
+
+.featured .mediaWrap {
+    flex: 1 1 0;
+    min-height: 210px;
+}
+
+.featured .image {
+    height: 100%;
+    aspect-ratio: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .card {
+        transition:
+            transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+            box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+            border-color 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .card:hover {
+        transform: translateY(-4px);
+    }
+
+    .image {
+        transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .card:hover .image {
+        transform: scale(1.05);
+    }
+}
+
+.body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--cc-space-xs);
+    padding: var(--cc-space-md);
+}
+
+.featured .body {
+    flex: 0 0 auto;
+    padding: var(--cc-space-lg);
+}
+
+.body h3 {
+    margin: 0;
+    color: var(--cc-color-public-band-dark);
+    font-size: 1.125rem;
+    line-height: 1.35;
+    font-weight: 700;
+}
+
+.body p {
+    margin: 0;
+    font-size: 0.9375rem;
+}
+
+.body a {
+    white-space: nowrap;
+}
+
+.featured h3 {
+    font-size: 1.5rem;
+    letter-spacing: -0.015em;
+}
+
+.price {
+    margin-top: var(--cc-space-xxs);
+    font-weight: 700;
+    font-size: 1.25rem;
+    color: var(--cc-color-public-accent);
+    font-variant-numeric: tabular-nums;
+}
+
+.featured .price {
+    font-size: 1.5rem;
+}
+
+.featured .body > div:last-child a:first-child {
+    background: var(--cc-color-public-accent);
+    color: var(--cc-color-text-on-dark);
+}
+
+.featured .body > div:last-child a:first-child:hover {
+    background: var(--cc-color-public-accent-hover);
+}
+
+@media (max-width: 1000px) {
+    .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--cc-space-md);
+    }
+
+    .featured {
+        grid-column: span 2;
+        grid-row: auto;
+    }
+
+    .featured .mediaWrap {
+        flex: none;
+        min-height: 0;
+    }
+
+    .featured .image {
+        height: auto;
+        aspect-ratio: 16 / 8;
+    }
+}
+
 @media (max-width: 560px) {
-    .grid { display: flex; gap: var(--cc-space-sm); overflow-x: auto; scroll-snap-type: x proximity; margin-inline: calc(var(--cc-space-md) * -1); padding: 0 var(--cc-space-md) var(--cc-space-sm); }
-    .card { flex: 0 0 min(270px, 78vw); scroll-snap-align: center; }
-    .featured .image, .image { flex: none; min-height: 0; aspect-ratio: 16 / 9; }
-    .body, .featured .body { flex: 1; padding: var(--cc-space-md); }
-    .body h3, .featured h3 { font-size: 1.125rem; font-weight: 600; letter-spacing: 0; }
-    .price, .featured .price { font-size: 1.25rem; }
+    .countNote {
+        margin: calc(var(--cc-space-md) * -1) 0 var(--cc-space-md);
+    }
+
+    .grid {
+        display: flex;
+        gap: var(--cc-space-sm);
+        overflow-x: auto;
+        scroll-snap-type: x proximity;
+        margin-inline: calc(var(--cc-space-md) * -1);
+        padding: 4px var(--cc-space-md) var(--cc-space-sm);
+    }
+
+    .card {
+        flex: 0 0 min(280px, 80vw);
+        scroll-snap-align: center;
+    }
+
+    .featured .image,
+    .image {
+        aspect-ratio: 16 / 9;
+    }
+
+    .body,
+    .featured .body {
+        flex: 1;
+        padding: var(--cc-space-md);
+    }
+
+    .body h3,
+    .featured h3 {
+        font-size: 1.0625rem;
+    }
+
+    .price,
+    .featured .price {
+        font-size: 1.2rem;
+    }
 }

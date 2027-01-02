@@ -1,29 +1,47 @@
 import { useState } from 'react';
 import { Button, Collapse } from 'antd';
+import { Reveal } from '../../../components/public/motion/Reveal';
 import shared from './LandingSections.module.css';
 import styles from './LandingFaq.module.css';
 
 export function LandingFaq() {
     const [openFaq, setOpenFaq] = useState<string | undefined>('0');
-    return <section className={shared.section} aria-labelledby="landing-faq-title">
-        <div className={`${shared.container} ${styles.layout}`}>
-            <div className={shared.sectionHeader}><h2 id="landing-faq-title">Câu hỏi thường gặp</h2></div>
-            <div className={styles.faqContainer}>
-                <Collapse accordion collapsible="icon" activeKey={openFaq ? [openFaq] : []}
-                    onChange={keys => setOpenFaq(Array.isArray(keys) ? keys[0] : keys)}
-                    items={faqItems.map((item, idx) => ({
-                        key: String(idx),
-                        label: <Button type="text" className={styles.faqQuestion}
-                            aria-expanded={openFaq === String(idx)}
-                            onClick={() => setOpenFaq(openFaq === String(idx) ? undefined : String(idx))}>
-                            {item.question}
-                        </Button>,
-                        children: <p className={styles.faqAnswer}>{item.answer}</p>
-                    }))} />
+
+    return (
+        <section className={`${shared.section} ${shared.bandTint}`} aria-labelledby="landing-faq-title">
+            <div className={`${shared.container} ${styles.layout}`}>
+                <Reveal direction="down" className={styles.introCol}>
+                    <h2 id="landing-faq-title">Câu hỏi thường gặp</h2>
+                    <p className={styles.introText}>
+                        Những điều người bệnh thường hỏi trước khi đặt lịch, đến khám và xem lại kết quả.
+                    </p>
+                </Reveal>
+                <Reveal direction="up" className={styles.faqContainer}>
+                    <Collapse
+                        accordion
+                        collapsible="icon"
+                        activeKey={openFaq ? [openFaq] : []}
+                        onChange={keys => setOpenFaq(Array.isArray(keys) ? keys[0] : keys)}
+                        items={faqItems.map((item, idx) => ({
+                            key: String(idx),
+                            label: (
+                                <Button
+                                    type="text"
+                                    className={styles.faqQuestion}
+                                    aria-expanded={openFaq === String(idx)}
+                                    onClick={() => setOpenFaq(openFaq === String(idx) ? undefined : String(idx))}
+                                >
+                                    {item.question}
+                                </Button>
+                            ),
+                            children: <p className={styles.faqAnswer}>{item.answer}</p>,
+                        }))}
+                    />
+                </Reveal>
+                <p className={styles.credit}><span>Ảnh minh họa: Unsplash</span>, Pexels. Người trong ảnh không phải bác sĩ của phòng khám.</p>
             </div>
-            <p className={styles.credit}><span>Ảnh minh họa: Unsplash</span>, Pexels. Người trong ảnh không phải bác sĩ của phòng khám.</p>
-        </div>
-    </section>;
+        </section>
+    );
 }
 
 const faqItems = [

@@ -65,6 +65,20 @@ export const colors = {
     assistantTaskAmberBg: 'rgb(254, 243, 226)',
     assistantTaskRoseBg: 'rgb(252, 238, 243)',
     assistantTaskRose: 'rgb(180, 40, 92)',
+
+    publicSurfaceTint: 'rgb(241, 246, 252)',
+    publicSurfaceSoft: 'rgb(232, 241, 250)',
+    publicBandDark: 'rgb(12, 35, 64)',
+    publicBandMid: 'rgb(15, 76, 129)',
+    publicBandSurface: 'rgba(255, 255, 255, 0.10)',
+    publicBandSurfaceHover: 'rgba(255, 255, 255, 0.18)',
+    publicBandBorder: 'rgba(255, 255, 255, 0.22)',
+    publicBandTextMuted: 'rgb(203, 213, 225)',
+    publicHeroOverlayStart: 'rgba(12, 35, 64, 0.90)',
+    publicHeroOverlayMid: 'rgba(12, 35, 64, 0.58)',
+    publicHeroOverlayEnd: 'rgba(12, 35, 64, 0.18)',
+    publicCardBorder: 'rgb(214, 227, 241)',
+    publicFocusOnDark: 'rgb(147, 197, 253)',
 } as const;
 
 export const spacing = {
@@ -94,7 +108,7 @@ export const layout = {
 } as const;
 
 export const typography = {
-    fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+    fontFamily: "'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
     fontSize: 14,
     lineHeight: 22,
 } as const;
@@ -104,6 +118,9 @@ export const shadows = {
     md: '0 4px 8px -2px rgba(16, 24, 40, 0.06), 0 2px 4px -2px rgba(16, 24, 40, 0.04)',
     lg: '0 12px 16px -4px rgba(16, 24, 40, 0.08), 0 4px 6px -2px rgba(16, 24, 40, 0.03)',
     card: 'none',
+    publicCard: '0 2px 6px rgba(12, 35, 64, 0.05), 0 10px 24px rgba(12, 35, 64, 0.06)',
+    publicCardHover: '0 6px 14px rgba(12, 35, 64, 0.08), 0 18px 36px rgba(12, 35, 64, 0.10)',
+    publicHeroCard: '0 12px 32px rgba(12, 35, 64, 0.12), 0 2px 8px rgba(12, 35, 64, 0.06)',
 } as const;
 
 export const tokens = { colors, spacing, radius, layout, typography, shadows } as const;
@@ -163,9 +180,31 @@ export const tokenCssVariables: Record<string, string> = {
     // Trang công khai và trang bệnh nhân chỉ dùng nhóm này cùng chữ/viền trung tính; trang nhân viên không đọc các biến này.
     '--cc-color-public-bg': 'var(--cc-paper)',
     '--cc-color-public-surface': colors.bgContainer,
+    '--cc-color-public-surface-tint': colors.publicSurfaceTint,
+    '--cc-color-public-surface-soft': colors.publicSurfaceSoft,
+    '--cc-color-public-band-dark': colors.publicBandDark,
+    '--cc-color-public-band-mid': colors.publicBandMid,
+    '--cc-color-public-band-surface': colors.publicBandSurface,
+    '--cc-color-public-band-surface-hover': colors.publicBandSurfaceHover,
+    '--cc-color-public-band-border': colors.publicBandBorder,
+    '--cc-color-public-band-text-muted': colors.publicBandTextMuted,
+    '--cc-color-public-hero-overlay-start': colors.publicHeroOverlayStart,
+    '--cc-color-public-hero-overlay-mid': colors.publicHeroOverlayMid,
+    '--cc-color-public-hero-overlay-end': colors.publicHeroOverlayEnd,
+    '--cc-color-public-card-border': colors.publicCardBorder,
+    '--cc-color-public-focus-on-dark': colors.publicFocusOnDark,
     '--cc-color-public-accent': colors.primary,
     '--cc-color-public-accent-hover': colors.primaryHover,
     '--cc-color-public-accent-soft': colors.primaryLight,
+    '--cc-shadow-public-card': shadows.publicCard,
+    '--cc-shadow-public-card-hover': shadows.publicCardHover,
+    '--cc-shadow-public-hero-card': shadows.publicHeroCard,
+    '--cc-radius-public-card': '16px',
+    '--cc-public-max-width': '1280px',
+    '--cc-public-section-space': 'clamp(4.5rem, 4.8vw, 4.75rem)',
+    '--cc-public-section-space-mobile': '3rem',
+    '--cc-public-heading-size': 'clamp(1.75rem, 2.5vw, 2.25rem)',
+    '--cc-public-body-size': '1.03125rem',
     '--cc-space-xxs': px(spacing.xxs),
     '--cc-space-xs': px(spacing.xs),
     '--cc-space-sm': px(spacing.sm),
