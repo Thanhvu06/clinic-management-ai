@@ -2,7 +2,7 @@
 id: appointments
 title: Đặt, đổi, hủy lịch và vắng mặt
 category: booking
-updated: 2026-11-26
+updated: 2027-01-02
 ---
 
 ## Đặt lịch trên website
@@ -11,7 +11,11 @@ updated: 2026-11-26
 
 ## Gửi yêu cầu đổi hoặc hủy
 
-Trong Lịch hẹn của tôi, chọn lịch còn cho phép thao tác. Lịch còn Chờ xác nhận: bấm Hủy lịch, nhập lý do rồi Xác nhận hủy lịch; lịch chuyển Đã hủy ngay, khung giờ được giải phóng. Lịch Đã xác nhận: bấm Hủy lịch, nhập lý do rồi Xác nhận gửi yêu cầu. Để đổi lịch, chọn Đổi lịch, giờ mới và lý do rồi Gửi yêu cầu dời lịch. Yêu cầu chờ lễ tân xử lý. Không tạo yêu cầu chồng khi còn yêu cầu đang chờ. Trong chat, nhắn “hủy lịch hẹn” kèm ngày hoặc mã nếu có. Làm theo chỉ định của bác sĩ hoặc nhân viên nơi khám nếu khác hướng dẫn này.
+Trong Lịch hẹn của tôi, chọn lịch còn cho phép thao tác. Lịch còn Chờ xác nhận: bấm Hủy lịch, nhập lý do rồi Xác nhận hủy lịch; lịch chuyển Đã hủy ngay, khung giờ được giải phóng. Lịch Đã xác nhận: bấm Hủy lịch, nhập lý do rồi Xác nhận gửi yêu cầu. Để đổi lịch, chọn Đổi lịch, giờ mới và lý do rồi Gửi yêu cầu dời lịch; yêu cầu chờ lễ tân xử lý. Trong chat, nhắn “hủy lịch hẹn” kèm ngày hoặc mã nếu có. Làm theo chỉ định cụ thể của bác sĩ hoặc nhân viên nơi thực hiện nếu khác hướng dẫn này.
+
+## Không gửi thêm yêu cầu khi còn yêu cầu đang chờ
+
+Khi một lịch còn yêu cầu đổi hoặc hủy đang chờ xử lý thì không gửi thêm yêu cầu cho lịch đó được. Bạn đợi lễ tân xử lý, hoặc rút yêu cầu cũ rồi gửi yêu cầu mới. Để rút yêu cầu còn chờ, vào Lịch hẹn của tôi và chọn Rút yêu cầu trước khi tạo yêu cầu khác. Làm theo chỉ định cụ thể của bác sĩ hoặc nhân viên nơi thực hiện nếu khác hướng dẫn này.
 
 ## Theo dõi yêu cầu trên lịch hẹn
 
