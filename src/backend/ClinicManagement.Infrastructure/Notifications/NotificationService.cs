@@ -208,7 +208,7 @@ public class NotificationService : INotificationService
         {
             await _dbContext.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException ex) when (request.DedupeKey != null)
+        catch (DbUpdateException ex) when (request.DedupeKey != null && ex is not DbUpdateConcurrencyException)
         {
             _logger.LogWarning(ex, "Concurrency deduplication caught for key: {DedupeKey}", request.DedupeKey);
             return null;

@@ -8,7 +8,12 @@ public class MedicineConfiguration : IEntityTypeConfiguration<Medicine>
 {
     public void Configure(EntityTypeBuilder<Medicine> builder)
     {
-        builder.ToTable("Medicines");
+        builder.ToTable("Medicines", t =>
+        {
+            t.HasCheckConstraint("CK_Medicines_StockQuantity_NonNegative", "[StockQuantity] >= 0");
+            t.HasCheckConstraint("CK_Medicines_ReorderLevel_NonNegative", "[ReorderLevel] >= 0");
+            t.HasCheckConstraint("CK_Medicines_UnitPrice_Positive", "[UnitPrice] IS NULL OR [UnitPrice] > 0");
+        });
 
         builder.HasKey(m => m.Id);
         builder.Property(m => m.Id).ValueGeneratedOnAdd();

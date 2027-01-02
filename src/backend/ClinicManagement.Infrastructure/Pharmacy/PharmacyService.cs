@@ -371,25 +371,27 @@ public class PharmacyService : IPharmacyService
                             (t.Type == MedicineStockTransactionType.Reservation || t.Type == MedicineStockTransactionType.ReservationCancelled))
                         .SumAsync(t => (int?)t.QuantityChange) < 0;
 
-                if (wasReserved) await _batchAllocator.EnsureReservationsUsableAsync(prescription.Id);
+                // Validate active status and positive quantity for ALL items (including reserved prescriptions) before dispensing.
+                foreach (var item in prescription.Items)
+                {
+                    var med = item.Medicine ?? await _dbContext.Medicines.FirstOrDefaultAsync(m => m.Id == item.MedicineId);
+                    if (med == null)
+                        throw new NotFoundException($"Thuốc ID #{item.MedicineId} không tồn tại trong hệ thống.");
+
+                    if (!med.IsActive)
+                        throw new BusinessException("MEDICINE_INACTIVE", $"Thuốc '{med.Name}' đã ngừng hoạt động hoặc ngừng cung cấp, không thể cấp phát.");
+
+                    if (item.Quantity <= 0)
+                        throw new BusinessException("INVALID_QUANTITY", $"Số lượng thuốc '{med.Name}' trong đơn phải lớn hơn 0.");
+                }
+
+                Dictionary<long, int> reallocated = new();
+                if (wasReserved)
+                    reallocated = await _batchAllocator.ReallocateUnusableReservationsAsync(prescription, actorUserId);
 
                 if (!wasReserved)
                 {
-                    // 1. Validate stock availability and active status for all items
-                    foreach (var item in prescription.Items)
-                    {
-                        var med = item.Medicine ?? await _dbContext.Medicines.FirstOrDefaultAsync(m => m.Id == item.MedicineId);
-                        if (med == null)
-                            throw new NotFoundException($"Thuốc ID #{item.MedicineId} không tồn tại trong hệ thống.");
-
-                        if (!med.IsActive)
-                            throw new BusinessException("MEDICINE_INACTIVE", $"Thuốc '{med.Name}' đã ngừng hoạt động hoặc ngừng cung cấp, không thể cấp phát.");
-
-                        if (item.Quantity <= 0)
-                            throw new BusinessException("INVALID_QUANTITY", $"Số lượng thuốc '{med.Name}' trong đơn phải lớn hơn 0.");
-                    }
-
-                    // 2. Deduct stock by FEFO and log each allocation.
+                    // Deduct stock by FEFO and log each allocation.
                     foreach (var item in prescription.Items)
                     {
                         var med = item.Medicine ?? await _dbContext.Medicines.FirstAsync(m => m.Id == item.MedicineId);
@@ -399,9 +401,12 @@ public class PharmacyService : IPharmacyService
                 }
                 else
                 {
-                    // Already reserved and deducted, record dispense confirmation
+                    // Already reserved and deducted, record dispense confirmation for non-reallocated portion
                     foreach (var item in prescription.Items)
                     {
+                        if (reallocated.TryGetValue(item.MedicineId, out var moved) && moved >= item.Quantity)
+                            continue;
+
                         var med = item.Medicine ?? await _dbContext.Medicines.FirstAsync(m => m.Id == item.MedicineId);
                         _dbContext.MedicineStockTransactions.Add(new MedicineStockTransaction
                         {
@@ -412,7 +417,7 @@ public class PharmacyService : IPharmacyService
                             PrescriptionId = prescription.Id,
                             ActorUserId = actorUserId,
                             Reason = $"Hoàn tất cấp phát thuốc đã giữ chỗ cho đơn #{prescription.Id}",
-                            CreatedAt = DateTime.UtcNow
+                            CreatedAt = _dateTimeProvider.UtcNow
                         });
                     }
                 }
@@ -563,6 +568,8 @@ public class PharmacyService : IPharmacyService
         if (request.Quantity == 0 || (request.Type == MedicineStockTransactionType.StockIn && request.Quantity < 0))
             throw new BusinessException("INVALID_QUANTITY", "Số lượng điều chỉnh phải khác 0; nhập kho phải lớn hơn 0.");
         var actorUserId = _currentUserService.UserId ?? Guid.Empty;
+        var today = _dateTimeProvider.VietnamToday;
+        var nowUtc = _dateTimeProvider.UtcNow;
 
         using var transaction = await _dbContext.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
         try
@@ -574,40 +581,118 @@ public class PharmacyService : IPharmacyService
 
             if (qtyChange < 0)
             {
-                if (qtyChange < -med.StockQuantity)
-                    throw new BusinessException("NEGATIVE_STOCK", "Số lượng tồn kho không thể âm.");
-                await _batchAllocator.Deduct(med, -qtyChange, request.Type, null,
-                    string.IsNullOrWhiteSpace(request.Reason) ? "Điều chỉnh tồn kho" : request.Reason.Trim(),
-                    actorUserId);
-            }
-            else
-            {
-                med.StockQuantity += qtyChange;
-                if (med.StockQuantity < 0)
-                    throw new BusinessException("NEGATIVE_STOCK", "Số lượng tồn kho không thể âm.");
+                if (!request.BatchId.HasValue || request.BatchId.Value <= 0)
+                    throw new BusinessException("BATCH_REQUIRED", "Giảm tồn kho bắt buộc phải chọn lô thuốc còn hạn cụ thể.");
 
-                med.UpdatedAt = DateTime.UtcNow;
+                var batch = await _dbContext.MedicineBatches
+                    .FirstOrDefaultAsync(b => b.Id == request.BatchId.Value && b.MedicineId == med.Id);
+                if (batch == null)
+                    throw new NotFoundException("Lô thuốc không tồn tại cho mặt hàng đã chọn.");
+                if (batch.DisposedAt != null)
+                    throw new BusinessException("BATCH_ALREADY_DISPOSED", "Lô thuốc đã bị tiêu hủy, không thể điều chỉnh giảm tồn.");
+                if (batch.ExpiryDate < today)
+                    throw new BusinessException("EXPIRED_BATCH_MUST_USE_DISPOSE", "Lô thuốc đã hết hạn; vui lòng dùng chức năng hủy lô thay vì điều chỉnh giảm tồn.");
+
+                var deductQty = -qtyChange;
+                if (deductQty > batch.QuantityRemaining || deductQty > med.StockQuantity)
+                    throw new BusinessException("NEGATIVE_STOCK", $"Số lượng giảm ({deductQty}) vượt quá tồn còn lại của lô ({batch.QuantityRemaining}).");
+
+                batch.QuantityRemaining -= deductQty;
+                med.StockQuantity -= deductQty;
+                med.UpdatedAt = nowUtc;
 
                 _dbContext.MedicineStockTransactions.Add(new MedicineStockTransaction
                 {
                     MedicineId = med.Id,
+                    MedicineBatchId = batch.Id,
+                    Type = request.Type,
+                    QuantityChange = qtyChange,
+                    BalanceAfter = med.StockQuantity,
+                    ActorUserId = actorUserId,
+                    Reason = string.IsNullOrWhiteSpace(request.Reason) ? $"Điều chỉnh giảm lô {batch.BatchNumber}" : request.Reason.Trim(),
+                    CreatedAt = nowUtc
+                });
+            }
+            else
+            {
+                MedicineBatch targetBatch;
+                if (request.BatchId.HasValue && request.BatchId.Value > 0)
+                {
+                    var existing = await _dbContext.MedicineBatches
+                        .FirstOrDefaultAsync(b => b.Id == request.BatchId.Value && b.MedicineId == med.Id);
+                    if (existing == null)
+                        throw new NotFoundException("Lô thuốc không tồn tại cho mặt hàng đã chọn.");
+                    if (existing.DisposedAt != null)
+                        throw new BusinessException("BATCH_ALREADY_DISPOSED", "Lô thuốc đã bị tiêu hủy, không thể nhập thêm.");
+                    if (existing.ExpiryDate < today)
+                        throw new BusinessException("INVALID_EXPIRY_DATE", "Không thể nhập thêm vào lô thuốc đã hết hạn.");
+
+                    if (qtyChange > int.MaxValue - med.StockQuantity || qtyChange > int.MaxValue - existing.QuantityRemaining)
+                        throw new BusinessException("INVALID_QUANTITY", "Số lượng nhập vượt quá giới hạn tồn kho.");
+
+                    if (request.Type == MedicineStockTransactionType.StockIn)
+                        existing.QuantityReceived += qtyChange;
+                    existing.QuantityRemaining += qtyChange;
+                    targetBatch = existing;
+                }
+                else
+                {
+                    var batchNumber = request.BatchNumber?.Trim() ?? string.Empty;
+                    if (batchNumber.Length is 0 or > 50 || !request.ExpiryDate.HasValue)
+                        throw new BusinessException("BATCH_REQUIRED", "Nhập thêm hoặc tăng tồn kho bắt buộc phải gắn số lô và hạn dùng (hoặc chọn lô còn hạn).");
+                    if (request.ExpiryDate.Value <= today)
+                        throw new BusinessException("INVALID_EXPIRY_DATE", "Hạn dùng lô thuốc phải sau ngày hôm nay.");
+                    if (qtyChange > int.MaxValue - med.StockQuantity)
+                        throw new BusinessException("INVALID_QUANTITY", "Số lượng nhập vượt quá giới hạn tồn kho.");
+
+                    var duplicate = await _dbContext.MedicineBatches.AnyAsync(b =>
+                        b.MedicineId == med.Id && b.BatchNumber == batchNumber && b.ExpiryDate == request.ExpiryDate.Value);
+                    if (duplicate)
+                        throw new BusinessException("BATCH_EXISTS", "Lô thuốc với số lô và hạn dùng này đã tồn tại.");
+
+                    targetBatch = new MedicineBatch
+                    {
+                        MedicineId = med.Id,
+                        BatchNumber = batchNumber,
+                        ExpiryDate = request.ExpiryDate.Value,
+                        QuantityReceived = qtyChange,
+                        QuantityRemaining = qtyChange,
+                        UnitCost = request.UnitCost,
+                        ReceivedAt = nowUtc,
+                        CreatedByUserId = actorUserId
+                    };
+                    _dbContext.MedicineBatches.Add(targetBatch);
+                }
+
+                med.StockQuantity += qtyChange;
+                med.UpdatedAt = nowUtc;
+
+                _dbContext.MedicineStockTransactions.Add(new MedicineStockTransaction
+                {
+                    MedicineId = med.Id,
+                    MedicineBatch = targetBatch,
                     Type = request.Type,
                     QuantityChange = qtyChange,
                     BalanceAfter = med.StockQuantity,
                     ActorUserId = actorUserId,
                     Reason = string.IsNullOrWhiteSpace(request.Reason)
-                        ? (request.Type == MedicineStockTransactionType.StockIn ? "Nhập thêm hàng vào kho" : "Điều chỉnh tồn kho")
+                        ? (request.Type == MedicineStockTransactionType.StockIn ? $"Nhập lô {targetBatch.BatchNumber}" : $"Điều chỉnh tăng lô {targetBatch.BatchNumber}")
                         : request.Reason.Trim(),
-                    CreatedAt = DateTime.UtcNow
+                    CreatedAt = nowUtc
                 });
             }
 
             await _dbContext.SaveChangesAsync();
             await transaction.CommitAsync();
         }
+        catch (Exception ex) when (IsConcurrencyOrLockException(ex))
+        {
+            try { await transaction.RollbackAsync(); } catch { }
+            throw new ConflictException("STOCK_CONFLICT", "Tồn kho đang được cập nhật bởi phiên làm việc khác. Vui lòng thử lại.");
+        }
         catch
         {
-            await transaction.RollbackAsync();
+            try { await transaction.RollbackAsync(); } catch { }
             throw;
         }
     }

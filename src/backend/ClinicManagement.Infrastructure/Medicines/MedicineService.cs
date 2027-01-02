@@ -108,6 +108,10 @@ public class MedicineService : IMedicineService
     public async Task<MedicineDto> CreateMedicineAsync(CreateMedicineDto dto)
     {
         var unitPrice = RequirePositivePrice(dto.UnitPrice);
+        if (dto.StockQuantity < 0)
+            throw new BusinessException("INVALID_STOCK_QUANTITY", "Số lượng tồn kho không được âm.");
+        if (dto.ReorderLevel < 0)
+            throw new BusinessException("INVALID_REORDER_LEVEL", "Mức đặt lại không được âm.");
         var codeExists = await _dbContext.Medicines.AnyAsync(m => m.Code == dto.Code.Trim());
         if (codeExists) throw new BusinessException("DUPLICATE_CODE", "Mã thuốc này đã tồn tại trong danh mục.");
 
@@ -152,6 +156,8 @@ public class MedicineService : IMedicineService
         if (medicine == null) throw new NotFoundException("Thuốc không tồn tại.");
 
         var unitPrice = RequirePositivePrice(dto.UnitPrice);
+        if (dto.ReorderLevel < 0)
+            throw new BusinessException("INVALID_REORDER_LEVEL", "Mức đặt lại không được âm.");
         medicine.Name = dto.Name.Trim();
         await ApplyCatalogFieldsAsync(medicine, dto);
         medicine.Unit = dto.Unit.Trim();

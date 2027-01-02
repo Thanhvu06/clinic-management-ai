@@ -155,24 +155,24 @@ public class MedicineBatchTests(CustomWebApplicationFactory factory) : Integrati
     }
 
     [Fact]
-    public async Task Negative_adjustment_consumes_unbatched_then_expired_then_valid_batches()
+    public async Task Negative_adjustment_requires_valid_batch_and_stock_in_attaches_new_batch()
     {
-        var medicine = await MedicineAsync(30);
+        var medicine = await MedicineAsync(20);
         var expired = await BatchAsync(medicine.Id, "EXPIRED", 10, -1);
         var valid = await BatchAsync(medicine.Id, "VALID", 10, 30);
         using var pharmacist = await CreateAuthenticatedClientAsync("pharm@test.com");
-        var response = await pharmacist.PostAsJsonAsync("/api/v1/pharmacy/inventory/adjust", new { medicineId = medicine.Id, type = MedicineStockTransactionType.Adjustment, quantity = -25, reason = "Kiểm kê tồn kho" });
+        var expiredAttempt = await pharmacist.PostAsJsonAsync("/api/v1/pharmacy/inventory/adjust", new { medicineId = medicine.Id, type = MedicineStockTransactionType.Adjustment, quantity = -5, batchId = expired.Id, reason = "Kiểm kê" });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, expiredAttempt.StatusCode);
+
+        var response = await pharmacist.PostAsJsonAsync("/api/v1/pharmacy/inventory/adjust", new { medicineId = medicine.Id, type = MedicineStockTransactionType.Adjustment, quantity = -5, batchId = valid.Id, reason = "Kiểm kê tồn kho" });
         Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
-        await AssertStockAsync(medicine.Id, 5, 0);
-        Assert.Equal(0, await RemainingAsync(expired.Id));
+        await AssertStockAsync(medicine.Id, 15, 0);
+        Assert.Equal(10, await RemainingAsync(expired.Id));
         Assert.Equal(5, await RemainingAsync(valid.Id));
-        var transactions = await TransactionsAsync(medicine.Id);
-        Assert.Equal(new long?[] { null, expired.Id, valid.Id }, transactions.Select(transaction => transaction.MedicineBatchId));
-        Assert.Equal(new[] { -10, -10, -5 }, transactions.Select(transaction => transaction.QuantityChange));
-        Assert.Equal(new[] { 20, 10, 5 }, transactions.Select(transaction => transaction.BalanceAfter));
-        var incoming = await pharmacist.PostAsJsonAsync("/api/v1/pharmacy/inventory/adjust", new { medicineId = medicine.Id, type = MedicineStockTransactionType.StockIn, quantity = 3 });
+
+        var incoming = await pharmacist.PostAsJsonAsync("/api/v1/pharmacy/inventory/adjust", new { medicineId = medicine.Id, type = MedicineStockTransactionType.StockIn, quantity = 3, batchNumber = "NEW-LOT-1", expiryDate = Today.AddDays(90) });
         Assert.True(incoming.IsSuccessStatusCode, await incoming.Content.ReadAsStringAsync());
-        await AssertStockAsync(medicine.Id, 8, 3);
+        await AssertStockAsync(medicine.Id, 18, 0);
     }
 
     [Theory]

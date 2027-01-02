@@ -50,11 +50,18 @@ public class AuditAuthAndPharmacyTests : IntegrationTestBase
     {
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var today = scope.ServiceProvider.GetRequiredService<IDateTimeProvider>().VietnamToday;
         var med = new Medicine { Code = $"A-{Guid.NewGuid():N}"[..18], Name = "Audit stock", Unit = "Viên", StockQuantity = 100, IsActive = true };
         db.Medicines.Add(med);
         await db.SaveChangesAsync();
+        var batch = new MedicineBatch { MedicineId = med.Id, BatchNumber = $"B2-{Guid.NewGuid():N}"[..14], ExpiryDate = today.AddDays(90), QuantityReceived = 100, QuantityRemaining = 100, ReceivedAt = DateTime.UtcNow, CreatedByUserId = PharmacistId };
+        db.MedicineBatches.Add(batch);
+        await db.SaveChangesAsync();
         using var pharm = await CreateAuthenticatedClientAsync("pharm@test.com");
-        Assert.Equal(HttpStatusCode.OK, (await pharm.PostAsJsonAsync("/api/v1/pharmacy/inventory/adjust", new { medicineId = med.Id, type = (int)Enum.Parse<MedicineStockTransactionType>(type), quantity })).StatusCode);
+        object payload = quantity < 0
+            ? new { medicineId = med.Id, type = (int)Enum.Parse<MedicineStockTransactionType>(type), quantity, batchId = batch.Id }
+            : new { medicineId = med.Id, type = (int)Enum.Parse<MedicineStockTransactionType>(type), quantity, batchNumber = $"NEW-{Guid.NewGuid():N}"[..14], expiryDate = today.AddDays(180) };
+        Assert.Equal(HttpStatusCode.OK, (await pharm.PostAsJsonAsync("/api/v1/pharmacy/inventory/adjust", payload)).StatusCode);
         await db.Entry(med).ReloadAsync();
         Assert.Equal(expected, med.StockQuantity);
     }

@@ -48,11 +48,19 @@ public partial class BillingService : IBillingService
         if (appointment.Status != AppointmentStatus.Completed)
             throw new BusinessException("INVALID_STATUS", "Chỉ có thể lập hóa đơn cho ca khám đã hoàn tất (Completed).");
 
-        var existingActiveInvoice = await _dbContext.Invoices
-            .AnyAsync(i => i.AppointmentId == appointmentId && i.Status != InvoiceStatus.Cancelled, cancellationToken);
+        var linkedVisitId = await _dbContext.PatientVisits.AsNoTracking()
+            .Where(v => v.AppointmentId == appointmentId)
+            .Select(v => (long?)v.Id)
+            .FirstOrDefaultAsync(cancellationToken);
 
-        if (existingActiveInvoice)
-            throw new BusinessException("INVOICE_ALREADY_EXISTS", "Lịch khám này đã có hóa đơn đang hoạt động (chưa hủy).");
+        var existingConsultationCharge = await _dbContext.InvoiceItems.AsNoTracking()
+            .AnyAsync(ii => !ii.IsCancelled && ii.Invoice.Status != InvoiceStatus.Cancelled &&
+                ((ii.ReferenceType == "Appointment" && ii.ReferenceId == appointmentId) ||
+                 (linkedVisitId.HasValue && ii.ReferenceType == "Consultation" && ii.ReferenceId == linkedVisitId.Value)),
+                cancellationToken);
+
+        if (existingConsultationCharge)
+            throw new BusinessException("INVOICE_ALREADY_EXISTS", "Lịch khám này đã có hóa đơn tiền khám đang hoạt động (chưa hủy).");
 
         var consultationFee = appointment.Specialty.ConsultationFee;
         if (consultationFee <= 0)
@@ -65,6 +73,11 @@ public partial class BillingService : IBillingService
 
             try
             {
+                await _dbContext.InvoiceItems
+                    .Where(ii => !ii.IsCancelled && ii.Invoice.Status == InvoiceStatus.Cancelled &&
+                        ii.ReferenceType == "Appointment" && ii.ReferenceId == appointmentId)
+                    .ExecuteUpdateAsync(setters => setters.SetProperty(ii => ii.IsCancelled, true), cancellationToken);
+
                 var invoice = new Invoice
                 {
                     InvoiceCode = GenerateInvoiceCode(),
@@ -75,7 +88,7 @@ public partial class BillingService : IBillingService
                     Subtotal = consultationFee,
                     TotalAmount = consultationFee,
                     CreatedByUserId = createdByUserId,
-                    CreatedAtUtc = DateTime.UtcNow
+                    CreatedAtUtc = _dateTimeProvider.UtcNow
                 };
 
                 invoice.Items.Add(new InvoiceItem
@@ -127,8 +140,11 @@ public partial class BillingService : IBillingService
                 await transaction.RollbackAsync(cancellationToken);
                 _dbContext.ChangeTracker.Clear();
 
-                var duplicateExists = await _dbContext.Invoices.AsNoTracking()
-                    .AnyAsync(i => i.AppointmentId == appointmentId && i.Status != InvoiceStatus.Cancelled, cancellationToken);
+                var duplicateExists = await _dbContext.InvoiceItems.AsNoTracking()
+                    .AnyAsync(ii => !ii.IsCancelled && ii.Invoice.Status != InvoiceStatus.Cancelled &&
+                        ((ii.ReferenceType == "Appointment" && ii.ReferenceId == appointmentId) ||
+                         (linkedVisitId.HasValue && ii.ReferenceType == "Consultation" && ii.ReferenceId == linkedVisitId.Value)),
+                        cancellationToken);
 
                 if (duplicateExists)
                 {
@@ -170,6 +186,9 @@ public partial class BillingService : IBillingService
         if (visit == null)
             throw new NotFoundException("Lượt khám không tồn tại.");
 
+        if (visit.Status is VisitStatus.Cancelled or VisitStatus.NoShow)
+            throw new BusinessException("INVALID_VISIT_STATUS", "Không thể lập hóa đơn cho lượt khám đã hủy hoặc vắng mặt.");
+
         var hasPendingUnpaidInvoice = await _dbContext.Invoices
             .AnyAsync(i => i.PatientVisitId == visitId && i.Status == InvoiceStatus.Unpaid, cancellationToken);
 
@@ -185,22 +204,24 @@ public partial class BillingService : IBillingService
         var alreadyBilledSet = alreadyBilledItems.Select(x => $"{x.ReferenceType}:{x.ReferenceId}").ToHashSet();
         var itemsToCreate = new List<InvoiceItem>();
 
-        // 1. Consultation fee
+        // 1. Consultation fee — share the ("Appointment", AppointmentId) key when linked to an appointment so concurrent billing cannot double-charge.
         var consultationFee = visit.Department?.Specialty?.ConsultationFee ?? visit.Appointment?.Specialty?.ConsultationFee ?? 0m;
-        if (!alreadyBilledSet.Contains($"Consultation:{visit.Id}"))
+        var consultationAlreadyBilled = alreadyBilledSet.Contains($"Consultation:{visit.Id}") ||
+            (visit.AppointmentId.HasValue && alreadyBilledSet.Contains($"Appointment:{visit.AppointmentId.Value}"));
+        if (!consultationAlreadyBilled)
         {
             if (consultationFee <= 0)
                 throw new BusinessException("FEE_NOT_CONFIGURED", "Chuyên khoa/khoa khám chưa được cấu hình mức phí hợp lệ.");
 
             itemsToCreate.Add(new InvoiceItem
             {
-                ItemCode = visit.Department?.Specialty?.SpecialtyCode ?? "KHAM",
+                ItemCode = visit.Department?.Specialty?.SpecialtyCode ?? visit.Appointment?.Specialty?.SpecialtyCode ?? "KHAM",
                 Description = $"Khám bệnh: {visit.Department?.Name ?? "Khám chuyên khoa"}",
                 Quantity = 1,
                 UnitPrice = consultationFee,
                 LineTotal = consultationFee,
-                ReferenceType = "Consultation",
-                ReferenceId = visit.Id,
+                ReferenceType = visit.AppointmentId.HasValue ? "Appointment" : "Consultation",
+                ReferenceId = visit.AppointmentId ?? visit.Id,
                 IsCancelled = false
             });
         }
@@ -311,6 +332,8 @@ public partial class BillingService : IBillingService
                          (visit.AppointmentId.HasValue && ii.Invoice.AppointmentId == visit.AppointmentId.Value)))
                     .ExecuteUpdateAsync(setters => setters.SetProperty(ii => ii.IsCancelled, true), cancellationToken);
 
+                var nowUtc = _dateTimeProvider.UtcNow;
+                var isZeroTotal = subtotal == 0m;
                 var invoice = new Invoice
                 {
                     InvoiceCode = GenerateInvoiceCode(),
@@ -318,11 +341,13 @@ public partial class BillingService : IBillingService
                     SourceType = InvoiceSourceType.Appointment,
                     AppointmentId = visit.AppointmentId,
                     PatientVisitId = visit.Id,
-                    Status = InvoiceStatus.Unpaid,
+                    Status = isZeroTotal ? InvoiceStatus.Paid : InvoiceStatus.Unpaid,
                     Subtotal = subtotal,
                     TotalAmount = subtotal,
                     CreatedByUserId = createdByUserId,
-                    CreatedAtUtc = DateTime.UtcNow
+                    CreatedAtUtc = nowUtc,
+                    PaidByUserId = isZeroTotal ? createdByUserId : null,
+                    PaidAtUtc = isZeroTotal ? nowUtc : null
                 };
 
                 foreach (var itm in itemsToCreate)
@@ -332,6 +357,11 @@ public partial class BillingService : IBillingService
 
                 _dbContext.Invoices.Add(invoice);
                 await _dbContext.SaveChangesAsync(cancellationToken);
+
+                if (isZeroTotal)
+                {
+                    await VisitCompletionCoordinator.TryUpdateVisitProgressAsync(visit.Id, _dbContext, nowUtc, cancellationToken);
+                }
 
                 _dbContext.SystemAuditLogs.Add(new SystemAuditLog
                 {
@@ -433,7 +463,7 @@ public partial class BillingService : IBillingService
                     UnitPrice = packagePrice,
                     LineTotal = packagePrice,
                     ReferenceType = "HealthPackage",
-                    ReferenceId = registration.HealthPackageId
+                    ReferenceId = registration.Id
                 });
 
                 _dbContext.Invoices.Add(invoice);
