@@ -31,8 +31,53 @@ export interface DoctorDayStatusResult {
 
 export const isScheduleSunday = (date: string): boolean => parts(date)?.weekday === 0;
 
+function vietnamNowParts(now: Date): { dateIso: string; timeMinutes: number } {
+    const vnMs = now.getTime() + 7 * 60 * 60 * 1000;
+    const vn = new Date(vnMs);
+    const yyyy = vn.getUTCFullYear();
+    const mm = String(vn.getUTCMonth() + 1).padStart(2, '0');
+    const dd = String(vn.getUTCDate()).padStart(2, '0');
+    return {
+        dateIso: `${yyyy}-${mm}-${dd}`,
+        timeMinutes: vn.getUTCHours() * 60 + vn.getUTCMinutes(),
+    };
+}
+
+function parseTimeMinutes(value?: string): number | null {
+    if (!value) return null;
+    const match = /^(\d{1,2}):(\d{2})/.exec(value.trim());
+    if (!match) return null;
+    return Number(match[1]) * 60 + Number(match[2]);
+}
+
+/** Trả về true khi ngày đang xét là hôm nay (giờ Việt Nam), có ca trực nhưng toàn bộ ca đã kết thúc. */
+export const isDoctorDayPastShift = (
+    day: {
+        date: string;
+        hasWorkSchedule?: boolean;
+        availableSlots?: unknown[];
+        scheduleBlocks?: Array<{ startTime: string; endTime: string }>;
+    },
+    now: Date = new Date()
+): boolean => {
+    if ((day.availableSlots?.length ?? 0) > 0 || day.hasWorkSchedule === false) return false;
+    const blocks = day.scheduleBlocks ?? [];
+    if (blocks.length === 0) return false;
+    const vnNow = vietnamNowParts(now);
+    if (day.date.slice(0, 10) !== vnNow.dateIso) return false;
+    const endMinutes = blocks
+        .map(block => parseTimeMinutes(block.endTime))
+        .filter((val): val is number => val !== null);
+    return endMinutes.length > 0 && vnNow.timeMinutes >= Math.max(...endMinutes);
+};
+
 export const getDoctorDayStatus = (
-    day: { date: string; hasWorkSchedule?: boolean; availableSlots?: unknown[] },
+    day: {
+        date: string;
+        hasWorkSchedule?: boolean;
+        availableSlots?: unknown[];
+        scheduleBlocks?: Array<{ startTime: string; endTime: string }>;
+    },
     options?: { closedDays?: ReadonlyMap<string, string>; sundayClosed?: boolean }
 ): DoctorDayStatusResult => {
     const count = day.availableSlots?.length ?? 0;

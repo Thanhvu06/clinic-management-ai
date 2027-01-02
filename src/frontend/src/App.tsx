@@ -25,6 +25,9 @@ const HealthPackagesList = lazyPage(() => import('./pages/public/HealthPackagesL
 const HealthPackageDetail = lazyPage(() => import('./pages/public/HealthPackageDetail').then(m => m.HealthPackageDetail));
 const LocationsList = lazyPage(() => import('./pages/public/LocationsList').then(m => m.LocationsList));
 const SearchResults = lazyPage(() => import('./pages/public/SearchResults').then(m => m.SearchResults));
+const AboutPage = lazyPage(() => import('./pages/public/AboutPage').then(m => m.AboutPage));
+const HealthGuidesList = lazyPage(() => import('./pages/public/guides/HealthGuidesList').then(m => m.HealthGuidesList));
+const HealthGuideDetail = lazyPage(() => import('./pages/public/guides/HealthGuideDetail').then(m => m.HealthGuideDetail));
 const AssistantPage = lazyPage(() => import('./pages/assistant/AssistantPage').then(m => m.AssistantPage));
 const BookAppointment = lazyPage(() => import('./pages/patient/BookAppointment').then(m => m.BookAppointment));
 const PackageRegistration = lazyPage(() => import('./pages/patient/PackageRegistration').then(m => m.PackageRegistration));
@@ -99,6 +102,9 @@ function App() {
                                 <Route path="/health-packages/:id" element={<HealthPackageDetail />} />
                                 <Route path="/locations" element={<LocationsList />} />
                                 <Route path="/search" element={<SearchResults />} />
+                                <Route path="/gioi-thieu" element={<AboutPage />} />
+                                <Route path="/cam-nang" element={<HealthGuidesList />} />
+                                <Route path="/cam-nang/:slug" element={<HealthGuideDetail />} />
                                 <Route path="/tro-ly" element={<AssistantPage />} />
                                 <Route path="/patient/ai-consultation" element={<ChatConsultationRedirect />} />
                                 

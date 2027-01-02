@@ -21,6 +21,10 @@
     background: var(--cc-color-public-surface-tint);
 }
 
+.bandSoft {
+    background: var(--cc-color-public-surface-soft);
+}
+
 .bandNavy {
     background: var(--cc-color-public-band-dark);
     color: var(--cc-color-text-on-dark);

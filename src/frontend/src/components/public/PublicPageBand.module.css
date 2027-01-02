@@ -1,0 +1,111 @@
+.page {
+    width: 100%;
+    min-width: 0;
+    background: var(--cc-color-public-surface-tint);
+}
+
+.bandWhite {
+    width: 100%;
+    background: var(--cc-color-bg-container);
+    padding: clamp(2rem, 3.5vw, 3rem) 0;
+    overflow-x: clip;
+}
+
+.bandTint {
+    width: 100%;
+    background: var(--cc-color-public-surface-tint);
+    padding: clamp(2rem, 3.5vw, 3rem) 0;
+    overflow-x: clip;
+}
+
+.container {
+    max-width: var(--cc-public-max-width);
+    width: 100%;
+    margin: 0 auto;
+    padding: 0 var(--cc-space-lg);
+}
+
+.bannerMeta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--cc-space-xs) var(--cc-space-md);
+    font-size: 0.96875rem;
+    color: var(--cc-color-public-band-text-muted);
+}
+
+.bannerMeta a {
+    color: var(--cc-color-text-on-dark);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.bannerMeta a:hover {
+    color: var(--cc-color-public-focus-on-dark);
+}
+
+.bannerMeta strong {
+    color: var(--cc-color-text-on-dark);
+}
+
+.bannerActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cc-space-sm);
+}
+
+.bannerPrimary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 0 var(--cc-space-lg);
+    border-radius: var(--cc-radius-lg);
+    background: var(--cc-color-bg-container);
+    color: var(--cc-color-public-band-dark);
+    font-weight: 700;
+    font-size: 0.96875rem;
+    box-shadow: var(--cc-shadow-public-card);
+}
+
+.bannerPrimary:hover {
+    background: var(--cc-color-public-surface-tint);
+    color: var(--cc-color-public-accent-hover);
+}
+
+.bannerSecondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 0 var(--cc-space-md);
+    border: 1px solid var(--cc-color-public-band-border);
+    border-radius: var(--cc-radius-lg);
+    background: var(--cc-color-public-band-surface);
+    color: var(--cc-color-text-on-dark);
+    font-weight: 600;
+    font-size: 0.96875rem;
+}
+
+.bannerSecondary:hover {
+    background: var(--cc-color-public-band-surface-hover);
+    color: var(--cc-color-text-on-dark);
+}
+
+.bannerPrimary:focus-visible,
+.bannerSecondary:focus-visible {
+    outline: 2px solid var(--cc-color-public-focus-on-dark);
+    outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+    .container {
+        padding: 0 var(--cc-space-md);
+    }
+
+    .bandWhite,
+    .bandTint {
+        padding: var(--cc-space-lg) 0;
+    }
+}

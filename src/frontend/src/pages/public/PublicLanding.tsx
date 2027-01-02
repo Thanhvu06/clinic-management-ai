@@ -13,6 +13,7 @@ import { LandingAssistantBand } from './landing/LandingAssistantBand';
 import { VisitSteps } from './landing/VisitSteps';
 import { MedicineSection } from './landing/MedicineSection';
 import { LocationSection } from './landing/LocationSection';
+import { LandingGuides } from './landing/LandingGuides';
 import { LandingFaq } from './landing/LandingFaq';
 import { LandingCta } from './landing/LandingCta';
 import { useLandingData } from './landing/useLandingData';
@@ -45,6 +46,7 @@ export function PublicLanding() {
             <VisitSteps />
             <MedicineSection medicines={data.medicines} />
             <LocationSection locations={data.locations} />
+            <LandingGuides />
             <LandingFaq />
             <LandingCta onLookup={() => setIsLookupModalOpen(true)} />
         </main>
