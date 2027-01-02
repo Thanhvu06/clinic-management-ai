@@ -7,7 +7,7 @@ import { medicineImageUrl } from '../../../api/medicineApi';
 import { PublicLocations } from '../specialty/PublicLocations';
 import styles from '../MedicineDetail.module.css';
 
-export function MedicineOverview({ medicine }: { medicine: PublicMedicineDto }) {
+export function MedicineOverview({ medicine, hideTitle = false }: { medicine: PublicMedicineDto; hideTitle?: boolean }) {
     const [failedImage, setFailedImage] = useState<string | null>(null);
     const image = medicine.imageUrl ? medicineImageUrl(medicine.imageUrl) : null;
     const facts = [
@@ -20,7 +20,7 @@ export function MedicineOverview({ medicine }: { medicine: PublicMedicineDto }) 
                 : <div role="img" aria-label="Chưa có ảnh thuốc" className={styles.placeholder}><Pill size={80} strokeWidth={1} /></div>}
         </div>
         <div className={styles.overview}>
-            <h1>{medicine.name}</h1>
+            {!hideTitle && <h1>{medicine.name}</h1>}
             <div className={styles.tags}>
                 <Tag color={medicine.availability === 'out_of_stock' ? 'error' : medicine.availability === 'low' ? 'warning' : 'success'}>
                     {medicine.availability === 'out_of_stock' ? 'Hết hàng' : medicine.availability === 'low' ? 'Sắp hết' : 'Còn hàng'}

@@ -11,7 +11,7 @@ export function LocationSection({ locations }: { locations: ClinicLocationDto[] 
     if (!locations.length) return null;
 
     return (
-        <section id="locations" className={`${shared.section} ${shared.bandWhite}`} aria-labelledby="landing-locations-title">
+        <section id="locations" className={`${shared.section} ${shared.bandSoft}`} aria-labelledby="landing-locations-title">
             <div className={shared.container}>
                 <Reveal direction="down">
                     <div className={shared.sectionHeader}>

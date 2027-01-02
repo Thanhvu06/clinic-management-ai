@@ -3,6 +3,7 @@ import React, { useState, useEffect, useMemo, type ReactNode } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import axiosClient from '../../api/axiosClient';
 import styles from './PublicPages.module.css';
+import band from '../../components/public/PublicPageBand.module.css';
 import { InlineError } from '../../components/common';
 import { PublicPageHeader } from '../../components/public/PublicPageHeader';
 import { PublicToolbar } from '../../components/public/PublicToolbar';
@@ -102,30 +103,39 @@ export const SearchResults: React.FC = () => {
         </section>;
 
     return (
-        <div className={styles.pageContainer}>
-            <PublicPageHeader crumbs={[{ label: 'Trang chủ', path: '/' }, { label: 'Tìm kiếm' }]} title={query ? `Kết quả tìm kiếm cho "${query}"` : 'Tìm kiếm'} />
-            <PublicToolbar search={{ label: 'Từ khóa tìm kiếm', placeholder: 'Tên bác sĩ, chuyên khoa hoặc gói khám', value: inputValue, onChange: setInputValue, onSubmit: () => setSearchParams({ q: inputValue.trim() }) }} />
-            <div className={`${styles.choices} ${styles.searchChoices}`} role="group" aria-label="Lọc kết quả">
-                {([['all', 'Tất cả', totalMatches], ['specialties', 'Chuyên khoa', matchedSpecialties.length], ['doctors', 'Bác sĩ', matchedDoctors.length], ['packages', 'Gói khám', matchedPackages.length]] as const)
-                    .map(([id, label, count]) => <button key={id} type="button" className={styles.choice} aria-pressed={activeTab === id} onClick={() => setActiveTab(id)}>{label} ({count})</button>)}
-            </div>
+        <div className={band.page}>
+            <PublicPageHeader
+                crumbs={[{ label: 'Trang chủ', path: '/' }, { label: 'Tìm kiếm' }]}
+                title={query ? `Kết quả tìm kiếm cho "${query}"` : 'Tìm kiếm'}
+                intro="Tìm nhanh chuyên khoa, bác sĩ hoặc gói khám phù hợp với nhu cầu của bạn."
+                imageSrc="/images/co-so/quay-tiep-nhan.webp"
+            />
+            <div className={band.bandTint}>
+                <div className={band.container}>
+                    <PublicToolbar search={{ label: 'Từ khóa tìm kiếm', placeholder: 'Tên bác sĩ, chuyên khoa hoặc gói khám', value: inputValue, onChange: setInputValue, onSubmit: () => setSearchParams({ q: inputValue.trim() }) }} />
+                    <div className={`${styles.choices} ${styles.searchChoices}`} role="group" aria-label="Lọc kết quả">
+                        {([['all', 'Tất cả', totalMatches], ['specialties', 'Chuyên khoa', matchedSpecialties.length], ['doctors', 'Bác sĩ', matchedDoctors.length], ['packages', 'Gói khám', matchedPackages.length]] as const)
+                            .map(([id, label, count]) => <button key={id} type="button" className={styles.choice} aria-pressed={activeTab === id} onClick={() => setActiveTab(id)}>{label} ({count})</button>)}
+                    </div>
 
-            {loading ? <CardSkeletons /> : error ? <InlineError message={error} onRetry={() => setReload(value => value + 1)} /> : <div className={styles.results}>
-                {activeCount === 0 && <PublicEmpty title="Không tìm thấy kết quả phù hợp" description="Thử từ khóa ngắn hơn hoặc tên chuyên khoa, ví dụ Nội khoa, Tim mạch." />}
-                {section('specialties', 'Chuyên khoa', matchedSpecialties.length, '/specialties', 'Tất cả chuyên khoa',
-                    matchedSpecialties.map(item => <SpecialtyCard key={item.id} specialty={item} heading="h3" />))}
-                {section('doctors', 'Bác sĩ', matchedDoctors.length, '/doctors', 'Tất cả bác sĩ',
-                    matchedDoctors.map(item => <DoctorCard key={item.id} doctor={item} heading="h3" />))}
-                {section('packages', 'Gói khám', matchedPackages.length, '/health-packages', 'Tất cả gói khám',
-                    matchedPackages.map(item => <PackageCard key={item.id} pkg={item} heading="h3" />))}
-                {few && <section className={styles.related} aria-labelledby="search-related-title">
-                    <h2 id="search-related-title">Chưa thấy điều bạn cần?</h2>
-                    <p><ChatConsultationLink to="/patient/ai-consultation">Hỏi trợ lý AI nên khám chuyên khoa nào</ChatConsultationLink> hoặc chọn một khoa bên dưới.</p>
-                    {otherSpecialties.length > 0 && <nav aria-label="Chuyên khoa khác">
-                        {otherSpecialties.map(item => <Link key={item.id} to={`/specialties/${item.id}`}>{item.specialtyName || item.name}</Link>)}
-                    </nav>}
-                </section>}
-            </div>}
+                    {loading ? <CardSkeletons /> : error ? <InlineError message={error} onRetry={() => setReload(value => value + 1)} /> : <div className={styles.results}>
+                        {activeCount === 0 && <PublicEmpty title="Không tìm thấy kết quả phù hợp" description="Thử từ khóa ngắn hơn hoặc tên chuyên khoa, ví dụ Nội khoa, Tim mạch." />}
+                        {section('specialties', 'Chuyên khoa', matchedSpecialties.length, '/specialties', 'Tất cả chuyên khoa',
+                            matchedSpecialties.map(item => <SpecialtyCard key={item.id} specialty={item} heading="h3" />))}
+                        {section('doctors', 'Bác sĩ', matchedDoctors.length, '/doctors', 'Tất cả bác sĩ',
+                            matchedDoctors.map(item => <DoctorCard key={item.id} doctor={item} heading="h3" />))}
+                        {section('packages', 'Gói khám', matchedPackages.length, '/health-packages', 'Tất cả gói khám',
+                            matchedPackages.map(item => <PackageCard key={item.id} pkg={item} heading="h3" />))}
+                        {few && <section className={styles.related} aria-labelledby="search-related-title">
+                            <h2 id="search-related-title">Chưa thấy điều bạn cần?</h2>
+                            <p><ChatConsultationLink to="/patient/ai-consultation">Hỏi trợ lý AI nên khám chuyên khoa nào</ChatConsultationLink> hoặc chọn một khoa bên dưới.</p>
+                            {otherSpecialties.length > 0 && <nav aria-label="Chuyên khoa khác">
+                                {otherSpecialties.map(item => <Link key={item.id} to={`/specialties/${item.id}`}>{item.specialtyName || item.name}</Link>)}
+                            </nav>}
+                        </section>}
+                    </div>}
+                </div>
+            </div>
         </div>
     );
 };

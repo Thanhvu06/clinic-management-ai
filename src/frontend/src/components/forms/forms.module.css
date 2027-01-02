@@ -318,14 +318,15 @@
 /* Auth Shell: form đăng nhập/đăng ký nằm giữa trang, không ảnh minh họa. */
 .authContainer {
     width: 100%;
-    min-height: min(760px, calc(100vh - 64px));
+    min-height: min(760px, calc(100vh - 72px));
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    background: var(--cc-color-public-surface-tint);
 }
 
 /* Ảnh nền thay cho thẻ img: ảnh chỉ để trang trí, trình đọc màn hình không cần đọc. */
 .authScene {
-    background: var(--cc-color-border-light) url('/images/tai-khoan/dang-nhap.webp') 30% center / cover no-repeat;
+    background: var(--cc-color-public-band-dark) url('/images/tai-khoan/dang-nhap.webp') 30% center / cover no-repeat;
 }
 
 .authSceneRegister {
@@ -348,13 +349,13 @@
     display: inline-flex;
     align-items: center;
     gap: var(--cc-space-xs);
-    color: var(--cc-color-text-dark);
+    color: var(--cc-color-public-band-dark);
     font-weight: 700;
-    font-size: 1.1rem;
+    font-size: 1.15rem;
 }
 
 .authLogo:hover {
-    color: var(--cc-color-text-dark);
+    color: var(--cc-color-public-accent);
 }
 
 .authLogo svg {
@@ -362,7 +363,11 @@
 }
 
 .authCard {
-    padding: 0;
+    padding: var(--cc-space-lg);
+    border: 1px solid var(--cc-color-public-card-border);
+    border-radius: var(--cc-radius-public-card);
+    background: var(--cc-color-bg-container);
+    box-shadow: var(--cc-shadow-public-card);
 }
 
 .authTitle {

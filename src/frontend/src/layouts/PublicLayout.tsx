@@ -220,6 +220,7 @@ export const PublicLayout: React.FC = () => {
                     </Link>
 
                     <nav ref={navRef} className={headerStyles.nav} aria-label="Điều hướng chính">
+                        <NavLink to="/gioi-thieu" className={desktopLinkClass}>Giới thiệu</NavLink>
                         <div
                             className={headerStyles.navItem}
                             onMouseEnter={() => { if (canHover()) openDesktopMenu('specialties'); }}
@@ -331,6 +332,7 @@ export const PublicLayout: React.FC = () => {
                         </div>
 
                         <NavLink to="/locations" className={desktopLinkClass}>Cơ sở khám</NavLink>
+                        <NavLink to="/cam-nang" className={desktopLinkClass}>Cẩm nang</NavLink>
                         <NavLink to={assistantTo} className={desktopLinkClass} onClick={handleAiConsultationClick}>Trợ lý AI</NavLink>
                     </nav>
 
@@ -457,6 +459,7 @@ export const PublicLayout: React.FC = () => {
                         </LinkButton>
                     )}
                     <NavLink to="/" end className={mobileLinkClass} onClick={() => setIsMobileMenuOpen(false)}>Trang chủ</NavLink>
+                    <NavLink to="/gioi-thieu" className={mobileLinkClass} onClick={() => setIsMobileMenuOpen(false)}>Giới thiệu</NavLink>
 
                     <button
                         type="button"
@@ -509,6 +512,7 @@ export const PublicLayout: React.FC = () => {
                     )}
 
                     <NavLink to="/locations" className={mobileLinkClass} onClick={() => setIsMobileMenuOpen(false)}>Cơ sở khám</NavLink>
+                    <NavLink to="/cam-nang" className={mobileLinkClass} onClick={() => setIsMobileMenuOpen(false)}>Cẩm nang</NavLink>
                     <NavLink to={assistantTo} className={mobileLinkClass} onClick={(e) => {
                         setIsMobileMenuOpen(false);
                         handleAiConsultationClick(e);
@@ -570,6 +574,8 @@ export const PublicLayout: React.FC = () => {
                     <div className={footerStyles.navyFooterCol}>
                         <h3>Tra cứu</h3>
                         <button type="button" onClick={openLookup} className={footerStyles.navyFooterLink}>Tra cứu lịch hẹn</button>
+                        <Link to="/gioi-thieu" className={footerStyles.navyFooterLink}>Giới thiệu</Link>
+                        <Link to="/cam-nang" className={footerStyles.navyFooterLink}>Cẩm nang sức khỏe</Link>
                         <Link to="/medicines" className={footerStyles.navyFooterLink}>Bảng giá thuốc</Link>
                         <Link to="/locations" className={footerStyles.navyFooterLink}>Cơ sở khám</Link>
                     </div>

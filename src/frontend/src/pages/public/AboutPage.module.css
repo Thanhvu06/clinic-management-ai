@@ -1,0 +1,388 @@
+.band {
+    width: 100%;
+    padding: var(--cc-public-section-space) 0;
+    overflow-x: clip;
+}
+
+.bandWhite {
+    background: var(--cc-color-bg-container);
+}
+
+.bandTint {
+    background: var(--cc-color-public-surface-tint);
+}
+
+.bandNavy {
+    background: var(--cc-color-public-band-dark);
+    color: var(--cc-color-text-on-dark);
+}
+
+.container {
+    max-width: var(--cc-public-max-width);
+    margin: 0 auto;
+    padding: 0 var(--cc-space-lg);
+    width: 100%;
+}
+
+.sectionHeading {
+    margin: 0 0 var(--cc-space-lg);
+    font-size: var(--cc-public-heading-size);
+    line-height: 1.22;
+    letter-spacing: -0.02em;
+    font-weight: 700;
+    color: var(--cc-color-public-band-dark);
+}
+
+.overviewGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    gap: clamp(2rem, 4vw, 3.5rem);
+    align-items: center;
+}
+
+.copyCol {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cc-space-md);
+}
+
+.copyCol p {
+    margin: 0;
+    font-size: var(--cc-public-body-size);
+    line-height: 1.7;
+    color: var(--cc-color-text);
+}
+
+.statsRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cc-space-md);
+    margin-top: var(--cc-space-xs);
+}
+
+.statTile {
+    min-width: 132px;
+    padding: var(--cc-space-md) var(--cc-space-lg);
+    border-radius: var(--cc-radius-public-card);
+    border: 1px solid var(--cc-color-public-card-border);
+    background: var(--cc-color-public-surface-tint);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.statNum {
+    font-size: 1.875rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--cc-color-public-accent);
+    font-variant-numeric: tabular-nums;
+}
+
+.statLabel {
+    font-size: var(--cc-text-small);
+    color: var(--cc-color-text-secondary);
+}
+
+.figure {
+    margin: 0;
+    position: relative;
+    border-radius: var(--cc-radius-public-card);
+    overflow: hidden;
+    box-shadow: var(--cc-shadow-public-card);
+}
+
+.figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+}
+
+.caption {
+    position: absolute;
+    left: var(--cc-space-sm);
+    bottom: var(--cc-space-sm);
+    padding: 4px 10px;
+    border-radius: var(--cc-radius-full);
+    background: var(--cc-color-public-hero-overlay-mid);
+    color: var(--cc-color-text-on-dark);
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+/* Cách làm việc: 3 cột */
+.threeCol {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--cc-space-lg);
+}
+
+.workCard {
+    height: 100%;
+    padding: var(--cc-space-lg);
+    border: 1px solid var(--cc-color-public-card-border);
+    border-radius: var(--cc-radius-public-card);
+    background: var(--cc-color-bg-container);
+    box-shadow: var(--cc-shadow-public-card);
+    display: flex;
+    flex-direction: column;
+    gap: var(--cc-space-sm);
+}
+
+.workIcon {
+    width: 48px;
+    height: 48px;
+    border-radius: var(--cc-radius-lg);
+    background: var(--cc-color-primary-light);
+    color: var(--cc-color-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.workCard h3 {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: var(--cc-color-public-band-dark);
+}
+
+.workCard p {
+    margin: 0;
+    font-size: 0.96875rem;
+    line-height: 1.65;
+    color: var(--cc-color-text-secondary);
+}
+
+/* 4 khu vực phòng khám */
+.areaGrid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--cc-space-md);
+}
+
+.areaCard {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--cc-color-public-card-border);
+    border-radius: var(--cc-radius-public-card);
+    background: var(--cc-color-bg-container);
+    box-shadow: var(--cc-shadow-public-card);
+}
+
+.areaMedia {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: var(--cc-color-border-light);
+}
+
+.areaMedia img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.areaBody {
+    flex: 1;
+    padding: var(--cc-space-md);
+    display: flex;
+    flex-direction: column;
+    gap: var(--cc-space-xxs);
+}
+
+.areaBody h3 {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: var(--cc-color-public-band-dark);
+}
+
+.areaBody p {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    color: var(--cc-color-text-secondary);
+}
+
+/* Thông tin giờ và địa chỉ từ API */
+.contactList {
+    display: grid;
+    gap: var(--cc-space-md);
+}
+
+.contactCard {
+    padding: var(--cc-space-lg);
+    border: 1px solid var(--cc-color-public-card-border);
+    border-radius: var(--cc-radius-public-card);
+    background: var(--cc-color-bg-container);
+    box-shadow: var(--cc-shadow-public-card);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--cc-space-lg);
+}
+
+.contactBody {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cc-space-xs);
+    min-width: 0;
+}
+
+.contactBody h3 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--cc-color-public-band-dark);
+}
+
+.contactBody p {
+    margin: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--cc-space-xs);
+    color: var(--cc-color-text);
+    line-height: 1.6;
+}
+
+.contactBody svg {
+    flex-shrink: 0;
+    margin-top: 4px;
+    color: var(--cc-color-public-accent);
+}
+
+.contactActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--cc-space-sm);
+    flex-shrink: 0;
+}
+
+.directionsLink {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--cc-space-xs);
+    min-height: 44px;
+    padding: 0 var(--cc-space-md);
+    border: 1px solid var(--cc-color-public-accent);
+    border-radius: var(--cc-radius-lg);
+    color: var(--cc-color-public-accent);
+    font-weight: 600;
+}
+
+.directionsLink:hover {
+    background: var(--cc-color-public-accent);
+    color: var(--cc-color-text-on-dark);
+}
+
+/* Lưu ý ngoại trú & cấp cứu 115 */
+.emergencyPanel {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--cc-space-lg);
+    padding: var(--cc-space-lg);
+    border-radius: var(--cc-radius-public-card);
+    border: 1px solid var(--cc-color-danger-border);
+    background: var(--cc-color-danger-bg);
+}
+
+.emergencyCopy {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--cc-space-md);
+    min-width: 0;
+}
+
+.emergencyIcon {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--cc-radius-lg);
+    background: var(--cc-color-danger);
+    color: var(--cc-color-bg-container);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.emergencyCopy h2 {
+    margin: 0 0 var(--cc-space-xxs);
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--cc-color-danger);
+}
+
+.emergencyCopy p {
+    margin: 0;
+    font-size: 0.96875rem;
+    line-height: 1.6;
+    color: var(--cc-color-text-dark);
+}
+
+.emergencyBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--cc-space-xs);
+    min-height: 48px;
+    padding: 0 var(--cc-space-lg);
+    border-radius: var(--cc-radius-lg);
+    background: var(--cc-color-danger);
+    color: var(--cc-color-bg-container);
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.emergencyBtn:hover {
+    background: var(--cc-color-danger-hover);
+    color: var(--cc-color-bg-container);
+}
+
+@media (max-width: 1024px) {
+    .overviewGrid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .threeCol {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--cc-space-md);
+    }
+
+    .areaGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .contactCard,
+    .emergencyPanel {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+@media (max-width: 600px) {
+    .band {
+        padding: var(--cc-public-section-space-mobile) 0;
+    }
+
+    .container {
+        padding: 0 var(--cc-space-md);
+    }
+
+    .areaGrid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .contactCard,
+    .emergencyPanel {
+        padding: var(--cc-space-md);
+    }
+}

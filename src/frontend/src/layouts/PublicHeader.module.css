@@ -110,7 +110,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: var(--cc-space-md);
+    gap: var(--cc-space-sm);
 }
 
 .siteHeader[data-scrolled='true'] .headerInner {
@@ -130,10 +130,10 @@
 .logoArea {
     display: inline-flex;
     align-items: center;
-    gap: var(--cc-space-xs);
+    gap: 6px;
     color: var(--cc-color-public-band-dark);
     font-weight: 700;
-    font-size: 1.25rem;
+    font-size: 1.125rem;
     letter-spacing: -0.02em;
     white-space: nowrap;
     flex-shrink: 0;
@@ -152,7 +152,7 @@
 .nav {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
     flex: 1;
     justify-content: center;
     min-width: 0;
@@ -162,15 +162,15 @@
 .navTrigger.navTrigger {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 3px;
     min-height: 44px;
-    padding: 0 12px;
+    padding: 0 8px;
     border: none;
     border-radius: var(--cc-radius-md);
     background: transparent;
     color: var(--cc-color-text-dark);
     font-weight: 500;
-    font-size: 0.95rem;
+    font-size: 0.875rem;
     white-space: nowrap;
     position: relative;
 }
@@ -191,8 +191,8 @@
     content: '';
     position: absolute;
     bottom: 4px;
-    left: 12px;
-    right: 12px;
+    left: 8px;
+    right: 8px;
     height: 2px;
     border-radius: var(--cc-radius-full);
     background-color: var(--cc-color-public-accent);
@@ -330,7 +330,7 @@
 .authArea {
     display: flex;
     align-items: center;
-    gap: var(--cc-space-sm);
+    gap: 6px;
     flex-shrink: 0;
 }
 
@@ -341,12 +341,12 @@
 
 .textLink.textLink {
     min-height: 44px;
-    padding: 0 6px;
+    padding: 0 4px;
     border: none;
     border-radius: var(--cc-radius-sm);
     background: transparent;
     color: var(--cc-color-text-dark);
-    font-size: 0.9rem;
+    font-size: 0.875rem;
     font-weight: 500;
     display: inline-flex;
     align-items: center;
@@ -432,7 +432,7 @@
     color: var(--cc-color-public-accent);
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 1240px) {
     .nav {
         display: none;
     }

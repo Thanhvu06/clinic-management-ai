@@ -2,12 +2,13 @@ import { getApiErrorMessage } from '../../utils/apiError';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Select } from 'antd';
 import axiosClient from '../../api/axiosClient';
-import styles from './PublicPages.module.css';
 import { PublicPageHeader } from '../../components/public/PublicPageHeader';
 import { PublicToolbar } from '../../components/public/PublicToolbar';
 import { PublicEmpty } from '../../components/public/PublicEmpty';
 import { CardSkeletons, DoctorCard } from '../../components/public/PublicCards';
+import { Reveal } from '../../components/public/motion/Reveal';
 import cards from '../../components/public/PublicCards.module.css';
+import band from '../../components/public/PublicPageBand.module.css';
 import { InlineError } from '../../components/common/InlineError';
 
 interface Doctor {
@@ -73,13 +74,13 @@ export const DoctorsList: React.FC = () => {
     const filteredDoctors = useMemo(() => {
         return doctors
             .filter(d => {
-                const matchesSearch = 
+                const matchesSearch =
                     d.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
                     (d.academicTitle && d.academicTitle.toLowerCase().includes(searchTerm.toLowerCase())) ||
                     doctorSpecialties(d).some(s => s.specialtyName.toLowerCase().includes(searchTerm.toLowerCase()));
-                
-                const matchesSpecialty = 
-                    selectedSpecialty === 'all' || 
+
+                const matchesSpecialty =
+                    selectedSpecialty === 'all' ||
                     d.specialtyId?.toString() === selectedSpecialty ||
                     d.specialtyName === selectedSpecialty ||
                     doctorSpecialties(d).some(s => s.id.toString() === selectedSpecialty);
@@ -95,20 +96,38 @@ export const DoctorsList: React.FC = () => {
     }, [doctors, searchTerm, selectedSpecialty, sortBy]);
 
     return (
-        <div className={styles.pageContainer}>
-            <PublicPageHeader crumbs={[{ label: 'Trang chủ', path: '/' }, { label: 'Bác sĩ' }]} title="Đội ngũ bác sĩ" intro="Lọc theo chuyên khoa, xem hồ sơ và đặt lịch với bác sĩ bạn chọn." />
-            <PublicToolbar search={{ label: 'Tìm bác sĩ', placeholder: 'Tìm bác sĩ theo tên hoặc học hàm...', value: searchTerm, onChange: setSearchTerm }}
-                count={`Hiển thị ${filteredDoctors.length} bác sĩ`}>
-                <Select size="large" value={selectedSpecialty} onChange={setSelectedSpecialty} aria-label="Lọc theo chuyên khoa"
-                    options={[{ value: 'all', label: 'Tất cả chuyên khoa' }, ...specialties.map(s => ({ value: s.id.toString(), label: s.specialtyName }))]} />
-                <Select size="large" value={sortBy} onChange={setSortBy} aria-label="Sắp xếp bác sĩ"
-                    options={[{ value: 'exp', label: 'Kinh nghiệm nhiều nhất' }, { value: 'name', label: 'Tên A-Z' }]} />
-            </PublicToolbar>
-            {error ? <InlineError message={error} onRetry={() => setReloadKey(key => key + 1)} />
-                : loading ? <CardSkeletons count={8} />
-                    : filteredDoctors.length > 0 ? <div className={cards.grid}>{filteredDoctors.map(doctor => <DoctorCard key={doctor.id} doctor={doctor}
-                        bookingSpecialtyId={selectedSpecialty !== 'all' ? selectedSpecialty : doctor.specialtyId} />)}</div>
-                        : <PublicEmpty title="Không tìm thấy bác sĩ phù hợp" description="Thử tìm với tên khác hoặc chọn chuyên khoa khác." />}
+        <div className={band.page}>
+            <PublicPageHeader
+                crumbs={[{ label: 'Trang chủ', path: '/' }, { label: 'Bác sĩ' }]}
+                title="Đội ngũ bác sĩ"
+                intro="Lọc theo chuyên khoa, xem hồ sơ và đặt lịch với bác sĩ bạn chọn."
+                imageSrc="/images/quy-trinh/kham-benh.webp"
+            />
+            <div className={band.bandTint}>
+                <div className={band.container}>
+                    <PublicToolbar
+                        search={{ label: 'Tìm bác sĩ', placeholder: 'Tìm bác sĩ theo tên hoặc học hàm...', value: searchTerm, onChange: setSearchTerm }}
+                        count={`Hiển thị ${filteredDoctors.length} bác sĩ`}
+                    >
+                        <Select size="large" value={selectedSpecialty} onChange={setSelectedSpecialty} aria-label="Lọc theo chuyên khoa"
+                            options={[{ value: 'all', label: 'Tất cả chuyên khoa' }, ...specialties.map(s => ({ value: s.id.toString(), label: s.specialtyName }))]} />
+                        <Select size="large" value={sortBy} onChange={setSortBy} aria-label="Sắp xếp bác sĩ"
+                            options={[{ value: 'exp', label: 'Kinh nghiệm nhiều nhất' }, { value: 'name', label: 'Tên A-Z' }]} />
+                    </PublicToolbar>
+                    {error ? <InlineError message={error} onRetry={() => setReloadKey(key => key + 1)} />
+                        : loading ? <CardSkeletons count={8} />
+                            : filteredDoctors.length > 0 ? (
+                                <div className={cards.grid}>
+                                    {filteredDoctors.map((doctor, idx) => (
+                                        <Reveal key={doctor.id} direction="up" staggerIndex={idx % 6}>
+                                            <DoctorCard doctor={doctor} bookingSpecialtyId={selectedSpecialty !== 'all' ? selectedSpecialty : doctor.specialtyId} />
+                                        </Reveal>
+                                    ))}
+                                </div>
+                            )
+                                : <PublicEmpty title="Không tìm thấy bác sĩ phù hợp" description="Thử tìm với tên khác hoặc chọn chuyên khoa khác." />}
+                </div>
+            </div>
         </div>
     );
 };

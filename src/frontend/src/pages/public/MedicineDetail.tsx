@@ -4,7 +4,8 @@ import { medicineApi } from '../../api/medicineApi';
 import type { PublicMedicineDto } from '../../types';
 import { EmptyState, InlineError, LoadingState } from '../../components/common';
 import { getApiErrorMessage } from '../../utils/apiError';
-import { Breadcrumb } from '../../components/Breadcrumb';
+import { PublicPageHeader } from '../../components/public/PublicPageHeader';
+import band from '../../components/public/PublicPageBand.module.css';
 import { MedicineOverview } from './medicine/MedicineOverview';
 import { MedicineArticle } from './medicine/MedicineArticle';
 import { RelatedMedicines } from './medicine/RelatedMedicines';
@@ -35,16 +36,35 @@ export function MedicineDetail() {
     const visible = !validId ? { kind: 'missing' as const } : state.id === id ? state : { kind: 'loading' as const };
     const prescribed = (location.state as { prescribed?: PrescribedDose } | null)?.prescribed;
     const medicine = visible.kind === 'ready' ? visible.medicine : null;
-    return <main className={styles.page}>
-        {visible.kind === 'loading' ? <LoadingState message="Đang tải thông tin thuốc..." />
-            : visible.kind === 'error' ? <InlineError message={visible.message} onRetry={() => { setState({ id, kind: 'loading' }); setAttempt(value => value + 1); }} />
-                : visible.kind === 'missing' ? <EmptyState title="Không tìm thấy thuốc" description="Thuốc không tồn tại hoặc đã ngừng kinh doanh." />
-                    : medicine && <>
-                        <Breadcrumb items={[{ label: 'Trang chủ', path: '/' }, { label: 'Bảng giá thuốc', path: '/medicines' }, ...(medicine.categoryName ? [{ label: medicine.categoryName }] : []), { label: medicine.name }]} />
-                        <MedicineOverview key={medicine.id} medicine={medicine} />
-                        {prescribed && <PrescribedDoseCard prescribed={prescribed} unit={medicine.unit} />}
-                        <MedicineArticle key={`article-${medicine.id}`} medicine={medicine} />
-                        <RelatedMedicines key={`related-${medicine.id}`} medicine={medicine} />
-                    </>}
-    </main>;
+    if (visible.kind !== 'ready' || !medicine) {
+        return <main className={styles.page}>
+            {visible.kind === 'loading' ? <LoadingState message="Đang tải thông tin thuốc..." />
+                : visible.kind === 'error' ? <InlineError message={visible.message} onRetry={() => { setState({ id, kind: 'loading' }); setAttempt(value => value + 1); }} />
+                    : <EmptyState title="Không tìm thấy thuốc" description="Thuốc không tồn tại hoặc đã ngừng kinh doanh." />}
+        </main>;
+    }
+
+    return (
+        <div className={band.page}>
+            <PublicPageHeader
+                crumbs={[
+                    { label: 'Trang chủ', path: '/' },
+                    { label: 'Bảng giá thuốc', path: '/medicines' },
+                    ...(medicine.categoryName ? [{ label: medicine.categoryName }] : []),
+                    { label: medicine.name },
+                ]}
+                title={medicine.name}
+                intro="Thông tin tham khảo về giá, hoạt chất và hướng dẫn sử dụng tại nhà thuốc phòng khám."
+                imageSrc="/images/quy-trinh/don-thuoc.webp"
+            />
+            <div className={band.bandWhite}>
+                <main className={styles.page}>
+                    <MedicineOverview key={medicine.id} medicine={medicine} hideTitle />
+                    {prescribed && <PrescribedDoseCard prescribed={prescribed} unit={medicine.unit} />}
+                    <MedicineArticle key={`article-${medicine.id}`} medicine={medicine} />
+                    <RelatedMedicines key={`related-${medicine.id}`} medicine={medicine} />
+                </main>
+            </div>
+        </div>
+    );
 }

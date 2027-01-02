@@ -9,8 +9,9 @@ import type { DoctorAvailabilityDto, DoctorDayAvailabilityDto } from '../../type
 import { InlineError } from '../../components/common/InlineError';
 import { LoadingState } from '../../components/common/LoadingState';
 import { LinkButton } from '../../components/common/LinkButton';
-import { Breadcrumb } from '../../components/Breadcrumb';
 import { PublicEmpty } from '../../components/public/PublicEmpty';
+import { PublicPageHeader } from '../../components/public/PublicPageHeader';
+import band from '../../components/public/PublicPageBand.module.css';
 import shared from './PublicPages.module.css';
 import styles from './DoctorDetail.module.css';
 import { formatDoctorName } from '../../utils/doctorNameHelper';
@@ -140,112 +141,133 @@ export const DoctorDetail: React.FC = () => {
     };
 
     return (
-        <div className={shared.pageContainer}>
-            <div className={shared.crumbs}><Breadcrumb items={[{ label: 'Trang chủ', path: '/' }, { label: 'Bác sĩ', path: '/doctors' }, { label: doctorName }]} /></div>
+        <div className={band.page}>
+            <PublicPageHeader
+                crumbs={[
+                    { label: 'Trang chủ', path: '/' },
+                    { label: 'Bác sĩ', path: '/doctors' },
+                    { label: doctorName },
+                ]}
+                title={doctorName}
+                imageSrc="/images/quy-trinh/kham-benh.webp"
+                meta={
+                    <div className={band.bannerMeta}>
+                        <span>{specialties.map((s, index) => (
+                            <React.Fragment key={s.id}>
+                                {index > 0 && ' · '}
+                                <Link to={`/specialties/${s.id}`}>{s.specialtyName}</Link>
+                            </React.Fragment>
+                        ))}</span>
+                        <span>{doctor.experienceYears > 0 ? `${doctor.experienceYears} năm kinh nghiệm` : 'Chưa cập nhật kinh nghiệm'}</span>
+                    </div>
+                }
+            />
 
-            <div className={styles.layout}>
-                <div className={styles.main}>
-                    <header className={styles.profile}>
-                        <div className={styles.avatar} aria-hidden="true">{getDoctorInitials(doctor.fullName)}</div>
-                        <div className={styles.identity}>
-                            <h1 className={styles.name}>{doctorName}</h1>
-                            <div className={styles.meta}>
-                                <span>{specialties.map((s, index) => (
-                                    <React.Fragment key={s.id}>
-                                        {index > 0 && ' · '}
-                                        <Link to={`/specialties/${s.id}`}>{s.specialtyName}</Link>
-                                    </React.Fragment>
-                                ))}</span>
-                                <span>{doctor.experienceYears > 0 ? `${doctor.experienceYears} năm kinh nghiệm` : 'Chưa cập nhật kinh nghiệm'}</span>
-                            </div>
-                        </div>
-                    </header>
-
-                    <section className={styles.panel} aria-labelledby="doctor-schedule-title">
-                        <h2 id="doctor-schedule-title" className={styles.sectionTitle}>Lịch còn trống 14 ngày tới</h2>
-                        {days.length > 0 ? (
-                            <>
-                                <div className={styles.dateStrip} role="group" aria-label="Chọn ngày khám">
-                                    {days.map(d => {
-                                        const dayStatus = getDoctorDayStatus(d, { closedDays, sundayClosed });
-                                        return (
-                                            <button
-                                                key={d.date}
-                                                type="button"
-                                                aria-pressed={d.date === selectedDate}
-                                                onClick={() => setSelectedDate(d.date)}
-                                                className={styles.dayButton}
-                                            >
-                                                <span className={styles.dayLabel}>{formatScheduleDayShort(d.date)}</span>
-                                                <span className={dayStatus.status === 'available' ? styles.dayCount : styles.dayFull}>{dayStatus.label}</span>
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-
-                                {selectedDay && (() => {
-                                    const selectedStatus = getDoctorDayStatus(selectedDay, { closedDays, sundayClosed });
-                                    const emptyDayMessage = selectedStatus.status === 'closed'
-                                        ? (selectedStatus.closedReason && selectedStatus.closedReason !== 'Chủ nhật'
-                                            ? `Phòng khám nghỉ ngày ${formatDateOnly(selectedDay.date)} (${selectedStatus.closedReason}). Bạn chọn ngày khác nhé.`
-                                            : 'Phòng khám nghỉ ngày này. Bạn chọn ngày khác nhé.')
-                                        : selectedStatus.status === 'no-shift'
-                                            ? 'Bác sĩ không có ca khám trong ngày này. Bạn chọn ngày khác nhé.'
-                                            : 'Ngày này đã hết giờ trống. Bạn chọn ngày khác nhé.';
-                                    return (
-                                    <div className={styles.dayDetail}>
-                                        <div className={styles.dayHeading}>
-                                            <strong>{formatScheduleWeekday(selectedDay.date)}, {formatDateOnly(selectedDay.date)}</strong>
-                                            {selectedDay.scheduleBlocks?.length > 0 && selectedStatus.status !== 'closed' && (
-                                                <span className={styles.shift}>
-                                                    Ca trực {selectedDay.scheduleBlocks.map(b => formatTimeRange(b.startTime, b.endTime)).join(' · ')}
-                                                </span>
-                                            )}
-                                        </div>
-                                        {selectedDay.availableSlots?.length > 0 ? (
-                                            <div className={styles.slots}>
-                                                {selectedDay.availableSlots.map(slot => (
-                                                    <Button key={slot.slotId} onClick={() => handleSlotClick(slot.slotId)}>
-                                                        {formatTimeRange(slot.startTime, slot.endTime)}
-                                                    </Button>
-                                                ))}
-                                            </div>
-                                        ) : (
-                                            <p className={styles.muted}>{emptyDayMessage}</p>
-                                        )}
+            <div className={band.bandTint}>
+                <div className={band.container}>
+                    <div className={styles.layout}>
+                        <div className={styles.main}>
+                            <div className={styles.panel}>
+                                <div className={styles.profile}>
+                                    <div className={styles.avatar} aria-hidden="true">{getDoctorInitials(doctor.fullName)}</div>
+                                    <div className={styles.identity}>
+                                        <p className={styles.sectionTitle}>{doctorName}</p>
+                                        <p className={styles.muted}>
+                                            {doctor.experienceYears > 0 ? `${doctor.experienceYears} năm kinh nghiệm` : 'Chưa cập nhật kinh nghiệm'}
+                                        </p>
                                     </div>
-                                    );
-                                })()}
-                            </>
-                        ) : (
-                            <p className={styles.muted}>Bác sĩ chưa có lịch khám trong 14 ngày tới.</p>
-                        )}
-                    </section>
+                                </div>
+                            </div>
 
-                    {description && (
-                        <section className={styles.panel} aria-labelledby="doctor-about-title">
-                            <h2 id="doctor-about-title" className={styles.sectionTitle}>Giới thiệu</h2>
-                            <p className={styles.about}>{description}</p>
-                        </section>
-                    )}
+                            <section className={styles.panel} aria-labelledby="doctor-schedule-title">
+                                <h2 id="doctor-schedule-title" className={styles.sectionTitle}>Lịch còn trống 14 ngày tới</h2>
+                                {days.length > 0 ? (
+                                    <>
+                                        <div className={styles.dateStrip} role="group" aria-label="Chọn ngày khám">
+                                            {days.map(d => {
+                                                const dayStatus = getDoctorDayStatus(d, { closedDays, sundayClosed });
+                                                return (
+                                                    <button
+                                                        key={d.date}
+                                                        type="button"
+                                                        aria-pressed={d.date === selectedDate}
+                                                        onClick={() => setSelectedDate(d.date)}
+                                                        className={styles.dayButton}
+                                                    >
+                                                        <span className={styles.dayLabel}>{formatScheduleDayShort(d.date)}</span>
+                                                        <span className={dayStatus.status === 'available' ? styles.dayCount : styles.dayFull}>{dayStatus.label}</span>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+
+                                        {selectedDay && (() => {
+                                            const selectedStatus = getDoctorDayStatus(selectedDay, { closedDays, sundayClosed });
+                                            const emptyDayMessage = selectedStatus.status === 'closed'
+                                                ? (selectedStatus.closedReason && selectedStatus.closedReason !== 'Chủ nhật'
+                                                    ? `Phòng khám nghỉ ngày ${formatDateOnly(selectedDay.date)} (${selectedStatus.closedReason}). Bạn chọn ngày khác nhé.`
+                                                    : 'Phòng khám nghỉ ngày này. Bạn chọn ngày khác nhé.')
+                                                : selectedStatus.status === 'no-shift'
+                                                    ? 'Bác sĩ không có ca khám trong ngày này. Bạn chọn ngày khác nhé.'
+                                                    : selectedStatus.status === 'ended'
+                                                        ? 'Các ca khám hôm nay của bác sĩ đã kết thúc. Bạn chọn ngày khác nhé.'
+                                                        : 'Ngày này đã hết giờ trống. Bạn chọn ngày khác nhé.';
+                                            return (
+                                                <div className={styles.dayDetail}>
+                                                    <div className={styles.dayHeading}>
+                                                        <strong>{formatScheduleWeekday(selectedDay.date)}, {formatDateOnly(selectedDay.date)}</strong>
+                                                        {selectedDay.scheduleBlocks?.length > 0 && selectedStatus.status !== 'closed' && (
+                                                            <span className={styles.shift}>
+                                                                Ca trực {selectedDay.scheduleBlocks.map(b => formatTimeRange(b.startTime, b.endTime)).join(' · ')}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    {selectedDay.availableSlots?.length > 0 ? (
+                                                        <div className={styles.slots}>
+                                                            {selectedDay.availableSlots.map(slot => (
+                                                                <Button key={slot.slotId} onClick={() => handleSlotClick(slot.slotId)}>
+                                                                    {formatTimeRange(slot.startTime, slot.endTime)}
+                                                                </Button>
+                                                            ))}
+                                                        </div>
+                                                    ) : (
+                                                        <p className={styles.muted}>{emptyDayMessage}</p>
+                                                    )}
+                                                </div>
+                                            );
+                                        })()}
+                                    </>
+                                ) : (
+                                    <p className={styles.muted}>Bác sĩ chưa có lịch khám trong 14 ngày tới.</p>
+                                )}
+                            </section>
+
+                            {description && (
+                                <section className={styles.panel} aria-labelledby="doctor-about-title">
+                                    <h2 id="doctor-about-title" className={styles.sectionTitle}>Giới thiệu</h2>
+                                    <p className={styles.about}>{description}</p>
+                                </section>
+                            )}
+                        </div>
+
+                        <aside className={styles.aside} aria-labelledby="doctor-booking-title">
+                            <h2 id="doctor-booking-title" className={styles.sectionTitle}>Đặt lịch khám</h2>
+                            <p className={styles.muted}>
+                                {nextOpenDay
+                                    ? `Giờ trống gần nhất: ${formatScheduleDayShort(nextOpenDay.date)}, ${nextOpenDay.availableSlots[0].startTime.substring(0, 5)}`
+                                    : 'Chưa có giờ trống trong 14 ngày tới.'}
+                            </p>
+                            <LinkButton type="primary" size="large" block to={`/patient/book?doctorId=${doctor.id}${specialtyParam}`}>
+                                Đặt lịch khám
+                            </LinkButton>
+                            {primarySpecialty && (
+                                <Link to={`/specialties/${primarySpecialty.id}`} className={styles.secondaryLink}>
+                                    Xem chuyên khoa {primarySpecialty.specialtyName}
+                                </Link>
+                            )}
+                        </aside>
+                    </div>
                 </div>
-
-                <aside className={styles.aside} aria-labelledby="doctor-booking-title">
-                    <h2 id="doctor-booking-title" className={styles.sectionTitle}>Đặt lịch khám</h2>
-                    <p className={styles.muted}>
-                        {nextOpenDay
-                            ? `Giờ trống gần nhất: ${formatScheduleDayShort(nextOpenDay.date)}, ${nextOpenDay.availableSlots[0].startTime.substring(0, 5)}`
-                            : 'Chưa có giờ trống trong 14 ngày tới.'}
-                    </p>
-                    <LinkButton type="primary" size="large" block to={`/patient/book?doctorId=${doctor.id}${specialtyParam}`}>
-                        Đặt lịch khám
-                    </LinkButton>
-                    {primarySpecialty && (
-                        <Link to={`/specialties/${primarySpecialty.id}`} className={styles.secondaryLink}>
-                            Xem chuyên khoa {primarySpecialty.specialtyName}
-                        </Link>
-                    )}
-                </aside>
             </div>
         </div>
     );
