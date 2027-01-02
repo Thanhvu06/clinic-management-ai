@@ -15,7 +15,7 @@ import band from '../../components/public/PublicPageBand.module.css';
 import shared from './PublicPages.module.css';
 import styles from './DoctorDetail.module.css';
 import { formatDoctorName } from '../../utils/doctorNameHelper';
-import { formatScheduleDayShort, formatScheduleWeekday, formatTimeRange, getDoctorDayStatus } from './doctorScheduleLabels';
+import { formatScheduleDayShort, formatScheduleWeekday, formatTimeRange, getDoctorDayStatus, isDoctorDayPastShift } from './doctorScheduleLabels';
 
 interface DoctorDetail {
     id: number;
@@ -203,14 +203,15 @@ export const DoctorDetail: React.FC = () => {
 
                                         {selectedDay && (() => {
                                             const selectedStatus = getDoctorDayStatus(selectedDay, { closedDays, sundayClosed });
+                                            const pastShift = selectedStatus.status === 'full' && isDoctorDayPastShift(selectedDay);
                                             const emptyDayMessage = selectedStatus.status === 'closed'
                                                 ? (selectedStatus.closedReason && selectedStatus.closedReason !== 'Chủ nhật'
                                                     ? `Phòng khám nghỉ ngày ${formatDateOnly(selectedDay.date)} (${selectedStatus.closedReason}). Bạn chọn ngày khác nhé.`
                                                     : 'Phòng khám nghỉ ngày này. Bạn chọn ngày khác nhé.')
                                                 : selectedStatus.status === 'no-shift'
                                                     ? 'Bác sĩ không có ca khám trong ngày này. Bạn chọn ngày khác nhé.'
-                                                    : selectedStatus.status === 'ended'
-                                                        ? 'Các ca khám hôm nay của bác sĩ đã kết thúc. Bạn chọn ngày khác nhé.'
+                                                    : pastShift
+                                                        ? 'Hết giờ — Các ca khám hôm nay của bác sĩ đã kết thúc. Bạn chọn ngày khác nhé.'
                                                         : 'Ngày này đã hết giờ trống. Bạn chọn ngày khác nhé.';
                                             return (
                                                 <div className={styles.dayDetail}>

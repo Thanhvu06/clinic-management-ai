@@ -21,7 +21,7 @@ export const formatScheduleWeekday = (date: string): string => {
 
 export const formatFreeSlotCount = (count: number): string => count > 0 ? `${count} giờ trống` : 'Hết chỗ';
 
-export type DoctorDayStatus = 'available' | 'closed' | 'no-shift' | 'ended' | 'full';
+export type DoctorDayStatus = 'available' | 'closed' | 'no-shift' | 'full';
 
 export interface DoctorDayStatusResult {
     status: DoctorDayStatus;
@@ -50,6 +50,27 @@ function parseTimeMinutes(value?: string): number | null {
     return Number(match[1]) * 60 + Number(match[2]);
 }
 
+/** Trả về true khi ngày đang xét là hôm nay (giờ Việt Nam), có ca trực nhưng toàn bộ ca đã kết thúc. */
+export const isDoctorDayPastShift = (
+    day: {
+        date: string;
+        hasWorkSchedule?: boolean;
+        availableSlots?: unknown[];
+        scheduleBlocks?: Array<{ startTime: string; endTime: string }>;
+    },
+    now: Date = new Date()
+): boolean => {
+    if ((day.availableSlots?.length ?? 0) > 0 || day.hasWorkSchedule === false) return false;
+    const blocks = day.scheduleBlocks ?? [];
+    if (blocks.length === 0) return false;
+    const vnNow = vietnamNowParts(now);
+    if (day.date.slice(0, 10) !== vnNow.dateIso) return false;
+    const endMinutes = blocks
+        .map(block => parseTimeMinutes(block.endTime))
+        .filter((val): val is number => val !== null);
+    return endMinutes.length > 0 && vnNow.timeMinutes >= Math.max(...endMinutes);
+};
+
 export const getDoctorDayStatus = (
     day: {
         date: string;
@@ -57,7 +78,7 @@ export const getDoctorDayStatus = (
         availableSlots?: unknown[];
         scheduleBlocks?: Array<{ startTime: string; endTime: string }>;
     },
-    options?: { closedDays?: ReadonlyMap<string, string>; sundayClosed?: boolean; now?: Date }
+    options?: { closedDays?: ReadonlyMap<string, string>; sundayClosed?: boolean }
 ): DoctorDayStatusResult => {
     const count = day.availableSlots?.length ?? 0;
     if (count > 0) return { status: 'available', label: formatFreeSlotCount(count) };
@@ -70,18 +91,6 @@ export const getDoctorDayStatus = (
     }
     if (day.hasWorkSchedule === false) {
         return { status: 'no-shift', label: 'Không có ca' };
-    }
-    const blocks = day.scheduleBlocks ?? [];
-    if (blocks.length > 0) {
-        const vnNow = vietnamNowParts(options?.now ?? new Date());
-        if (isoDate === vnNow.dateIso) {
-            const endMinutes = blocks
-                .map(block => parseTimeMinutes(block.endTime))
-                .filter((val): val is number => val !== null);
-            if (endMinutes.length > 0 && vnNow.timeMinutes >= Math.max(...endMinutes)) {
-                return { status: 'ended', label: 'Hết giờ' };
-            }
-        }
     }
     return { status: 'full', label: formatFreeSlotCount(0) };
 };

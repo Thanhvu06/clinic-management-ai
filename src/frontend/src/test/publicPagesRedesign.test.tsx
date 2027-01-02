@@ -6,7 +6,7 @@ import { ChatProvider } from '../contexts/ChatContext';
 import { PublicLayout } from '../layouts/PublicLayout';
 import { AboutPage } from '../pages/public/AboutPage';
 import { DoctorDetail } from '../pages/public/DoctorDetail';
-import { getDoctorDayStatus } from '../pages/public/doctorScheduleLabels';
+import { isDoctorDayPastShift } from '../pages/public/doctorScheduleLabels';
 import { HealthGuideDetail } from '../pages/public/guides/HealthGuideDetail';
 import { HealthGuidesList } from '../pages/public/guides/HealthGuidesList';
 import { HEALTH_GUIDES, HEALTH_GUIDE_DISCLAIMER } from '../pages/public/guides/healthGuidesData';
@@ -151,35 +151,35 @@ describe('Header, footer, and home page integration in PR 2', () => {
     });
 });
 
-describe('DoctorDetail today past-shift "Hết giờ" label', () => {
-    it('returns "Hết giờ" when today has schedule blocks that have all ended, and "Hết chỗ" otherwise', () => {
+describe('DoctorDetail today past-shift "Hết giờ" detail notice', () => {
+    it('detects when today has schedule blocks that have all ended', () => {
         // 2027-01-02 18:00 Vietnam time (UTC+7 -> 11:00 UTC)
         const eveningVn = new Date('2027-01-02T11:00:00Z');
         const morningVn = new Date('2027-01-02T02:00:00Z'); // 09:00 VN
 
         expect(
-            getDoctorDayStatus(
+            isDoctorDayPastShift(
                 { date: '2027-01-02', scheduleBlocks: [{ startTime: '08:00:00', endTime: '11:30:00' }], availableSlots: [] },
-                { now: eveningVn },
+                eveningVn,
             ),
-        ).toEqual({ status: 'ended', label: 'Hết giờ' });
+        ).toBe(true);
 
         expect(
-            getDoctorDayStatus(
+            isDoctorDayPastShift(
                 { date: '2027-01-02', scheduleBlocks: [{ startTime: '08:00:00', endTime: '11:30:00' }], availableSlots: [] },
-                { now: morningVn },
+                morningVn,
             ),
-        ).toEqual({ status: 'full', label: 'Hết chỗ' });
+        ).toBe(false);
 
         expect(
-            getDoctorDayStatus(
+            isDoctorDayPastShift(
                 { date: '2027-01-03', scheduleBlocks: [{ startTime: '08:00:00', endTime: '11:30:00' }], availableSlots: [] },
-                { now: eveningVn },
+                eveningVn,
             ),
-        ).toEqual({ status: 'full', label: 'Hết chỗ' });
+        ).toBe(false);
     });
 
-    it('displays "Hết giờ" and ended-shift explanation on DoctorDetail when today shifts have passed', async () => {
+    it('displays "Hết giờ" ended-shift explanation on DoctorDetail when today shifts have passed', async () => {
         vi.useFakeTimers({ toFake: ['Date'] });
         vi.setSystemTime(new Date('2027-01-02T11:00:00Z')); // 18:00 VN
         mocks.get.mockImplementation(async (url: string) => {
@@ -202,8 +202,6 @@ describe('DoctorDetail today past-shift "Hết giờ" label', () => {
         });
 
         mountRoute('/doctors/5', '/doctors/:id', <DoctorDetail />);
-        const strip = await screen.findByRole('group', { name: 'Chọn ngày khám' });
-        expect(within(strip).getByRole('button', { name: /T7 02\/01.*Hết giờ/ })).toBeInTheDocument();
-        expect(screen.getByText('Các ca khám hôm nay của bác sĩ đã kết thúc. Bạn chọn ngày khác nhé.')).toBeInTheDocument();
+        expect(await screen.findByText('Hết giờ — Các ca khám hôm nay của bác sĩ đã kết thúc. Bạn chọn ngày khác nhé.')).toBeInTheDocument();
     });
 });
