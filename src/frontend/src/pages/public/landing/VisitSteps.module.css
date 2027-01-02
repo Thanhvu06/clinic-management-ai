@@ -166,24 +166,25 @@
 
     .card {
         display: grid;
-        grid-template-columns: 104px minmax(0, 1fr);
+        grid-template-columns: 84px minmax(0, 1fr);
         align-items: stretch;
     }
 
     .card img {
         height: 100%;
-        aspect-ratio: 4 / 3;
+        aspect-ratio: 1 / 1;
     }
 
     .cardBody {
-        padding: var(--cc-space-sm) var(--cc-space-md);
+        padding: var(--cc-space-xs) var(--cc-space-sm);
     }
 
     .cardBody h3 {
-        font-size: 1rem;
+        font-size: 0.95rem;
     }
 
     .cardBody p {
-        font-size: var(--cc-text-small);
+        font-size: 0.84375rem;
+        line-height: 1.42;
     }
 }

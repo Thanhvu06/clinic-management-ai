@@ -107,7 +107,7 @@ export const HealthPackageDetail: React.FC = () => {
                             <section className={styles.panel} aria-labelledby="package-prepare-title">
                                 <h2 id="package-prepare-title" className={styles.sectionTitle}>Chuẩn bị trước khi khám</h2>
                                 <ul className={styles.notes}>
-                                    <li><strong>Nhịn ăn:</strong> nhịn ăn ít nhất 6–8 tiếng trước khi lấy máu xét nghiệm, chỉ uống nước lọc.</li>
+                                    <li><strong>Nhịn ăn:</strong> Nếu gói có xét nghiệm đường huyết lúc đói, nhịn ăn ít nhất 8 giờ; có xét nghiệm mỡ máu, nhịn ăn 10–12 giờ trước khi lấy máu. Được uống nước lọc. Làm theo hướng dẫn cụ thể của phòng khám.</li>
                                     <li><strong>Thuốc đang dùng:</strong> mang theo đơn thuốc hoặc báo bác sĩ, lễ tân các thuốc bạn đang dùng.</li>
                                     <li><strong>Trang phục:</strong> mặc quần áo rộng để thuận tiện khám, đo điện tim và chụp X-quang.</li>
                                     <li><strong>Giấy tờ:</strong> mang căn cước công dân hoặc giấy tờ tùy thân có ảnh khi làm thủ tục.</li>

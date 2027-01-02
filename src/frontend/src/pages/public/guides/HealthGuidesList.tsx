@@ -14,7 +14,7 @@ export function HealthGuidesList() {
                 crumbs={[{ label: 'Trang chủ', path: '/' }, { label: 'Cẩm nang' }]}
                 title="Cẩm nang sức khỏe"
                 intro="Hướng dẫn chuẩn bị đi khám, làm xét nghiệm, siêu âm và bảo vệ thông tin dựa trên tài liệu quy trình của phòng khám."
-                imageSrc="/images/quy-trinh/kham-benh.webp"
+                imageSrc="/images/quy-trinh/dat-lich.webp"
             />
 
             <section className={`${styles.band} ${styles.bandWhite}`} aria-label="Bài viết nổi bật">

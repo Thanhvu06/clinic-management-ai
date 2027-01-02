@@ -32,8 +32,8 @@ export const HEALTH_GUIDES: readonly HealthGuideArticle[] = [
         image: '/images/quy-trinh/tiep-nhan.webp',
         imageAlt: 'Người bệnh làm thủ tục tại quầy tiếp nhận',
         sourceDocs: [
-            'Giấy tờ và hồ sơ cần mang (bring-documents.md)',
-            'Chuẩn bị trước khi khám (prepare-visit.md)',
+            'Giấy tờ và hồ sơ cần mang',
+            'Chuẩn bị trước khi khám',
         ],
         sections: [
             {
@@ -76,8 +76,8 @@ export const HEALTH_GUIDES: readonly HealthGuideArticle[] = [
         image: '/images/chuyen-khoa/noi-tiet.webp',
         imageAlt: 'Lấy mẫu máu xét nghiệm đường huyết tại phòng khám',
         sourceDocs: [
-            'Chuẩn bị xét nghiệm và chẩn đoán hình ảnh (prepare-tests.md)',
-            'Chuẩn bị trước khi khám (prepare-visit.md)',
+            'Chuẩn bị xét nghiệm và chẩn đoán hình ảnh',
+            'Chuẩn bị trước khi khám',
         ],
         sections: [
             {
@@ -122,7 +122,7 @@ export const HEALTH_GUIDES: readonly HealthGuideArticle[] = [
         image: '/images/chuyen-khoa/tieu-hoa.webp',
         imageAlt: 'Bác sĩ thao tác trên máy siêu âm bụng',
         sourceDocs: [
-            'Chuẩn bị xét nghiệm và chẩn đoán hình ảnh (prepare-tests.md)',
+            'Chuẩn bị xét nghiệm và chẩn đoán hình ảnh',
         ],
         sections: [
             {
@@ -166,7 +166,7 @@ export const HEALTH_GUIDES: readonly HealthGuideArticle[] = [
         image: '/images/chuyen-khoa/tim-mach.webp',
         imageAlt: 'Thiết bị đo điện tim phục vụ đánh giá tim mạch',
         sourceDocs: [
-            'Khi nào cần đi cấp cứu (emergency.md)',
+            'Khi nào cần đi cấp cứu',
         ],
         isEmergency: true,
         sections: [
@@ -208,8 +208,8 @@ export const HEALTH_GUIDES: readonly HealthGuideArticle[] = [
         image: '/images/chuyen-khoa/nhi-khoa.webp',
         imageAlt: 'Bác sĩ nghe phổi cho một bé gái tại phòng khám nhi',
         sourceDocs: [
-            'Trẻ em, người cao tuổi và phụ nữ mang thai (supported-visitors.md)',
-            'Giấy tờ và hồ sơ cần mang (bring-documents.md)',
+            'Trẻ em, người cao tuổi và phụ nữ mang thai',
+            'Giấy tờ và hồ sơ cần mang',
         ],
         sections: [
             {
@@ -247,8 +247,8 @@ export const HEALTH_GUIDES: readonly HealthGuideArticle[] = [
         image: '/images/quy-trinh/dat-lich.webp',
         imageAlt: 'Người bệnh thao tác đặt lịch khám trên điện thoại tại nhà',
         sourceDocs: [
-            'Bảo mật dữ liệu cá nhân (privacy.md)',
-            'Tài khoản và đăng nhập website (accounts.md)',
+            'Bảo mật dữ liệu cá nhân',
+            'Tài khoản và đăng nhập website',
         ],
         sections: [
             {

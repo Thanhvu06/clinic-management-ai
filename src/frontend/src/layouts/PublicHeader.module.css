@@ -34,13 +34,10 @@
 }
 
 .ribbonHours {
-    flex: 0 1 auto;
-    overflow: hidden;
+    flex: 0 0 auto;
 }
 
 .ribbonHours > span {
-    overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
 }
 
@@ -447,6 +444,10 @@
 }
 
 @media (max-width: 768px) {
+    .publicMain.publicMain {
+        padding-bottom: 0;
+    }
+
     .clinicRibbonInner {
         flex-wrap: wrap;
         padding: 6px var(--cc-space-md);

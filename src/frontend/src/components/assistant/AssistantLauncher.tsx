@@ -26,9 +26,35 @@ export function AssistantLauncher({ launcherRef, label, onOpen, calm = false, gr
         Boolean(window.matchMedia?.('(min-width: 1025px)').matches));
     // The greeting stays invisible until a spot that covers nothing is found, and is skipped when there is none.
     const [placed, setPlaced] = useState(false);
+    const [scrollHidden, setScrollHidden] = useState(false);
     const scrollStart = useRef(0);
+    const lastScrollY = useRef(0);
     const floating = useRef<HTMLDivElement>(null);
     useLauncherPlacement(floating, pathname, clear => { setPlaced(clear); if (!clear && placed) setGreets(false); });
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        let idleTimer = 0;
+        lastScrollY.current = window.scrollY;
+        const onScroll = () => {
+            const currentY = window.scrollY;
+            const prevY = lastScrollY.current;
+            lastScrollY.current = currentY;
+            window.clearTimeout(idleTimer);
+            const focused = document.activeElement === launcherRef.current;
+            if (!focused && currentY > prevY + 6 && currentY > 40) {
+                setScrollHidden(true);
+                idleTimer = window.setTimeout(() => setScrollHidden(false), 480);
+            } else if (currentY < prevY - 4 || currentY <= 40 || focused) {
+                setScrollHidden(false);
+            }
+        };
+        window.addEventListener('scroll', onScroll, { passive: true });
+        return () => {
+            window.clearTimeout(idleTimer);
+            window.removeEventListener('scroll', onScroll);
+        };
+    }, [launcherRef, pathname]);
 
     useEffect(() => {
         if (!greets || !placed) return;
@@ -42,9 +68,16 @@ export function AssistantLauncher({ launcherRef, label, onOpen, calm = false, gr
     }, [greets, placed]);
 
     const choose = (run?: () => void) => () => { setGreets(false); run?.(); };
+    const isPrescriptions = pathname === '/patient/prescriptions';
     const placement = pathname === '/patient/book' ? styles.bookingPage
-        : pathname === '/patient/prescriptions' ? `${styles.prescriptions} ${placed ? '' : styles.obstructed}` : '';
-    return <div ref={floating} className={`${styles.floating} ${placement}`}>
+        : isPrescriptions ? `${styles.prescriptions} ${placed ? '' : styles.obstructed}` : '';
+    const mobileClass = !isPrescriptions ? motionStyles.mobileFloating : '';
+    const scrollHiddenClass = !isPrescriptions && scrollHidden ? motionStyles.mobileScrollHidden : '';
+    return <div
+        ref={floating}
+        className={`${styles.floating} ${placement} ${mobileClass} ${scrollHiddenClass}`.trim()}
+        data-scroll-hidden={scrollHidden ? 'true' : undefined}
+    >
         {!calm && greets && greeting && <section className={`${styles.greeting} ${placed ? 'cc-enter' : styles.unplaced}`} aria-label="Lời chào của trợ lý">
             <button type="button" className={styles.greetingClose} aria-label="Đóng lời chào" onClick={choose()}><X size={16} /></button>
             <p>Bạn cần đặt lịch hay hỏi gì không?</p>
@@ -54,8 +87,16 @@ export function AssistantLauncher({ launcherRef, label, onOpen, calm = false, gr
                 <button type="button" onClick={choose(greeting.onContact)}>Liên hệ</button>
             </div>
         </section>}
-        <button ref={launcherRef} type="button" className={`${styles.launcher} ${!calm && !QUIET_ROUTES.includes(pathname) ? motionStyles.nudgeOnce : ''}`.trim()} onClick={() => { setGreets(false); onOpen(); }} aria-label={label}>
-            {calm ? <MessageCircle size={26} aria-hidden="true" /> : <AssistantAvatar size={48} animate={!calm} className={styles.launcherAvatar} />}
+        <button
+            ref={launcherRef}
+            type="button"
+            className={`${styles.launcher} ${motionStyles.mobileLauncherBtn} ${!calm && !QUIET_ROUTES.includes(pathname) ? motionStyles.nudgeOnce : ''}`.trim()}
+            onClick={() => { setGreets(false); onOpen(); }}
+            aria-label={label}
+        >
+            {calm
+                ? <MessageCircle size={24} aria-hidden="true" />
+                : <AssistantAvatar size={48} animate={!calm} className={`${styles.launcherAvatar} ${motionStyles.mobileLauncherAvatar}`} />}
         </button>
     </div>;
 }

@@ -138,6 +138,23 @@
     box-shadow: var(--cc-shadow-public-card);
 }
 
+.primaryCta.primaryCta {
+    background: var(--cc-color-bg-container);
+    border-color: var(--cc-color-bg-container);
+    color: var(--cc-color-public-band-dark);
+}
+
+.primaryCta.primaryCta:hover {
+    background: var(--cc-color-public-surface-tint);
+    border-color: var(--cc-color-public-surface-tint);
+    color: var(--cc-color-public-accent-hover);
+}
+
+.primaryCta.primaryCta:focus-visible {
+    outline: 2px solid var(--cc-color-public-focus-on-dark);
+    outline-offset: 2px;
+}
+
 .secondary {
     display: inline-flex;
     align-items: center;
@@ -145,18 +162,18 @@
     gap: var(--cc-space-xs);
     min-height: 52px;
     padding: 0 var(--cc-space-lg) 0 var(--cc-space-sm);
-    border: 1px solid var(--cc-color-public-band-border);
+    border: 1.5px solid var(--cc-color-text-on-dark);
     border-radius: var(--cc-radius-lg);
-    background: var(--cc-color-bg-container);
-    color: var(--cc-color-public-band-dark);
+    background: transparent;
+    color: var(--cc-color-text-on-dark);
     font-size: 1.03125rem;
     font-weight: 600;
-    box-shadow: var(--cc-shadow-public-card);
 }
 
 .secondary:hover {
-    background: var(--cc-color-public-surface-tint);
-    color: var(--cc-color-public-accent-hover);
+    background: var(--cc-color-public-band-surface);
+    border-color: var(--cc-color-text-on-dark);
+    color: var(--cc-color-text-on-dark);
 }
 
 .secondary:focus-visible,
@@ -215,9 +232,10 @@
     margin-top: -56px;
 }
 
-/* Lối tắt 4 ô có icon màu */
+/* Lối tắt 4 ô có icon màu — giữ padding ngang từ .container để thẳng mép mọi khối */
 .quickWrap {
-    padding: var(--cc-space-lg) 0 var(--cc-space-xl);
+    padding-top: var(--cc-space-lg);
+    padding-bottom: var(--cc-space-xl);
 }
 
 .quickLinks {
@@ -360,7 +378,8 @@
     }
 
     .quickWrap {
-        padding: var(--cc-space-md) 0 var(--cc-space-lg);
+        padding-top: var(--cc-space-md);
+        padding-bottom: var(--cc-space-lg);
     }
 
     .quickLinks {

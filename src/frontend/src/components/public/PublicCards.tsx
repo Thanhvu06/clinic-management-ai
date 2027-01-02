@@ -38,10 +38,16 @@ const initials = (name = '') => {
     return parts.length < 2 ? (parts[0] ?? 'BS').slice(0, 2).toUpperCase() : (parts.at(-2)![0] + parts.at(-1)![0]).toUpperCase();
 };
 
+const isRedundantExperienceBio = (description?: string, experienceYears?: number) => {
+    if (!description || !experienceYears || experienceYears <= 0) return false;
+    return /^bác sĩ chuyên khoa tại cliniccare ai với \d+ năm kinh nghiệm/i.test(description.trim());
+};
+
 export function DoctorCard({ doctor, bookingSpecialtyId = doctor.specialtyId, heading: Heading = 'h2' }: {
     doctor: DoctorCardData; bookingSpecialtyId?: number | string; heading?: HeadingLevel;
 }) {
     const specialtyNames = doctor.specialties?.map(item => item.specialtyName).join(' · ') || doctor.specialtyName;
+    const showDescription = Boolean(doctor.description && !isRedundantExperienceBio(doctor.description, doctor.experienceYears));
     return <article className={`${styles.card} ${styles.doctorCard}`}>
         <div className={styles.body}>
             <div className={styles.identity}>
@@ -52,7 +58,7 @@ export function DoctorCard({ doctor, bookingSpecialtyId = doctor.specialtyId, he
                 </div>
             </div>
             {doctor.experienceYears !== undefined && <span className={styles.note}>{doctor.experienceYears > 0 ? `${doctor.experienceYears} năm kinh nghiệm` : 'Chưa cập nhật kinh nghiệm'}</span>}
-            {doctor.description && <p>{doctor.description}</p>}
+            {showDescription && <p>{doctor.description}</p>}
             <div className={styles.actions}>
                 <LinkButton type="primary" to={`/patient/book?doctorId=${doctor.id}${bookingSpecialtyId ? `&specialtyId=${bookingSpecialtyId}` : ''}`}>Đặt lịch khám</LinkButton>
                 <Link to={`/doctors/${doctor.id}`}>Xem hồ sơ</Link>

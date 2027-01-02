@@ -124,11 +124,11 @@
 
 @media (max-width: 768px) {
     .section {
-        padding: var(--cc-public-section-space-mobile) 0;
+        padding: var(--cc-space-xl) 0;
     }
 
     .sectionHeader {
-        margin-bottom: var(--cc-space-lg);
+        margin-bottom: var(--cc-space-md);
     }
 }
 

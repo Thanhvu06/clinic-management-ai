@@ -67,6 +67,6 @@ const faqItems = [
     },
     {
         question: 'Khám gói sức khỏe cần chuẩn bị gì?',
-        answer: 'Nhịn ăn 6–8 tiếng trước khi lấy máu xét nghiệm, chỉ uống nước lọc. Mang theo kết quả khám và đơn thuốc đang dùng nếu có.'
+        answer: 'Nếu gói có xét nghiệm đường huyết lúc đói, nhịn ăn ít nhất 8 giờ; có xét nghiệm mỡ máu, nhịn ăn 10–12 giờ trước khi lấy máu. Được uống nước lọc. Làm theo hướng dẫn cụ thể của phòng khám. Mang theo kết quả khám và đơn thuốc đang dùng nếu có.'
     }
 ];
